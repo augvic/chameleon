@@ -13,6 +13,7 @@ from .apply_report import ApplyReport, BackendResult
 from .backup_entry import BackupEntry
 from .command_result import CommandResult
 from .cursor_image import CursorImage
+from .custom_scheme import CustomScheme
 from .desktop import Desktop
 from .portal_backend import PortalBackend
 from .profile_entry import ProfileEntry
@@ -29,6 +30,7 @@ __all__ = [
     "CommandResult",
     "CursorImage",
     "CursorSettings",
+    "CustomScheme",
     "Desktop",
     "FontSettings",
     "FontSpec",

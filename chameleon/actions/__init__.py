@@ -3,14 +3,15 @@ from ..catalog import Catalog
 from ..configuration import Configuration
 from ..environment import Environment
 from ..formatting import FontFormatter
-from ..palette import ColorMath, SvgRecolorer
-from ..serialization import AppearanceCodec
+from ..palette import ColorMath, CustomSchemeBuilder, SvgRecolorer
+from ..serialization import AppearanceCodec, CustomSchemeCodec
 from ..synchronization import Synchronization
 from .apply_appearance import ApplyAppearance
 from .apply_appearance.folder_theme_builder import FolderThemeBuilder
 from .capture_appearance import CaptureAppearance
 from .create_backup import CreateBackup
 from .delete_backup import DeleteBackup
+from .delete_custom_scheme import DeleteCustomScheme
 from .delete_profile import DeleteProfile
 from .export_profile import ExportProfile
 from .import_profile import ImportProfile
@@ -19,6 +20,7 @@ from .list_backups import ListBackups
 from .list_profiles import ListProfiles
 from .load_profile import LoadProfile
 from .restore_backup import RestoreBackup
+from .save_custom_scheme import SaveCustomScheme
 from .save_profile import SaveProfile
 
 
@@ -34,6 +36,8 @@ class Actions:
         font_formatter: FontFormatter,
         color_math: ColorMath,
         svg_recolorer: SvgRecolorer,
+        custom_scheme_codec: CustomSchemeCodec,
+        custom_scheme_builder: CustomSchemeBuilder,
     ) -> None:
         self.build_backup_actions(configuration, backends)
         self.build_profile_actions(configuration, codec)
@@ -46,6 +50,8 @@ class Actions:
             self.list_backups,
         )
         self.launch_gtk_preview = LaunchGtkPreview(environment.command_runner)
+        self.save_custom_scheme = SaveCustomScheme(configuration, catalog.custom_schemes, custom_scheme_codec, custom_scheme_builder, color_math)
+        self.delete_custom_scheme = DeleteCustomScheme(configuration, catalog.custom_schemes)
 
     def build_backup_actions(self, configuration: Configuration, backends: Backends) -> None:
         self.create_backup = CreateBackup(configuration, backends.all)
@@ -68,6 +74,7 @@ __all__ = [
     "CaptureAppearance",
     "CreateBackup",
     "DeleteBackup",
+    "DeleteCustomScheme",
     "DeleteProfile",
     "ExportProfile",
     "ImportProfile",
@@ -76,5 +83,6 @@ __all__ = [
     "ListProfiles",
     "LoadProfile",
     "RestoreBackup",
+    "SaveCustomScheme",
     "SaveProfile",
 ]

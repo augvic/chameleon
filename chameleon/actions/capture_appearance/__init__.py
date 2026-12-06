@@ -11,6 +11,7 @@ from ...palette.color_math import GNOME_ACCENTS
 
 INTERFACE = "org.gnome.desktop.interface"
 ACCENT_RULE = re.compile(r"@define-color accent_color (#[0-9a-fA-F]{6});")
+SCHEME_RULE = re.compile(r"chameleon-scheme: (custom:[a-z0-9-]+)")
 WM = "org.gnome.desktop.wm.preferences"
 
 
@@ -46,9 +47,13 @@ class CaptureAppearance:
         stylesheet = self.configuration.config_home / "gtk-3.0" / "gtk.css"
         if not stylesheet.is_file():
             return
-        match = ACCENT_RULE.search(stylesheet.read_text(encoding="utf-8", errors="replace"))
+        css = stylesheet.read_text(encoding="utf-8", errors="replace")
+        match = ACCENT_RULE.search(css)
         if match is not None:
             appearance.colors.accent = match.group(1).lower()
+        scheme = SCHEME_RULE.search(css)
+        if scheme is not None:
+            appearance.themes.gtk_color_scheme = scheme.group(1)
 
     def capture_gtk(self, appearance: Appearance) -> None:
         settings = self.environment.ini_editor.read(self.configuration.config_home / "gtk-3.0" / "settings.ini").get("Settings", {})

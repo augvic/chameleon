@@ -43,3 +43,10 @@ def test_old_profiles_take_light_or_dark_from_their_color_scheme() -> None:
     themes = codec.loads(text).themes
     assert (themes.gtk_color_scheme, themes.qt_color_scheme) == ("dark", "BreezeDark")
     assert codec.loads(codec.dumps(Appearance()).replace('"qt_color_scheme": "BreezeLight"', '"qt_color_scheme": "dark"')).themes.qt_color_scheme == "BreezeDark"
+
+
+def test_custom_gtk_scheme_round_trips() -> None:
+    codec = AppearanceCodec(ColorMath())
+    appearance = Appearance()
+    appearance.themes.gtk_color_scheme = "custom:midnight-teal"
+    assert codec.loads(codec.dumps(appearance)).themes.gtk_color_scheme == "custom:midnight-teal"

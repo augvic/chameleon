@@ -1,8 +1,8 @@
 from dataclasses import dataclass
 
 from ...catalog import KdeColorSchemes
-from ...models import Appearance
-from ...palette import ColorMath
+from ...models import Appearance, CustomScheme
+from ...palette import ColorMath, CustomSchemeBuilder
 
 ADWAITA: dict[bool, dict[str, str]] = {
     False: {"window": "#fafafb", "text": "#222226", "base": "#ffffff", "button": "#e8e8ea", "header": "#ebebed", "border": "#d0d0d4"},
@@ -29,17 +29,29 @@ class SchemePalette:
     """The concrete colors a GTK or Qt app shows for the draft: Adwaita's for GTK, the KDE scheme file's for Qt,
     both with the accent color."""
 
-    def __init__(self, kde_color_schemes: KdeColorSchemes, color_math: ColorMath) -> None:
+    def __init__(self, kde_color_schemes: KdeColorSchemes, color_math: ColorMath, custom_scheme_builder: CustomSchemeBuilder) -> None:
         self.kde_color_schemes = kde_color_schemes
         self.color_math = color_math
+        self.custom_scheme_builder = custom_scheme_builder
 
-    def gtk(self, appearance: Appearance, dark: bool) -> SchemeColors:
+    def gtk(self, appearance: Appearance, dark: bool, custom: CustomScheme | None = None) -> SchemeColors:
+        if custom is not None:
+            return self.custom(appearance, custom)
         adwaita = ADWAITA[dark]
         accent = self.color_math.normalize(appearance.colors.accent)
         return SchemeColors(
             window=adwaita["window"], window_text=adwaita["text"], base=adwaita["base"], text=adwaita["text"],
             button=adwaita["button"], button_text=adwaita["text"], header=adwaita["header"], header_text=adwaita["text"],
             accent=accent, accent_text=self.color_math.readable_foreground(accent), border=adwaita["border"],
+        )
+
+    def custom(self, appearance: Appearance, scheme: CustomScheme) -> SchemeColors:
+        builder = self.custom_scheme_builder
+        accent = self.color_math.normalize(appearance.colors.accent)
+        return SchemeColors(
+            window=scheme.background, window_text=scheme.text, base=scheme.surface, text=scheme.text,
+            button=builder.button(scheme), button_text=scheme.text, header=scheme.header, header_text=builder.header_text(scheme),
+            accent=accent, accent_text=self.color_math.readable_foreground(accent), border=builder.border(scheme),
         )
 
     def qt(self, appearance: Appearance, scheme: str, dark: bool) -> SchemeColors:

@@ -1,9 +1,11 @@
 from dataclasses import dataclass
 
+from ..custom_scheme import CustomScheme
+
 
 @dataclass(frozen=True)
 class ToolkitChoices:
-    """Everything Chameleon decides on the user's behalf from the two light/dark choices."""
+    """Everything Chameleon decides on the user's behalf from the GTK and Qt color scheme choices."""
 
     gtk_theme: str
     gtk_dark: bool
@@ -13,3 +15,4 @@ class ToolkitChoices:
     qt_platform_theme: str
     kde_color_scheme: str
     kvantum_theme: str
+    gtk_custom: CustomScheme | None = None

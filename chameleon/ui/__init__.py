@@ -10,7 +10,7 @@ from ..backends import Backends
 from ..catalog import Catalog
 from ..configuration import Configuration
 from ..models import Appearance, Desktop
-from ..palette import ColorMath, QtPaletteBuilder, SvgRecolorer
+from ..palette import ColorMath, CustomSchemeBuilder, QtPaletteBuilder, SvgRecolorer
 from ..synchronization import Synchronization
 from .application_theme import ApplicationTheme
 from .context import UiContext
@@ -37,6 +37,7 @@ class Ui:
         color_math: ColorMath,
         palette_builder: QtPaletteBuilder,
         svg_recolorer: SvgRecolorer,
+        custom_scheme_builder: CustomSchemeBuilder,
     ) -> None:
         self.configuration = configuration
         self.desktop = desktop
@@ -47,6 +48,7 @@ class Ui:
         self.color_math = color_math
         self.palette_builder = palette_builder
         self.svg_recolorer = svg_recolorer
+        self.custom_scheme_builder = custom_scheme_builder
 
     def run(self, arguments: list[str]) -> int:
         application = self.create_application(arguments)
@@ -66,7 +68,7 @@ class Ui:
         return application
 
     def build_context(self) -> UiContext:
-        scheme_palette = SchemePalette(self.catalog.kde_color_schemes, self.color_math)
+        scheme_palette = SchemePalette(self.catalog.kde_color_schemes, self.color_math, self.custom_scheme_builder)
         return UiContext(
             configuration=self.configuration,
             desktop=self.desktop,

@@ -8,8 +8,8 @@ from .cli import Cli
 from .configuration import Configuration
 from .environment import Environment
 from .formatting import FontFormatter
-from .palette import ColorMath, QtPaletteBuilder, SvgRecolorer
-from .serialization import AppearanceCodec
+from .palette import ColorMath, CustomSchemeBuilder, QtPaletteBuilder, SvgRecolorer
+from .serialization import AppearanceCodec, CustomSchemeCodec
 from .synchronization import Synchronization
 
 
@@ -33,10 +33,12 @@ class Chameleon:
 
     def build_infrastructure(self) -> None:
         self.environment = Environment(self.configuration)
-        self.catalog = Catalog(self.configuration, self.environment)
+        self.color_math = ColorMath()
+        self.custom_scheme_codec = CustomSchemeCodec(self.color_math)
+        self.catalog = Catalog(self.configuration, self.environment, self.custom_scheme_codec)
 
     def build_domain(self) -> None:
-        self.color_math = ColorMath()
+        self.custom_scheme_builder = CustomSchemeBuilder(self.color_math)
         self.font_formatter = FontFormatter()
         self.palette_builder = QtPaletteBuilder(self.color_math)
         self.svg_recolorer = SvgRecolorer(self.color_math)
@@ -47,8 +49,12 @@ class Chameleon:
             self.catalog.qt_platform_themes,
             self.catalog.kde_color_schemes,
             self.catalog.kvantum_themes,
+            self.catalog.custom_schemes,
+            self.custom_scheme_builder,
         )
-        self.backends = Backends(self.configuration, self.environment, self.catalog, self.font_formatter, self.color_math, self.palette_builder)
+        self.backends = Backends(
+            self.configuration, self.environment, self.catalog, self.font_formatter, self.color_math, self.palette_builder, self.custom_scheme_builder
+        )
 
     def build_actions(self) -> None:
         self.actions = Actions(
@@ -61,6 +67,8 @@ class Chameleon:
             self.font_formatter,
             self.color_math,
             self.svg_recolorer,
+            self.custom_scheme_codec,
+            self.custom_scheme_builder,
         )
 
     def run(self, arguments: list[str]) -> int:
@@ -80,5 +88,6 @@ class Chameleon:
             self.color_math,
             self.palette_builder,
             self.svg_recolorer,
+            self.custom_scheme_builder,
         )
         return ui.run([sys.argv[0], *arguments])

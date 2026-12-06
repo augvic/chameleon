@@ -5,7 +5,8 @@ from .cursor_strip import CursorStrip
 from .font_row import FontRow
 from .form_section import FormSection
 from .icon_grid import IconGrid
+from .mock_window import MockWindow
 from .page_scaffold import PageScaffold
 from .swatch_row import SwatchRow
 
-__all__ = ["ChoiceCombo", "ColorButton", "ColorPicker", "CursorStrip", "FontRow", "FormSection", "IconGrid", "PageScaffold", "SwatchRow"]
+__all__ = ["ChoiceCombo", "ColorButton", "ColorPicker", "CursorStrip", "FontRow", "FormSection", "IconGrid", "MockWindow", "PageScaffold", "SwatchRow"]

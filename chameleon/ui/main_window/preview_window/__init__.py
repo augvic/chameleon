@@ -2,8 +2,7 @@ from PySide6.QtCore import QTimer
 from PySide6.QtWidgets import QDialog, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
 
 from ...context import UiContext
-from ...widgets import CursorStrip
-from .mock_window import MockWindow
+from ...widgets import CursorStrip, MockWindow
 
 class PreviewWindow(QDialog):
     """Shows what GTK and Qt apps will look like with the draft, before anything is applied."""
@@ -61,10 +60,12 @@ class PreviewWindow(QDialog):
     def refresh_preview(self) -> None:
         appearance = self.context.synchronization.resolve(self.context.draft.appearance)
         toolkits = self.context.synchronization.toolkits(appearance)
-        self.gtk_caption.setText(f"GTK — Adwaita {'Dark' if toolkits.gtk_dark else 'Light'}")
-        self.qt_caption.setText(f"Qt — {toolkits.kde_color_scheme}")
+        gtk_name = toolkits.gtk_custom.name if toolkits.gtk_custom else f"Adwaita {'Dark' if toolkits.gtk_dark else 'Light'}"
+        self.gtk_caption.setText(f"GTK — {gtk_name}")
+        custom_qt = self.context.catalog.custom_schemes.find_by_kde_name(toolkits.kde_color_scheme)
+        self.qt_caption.setText(f"Qt — {custom_qt.name if custom_qt else toolkits.kde_color_scheme}")
         palette = self.context.scheme_palette
-        self.gtk.show_appearance(palette.gtk(appearance, toolkits.gtk_dark), appearance, appearance.icons.theme)
+        self.gtk.show_appearance(palette.gtk(appearance, toolkits.gtk_dark, toolkits.gtk_custom), appearance, appearance.icons.theme)
         self.qt.show_appearance(palette.qt(appearance, toolkits.kde_color_scheme, toolkits.qt_dark), appearance, appearance.icons.theme)
         theme = appearance.cursors.theme
         self.cursors.set_images(self.context.catalog.cursor_themes.preview_images(theme, appearance.cursors.size) if theme else [])

@@ -58,9 +58,15 @@ class AppearanceCodec:
         legacy_qt = self.text(data, "kde_color_scheme", "") or ("BreezeDark" if legacy == "dark" else "BreezeLight")
         qt = self.text(data, "qt_color_scheme", legacy_qt)
         return ThemeSettings(
-            gtk_color_scheme=self.choice(data, "gtk_color_scheme", ("light", "dark"), legacy),
+            gtk_color_scheme=self.gtk_scheme(data, legacy),
             qt_color_scheme={"light": "BreezeLight", "dark": "BreezeDark"}.get(qt, qt),
         )
+
+    def gtk_scheme(self, data: Mapping, default: str) -> str:
+        value = self.text(data, "gtk_color_scheme", default)
+        if value in ("light", "dark") or (value.startswith("custom:") and len(value) > len("custom:")):
+            return value
+        raise ProfileFormatError("'gtk_color_scheme' must be light, dark or a custom scheme.")
 
     def colors(self, data: Mapping) -> ColorSettings:
         defaults = ColorSettings()

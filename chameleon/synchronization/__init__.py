@@ -1,7 +1,8 @@
 import copy
 
-from ..catalog import KdeColorSchemes, KvantumThemes, QtPlatformThemes, QtStyles
-from ..models import Appearance, Desktop, ToolkitChoices
+from ..catalog import CustomSchemes, KdeColorSchemes, KvantumThemes, QtPlatformThemes, QtStyles
+from ..models import Appearance, CustomScheme, Desktop, ToolkitChoices
+from ..palette import CustomSchemeBuilder
 
 GTK_THEME = "Adwaita"
 
@@ -18,12 +19,16 @@ class Synchronization:
         qt_platform_themes: QtPlatformThemes,
         kde_color_schemes: KdeColorSchemes,
         kvantum_themes: KvantumThemes,
+        custom_schemes: CustomSchemes,
+        custom_scheme_builder: CustomSchemeBuilder,
     ) -> None:
         self.desktop = desktop
         self.qt_styles = qt_styles
         self.qt_platform_themes = qt_platform_themes
         self.kde_color_schemes = kde_color_schemes
         self.kvantum_themes = kvantum_themes
+        self.custom_schemes = custom_schemes
+        self.custom_scheme_builder = custom_scheme_builder
 
     def resolve(self, appearance: Appearance, effective_icon_theme: str | None = None) -> Appearance:
         resolved = copy.deepcopy(appearance)
@@ -32,7 +37,8 @@ class Synchronization:
         return resolved
 
     def toolkits(self, appearance: Appearance) -> ToolkitChoices:
-        gtk_dark = appearance.themes.gtk_color_scheme == "dark"
+        gtk_custom = self.gtk_custom(appearance.themes.gtk_color_scheme)
+        gtk_dark = self.custom_scheme_builder.is_dark(gtk_custom) if gtk_custom else appearance.themes.gtk_color_scheme == "dark"
         scheme = self.qt_scheme(appearance.themes.qt_color_scheme)
         kvantum_theme = self.kvantum_theme(scheme)
         return ToolkitChoices(
@@ -44,7 +50,12 @@ class Synchronization:
             qt_platform_theme=self.qt_platform_theme(),
             kde_color_scheme=scheme,
             kvantum_theme=kvantum_theme,
+            gtk_custom=gtk_custom,
         )
+
+    def gtk_custom(self, chosen: str) -> CustomScheme | None:
+        """A custom GTK scheme is Adwaita in its light or dark form with the scheme's colors laid over it."""
+        return self.custom_schemes.find(chosen) if self.custom_schemes.is_custom(chosen) else None
 
     def qt_scheme(self, chosen: str) -> str:
         if self.kde_color_schemes.find(chosen) is not None:

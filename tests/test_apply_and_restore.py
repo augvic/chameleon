@@ -7,10 +7,11 @@ from chameleon.backends import Backends
 from chameleon.catalog import Catalog, KvantumThemes
 from chameleon.configuration import Configuration
 from chameleon.environment import Environment, IniEditor
+from chameleon.errors import SafeError
 from chameleon.formatting import FontFormatter
 from chameleon.models import Appearance
-from chameleon.palette import ColorMath, QtPaletteBuilder, SvgRecolorer
-from chameleon.serialization import AppearanceCodec
+from chameleon.palette import ColorMath, CustomSchemeBuilder, QtPaletteBuilder, SvgRecolorer
+from chameleon.serialization import AppearanceCodec, CustomSchemeCodec
 from chameleon.synchronization import Synchronization
 
 from .conftest import FakeCommandRunner
@@ -18,17 +19,31 @@ from .conftest import FakeCommandRunner
 INTERFACE = "org.gnome.desktop.interface"
 
 
+def make_catalog(configuration: Configuration, runner: FakeCommandRunner) -> Catalog:
+    return Catalog(configuration, Environment(configuration, runner), CustomSchemeCodec(ColorMath()))
+
+
 def build(configuration: Configuration, runner: FakeCommandRunner) -> Actions:
     environment = Environment(configuration, runner)
-    catalog = Catalog(configuration, environment)
     math = ColorMath()
+    scheme_codec = CustomSchemeCodec(math)
+    catalog = Catalog(configuration, environment, scheme_codec)
     formatter = FontFormatter()
     builder = QtPaletteBuilder(math)
+    scheme_builder = CustomSchemeBuilder(math)
     synchronization = Synchronization(
-        environment.desktop, catalog.qt_styles, catalog.qt_platform_themes, catalog.kde_color_schemes, catalog.kvantum_themes
+        environment.desktop,
+        catalog.qt_styles,
+        catalog.qt_platform_themes,
+        catalog.kde_color_schemes,
+        catalog.kvantum_themes,
+        catalog.custom_schemes,
+        scheme_builder,
     )
-    backends = Backends(configuration, environment, catalog, formatter, math, builder)
-    return Actions(configuration, environment, catalog, backends, synchronization, AppearanceCodec(math), formatter, math, SvgRecolorer(math))
+    backends = Backends(configuration, environment, catalog, formatter, math, builder, scheme_builder)
+    return Actions(
+        configuration, environment, catalog, backends, synchronization, AppearanceCodec(math), formatter, math, SvgRecolorer(math), scheme_codec, scheme_builder
+    )
 
 
 def generated_scheme(configuration: Configuration) -> dict[str, dict[str, str]]:
@@ -147,7 +162,7 @@ def test_qt_color_scheme_builds_a_complete_breeze_scheme_with_the_accent(configu
     assert sections["General"]["ColorScheme"].startswith("Chameleon-")
     assert sections["Icons"]["Theme"] == "Papirus-Dark"
     assert sections["KDE"]["SingleClick"] == "false"
-    assert not any(name.startswith("Chameleon") for name in Catalog(configuration, Environment(configuration, command_runner)).kde_color_schemes.available())
+    assert not any(name.startswith("Chameleon") for name in make_catalog(configuration, command_runner).kde_color_schemes.available())
 
 
 def test_gtk_and_qt_schemes_are_independent(configuration: Configuration, command_runner: FakeCommandRunner) -> None:
@@ -254,3 +269,47 @@ def test_kde_dialogs_are_restarted_to_pick_up_new_colors(configuration: Configur
     write_breeze_schemes(configuration)
     build(configuration, command_runner).apply_appearance.execute(Appearance())
     assert ["systemctl", "--user", "try-restart", "plasma-xdg-desktop-portal-kde.service"] in command_runner.calls
+
+
+def test_custom_scheme_is_saved_for_qt_and_applied_to_gtk(configuration: Configuration, command_runner: FakeCommandRunner) -> None:
+    actions = build(configuration, command_runner)
+    scheme = actions.save_custom_scheme.execute("Midnight Teal", background="#10202a", surface="#162c38", header="#0b1820", text="#e6f2f5")
+    assert scheme.identifier == "custom:midnight-teal" and scheme.kde_name == "Custom-midnight-teal"
+    qt_file = configuration.data_home / "color-schemes" / "Custom-midnight-teal.colors"
+    sections = IniEditor().read(qt_file)
+    assert sections["Colors:Header"]["BackgroundNormal"] == "11,24,32"
+    assert sections["Colors:View"]["BackgroundNormal"] == "22,44,56"
+    assert "Custom-midnight-teal" in make_catalog(configuration, command_runner).kde_color_schemes.available()
+
+    appearance = Appearance()
+    appearance.themes.gtk_color_scheme = scheme.identifier
+    appearance.themes.qt_color_scheme = scheme.kde_name
+    report = actions.apply_appearance.execute(appearance)
+    assert not report.failures, report.failures
+    gtk3_css = (configuration.config_home / "gtk-3.0" / "gtk.css").read_text()
+    gtk4_css = (configuration.config_home / "gtk-4.0" / "gtk.css").read_text()
+    assert "@define-color theme_bg_color #10202a;" in gtk3_css
+    assert "@define-color headerbar_bg_color #0b1820;" in gtk4_css and "--window-bg-color: #10202a;" in gtk4_css
+    assert command_runner.gsettings_values[f"{INTERFACE}/color-scheme"] == "'prefer-dark'"
+    assert generated_scheme(configuration)["General"]["X-Chameleon-Base"] == "Custom-midnight-teal"
+
+    captured = actions.capture_appearance.execute()
+    assert captured.themes.gtk_color_scheme == "custom:midnight-teal"
+    assert captured.themes.qt_color_scheme == "Custom-midnight-teal"
+
+
+def test_editing_keeps_the_scheme_identity_and_deleting_removes_both_files(configuration: Configuration, command_runner: FakeCommandRunner) -> None:
+    actions = build(configuration, command_runner)
+    scheme = actions.save_custom_scheme.execute("Paper", background="#f4efe6", surface="#fffaf2", header="#e8dfd0", text="#2b2620")
+    edited = actions.save_custom_scheme.execute("Paper Warm", background="#f6ecdc", surface="#fffaf2", header="#e8dfd0", text="#2b2620", replacing=scheme)
+    assert edited.slug == scheme.slug
+    assert [found.name for found in make_catalog(configuration, command_runner).custom_schemes.available()] == ["Paper Warm"]
+    assert actions.save_custom_scheme.execute("Paper", background="#ffffff", surface="#ffffff", header="#eeeeee", text="#000000").slug == "paper-2"
+    actions.delete_custom_scheme.execute(edited)
+    assert not (configuration.data_home / "color-schemes" / "Custom-paper.colors").exists()
+    assert make_catalog(configuration, command_runner).custom_schemes.find("custom:paper") is None
+
+
+def test_unreadable_custom_scheme_is_refused(configuration: Configuration, command_runner: FakeCommandRunner) -> None:
+    with pytest.raises(SafeError):
+        build(configuration, command_runner).save_custom_scheme.execute("Fog", background="#f0f0f0", surface="#ffffff", header="#e0e0e0", text="#fafafa")

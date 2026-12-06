@@ -2,7 +2,7 @@ from ..catalog import Catalog
 from ..configuration import Configuration
 from ..environment import Environment
 from ..formatting import FontFormatter
-from ..palette import ColorMath, QtPaletteBuilder
+from ..palette import ColorMath, CustomSchemeBuilder, QtPaletteBuilder
 from .app_fonts import AppFonts
 from .backend import Backend
 from .cursor_fallback import CursorFallback
@@ -33,14 +33,15 @@ class Backends:
         font_formatter: FontFormatter,
         color_math: ColorMath,
         palette_builder: QtPaletteBuilder,
+        custom_scheme_builder: CustomSchemeBuilder,
     ) -> None:
         scheme_writer = KdeSchemeWriter(configuration, catalog.kde_color_schemes, environment.ini_editor, color_math)
         self.app_fonts = AppFonts(configuration, environment.managed_block, font_formatter)
         self.all: list[Backend] = [
             GnomeSettings(environment.gsettings, font_formatter, color_math),
             Gtk2(configuration, catalog.gtk_themes, font_formatter),
-            Gtk3(configuration, environment.ini_editor, environment.managed_block, font_formatter, color_math),
-            Gtk4(configuration, catalog.gtk_themes, environment.ini_editor, environment.managed_block, font_formatter, color_math),
+            Gtk3(configuration, environment.ini_editor, environment.managed_block, font_formatter, color_math, custom_scheme_builder),
+            Gtk4(configuration, catalog.gtk_themes, environment.ini_editor, environment.managed_block, font_formatter, color_math, custom_scheme_builder),
             self.qt_ct(5, configuration, environment, font_formatter, palette_builder),
             self.qt_ct(6, configuration, environment, font_formatter, palette_builder),
             KdePlasma(configuration, environment.desktop, environment.command_runner, font_formatter, color_math, environment.ini_editor, scheme_writer),

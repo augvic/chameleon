@@ -32,6 +32,7 @@ It previews before applying, backs up your original configuration first, and can
 | | Feature | What it does |
 | --- | --- | --- |
 | 🌗 | **Color schemes** | Light or dark for GTK (GTK 2/3/4, libadwaita **and the GNOME shell itself**). Any installed color scheme for Qt, including every Kvantum scheme, applied to all Qt apps **and to the whole KDE Plasma desktop**. |
+| 🧪 | **Custom schemes** | Design your own scheme from four colors (background, surface, header bar, text), starting from Adwaita or any installed scheme, with a live preview. One scheme drives both GTK (libadwaita and GTK 3 colors over Adwaita) and Qt (a complete KDE color scheme). |
 | 🎨 | **Accent color** | One color, from presets or a full color picker, used as accent and selection everywhere: GTK CSS, libadwaita, GSettings, Qt palettes and KDE color schemes. Custom colors are remembered exactly. |
 | 📁 | **Folder colors** | Folders automatically take the accent color in any SVG icon theme, through a small derived theme. No root needed. |
 | 🖼️ | **Icons** | Pick an icon theme once for GTK, Qt, KDE and XSETTINGS, with a live sample grid. |
@@ -51,6 +52,7 @@ You make the simple choices; Chameleon makes the technical ones for you:
 - **Qt** gets the Breeze style, or Kvantum with the matching theme when you pick a Kvantum scheme, plus the best Qt platform theme installed (`kde`, then `qt6ct`, then `qt5ct`).
 - **KDE color schemes** are rebuilt complete: groups a scheme leaves out (such as `Header`) are filled in so nothing renders white-on-white, and your accent is applied on top.
 - **The appearance portal** always answers from GTK's settings, so libadwaita apps follow your GTK choice even when KDE draws the dialogs.
+- **Custom schemes** keep Adwaita and only change its colors, through the named colors libadwaita and GTK 3 support, so apps never break; for Qt they become a regular KDE color scheme.
 - **Every target is always written**, whether or not that desktop is running right now, so switching desktops later just works.
 
 ## 🖥️ Supported desktops
@@ -155,7 +157,7 @@ chameleon/                      dev level: packaging, tests, tooling
     │                           INI editor, managed blocks, Xcursor reader
     ├── catalog/                installed GTK themes, Qt styles and platform themes,
     │                           KDE color schemes, Kvantum, icons, cursors, fonts, portals
-    ├── palette/                color math, Qt palette builder, SVG recolorer
+    ├── palette/                color math, Qt palette builder, SVG recolorer, custom scheme builder
     ├── formatting/             font strings for GTK, Qt 5 and Qt 6
     ├── synchronization/        turns the simple choices into per-toolkit decisions
     ├── backends/               one component per target, all honoring the Backend protocol
@@ -164,8 +166,8 @@ chameleon/                      dev level: packaging, tests, tooling
     │   ├── hyprland/  xsettings/  cursor_fallback/  session_environment/
     │   ├── fontconfig/  xdg_portal/
     │   └── app_fonts/          kitty/  foot/  ghostty/
-    ├── serialization/          versioned, validated JSON profiles
-    ├── actions/                one use case each: apply, capture, backups, profiles, preview
+    ├── serialization/          versioned, validated JSON profiles and custom schemes
+    ├── actions/                one use case each: apply, capture, backups, profiles, custom schemes, preview
     ├── errors/                 SafeError and its specific cases
     ├── models/                 dataclass carriers (Appearance, ToolkitChoices, ApplyReport, …)
     ├── cli/                    headless adapter

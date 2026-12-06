@@ -5,7 +5,7 @@ from ...configuration import Configuration
 from ...environment import IniEditor, ManagedBlock
 from ...formatting import FontFormatter
 from ...models import Appearance, ToolkitChoices
-from ...palette import ColorMath
+from ...palette import ColorMath, CustomSchemeBuilder
 
 
 class Gtk4:
@@ -21,6 +21,7 @@ class Gtk4:
         managed_block: ManagedBlock,
         font_formatter: FontFormatter,
         color_math: ColorMath,
+        custom_scheme_builder: CustomSchemeBuilder,
     ) -> None:
         self.directory = configuration.config_home / "gtk-4.0"
         self.gtk_themes = gtk_themes
@@ -28,6 +29,7 @@ class Gtk4:
         self.managed_block = managed_block
         self.font_formatter = font_formatter
         self.color_math = color_math
+        self.custom_scheme_builder = custom_scheme_builder
 
     def is_available(self) -> bool:
         return True
@@ -45,7 +47,7 @@ class Gtk4:
         self.ini_editor.update(self.directory / "settings.ini", "Settings", self.settings(appearance, toolkits))
         theme_folder = self.theme_folder(toolkits.gtk_theme)
         for stylesheet in ("gtk.css", "gtk-dark.css"):
-            self.write_stylesheet(stylesheet, theme_folder, appearance)
+            self.write_stylesheet(stylesheet, theme_folder, appearance, toolkits)
 
     def settings(self, appearance: Appearance, toolkits: ToolkitChoices) -> dict[str, str | None]:
         fonts = appearance.fonts
@@ -69,7 +71,7 @@ class Gtk4:
             return None
         return entry.path / "gtk-4.0"
 
-    def write_stylesheet(self, stylesheet: str, theme_folder: Path | None, appearance: Appearance) -> None:
+    def write_stylesheet(self, stylesheet: str, theme_folder: Path | None, appearance: Appearance, toolkits: ToolkitChoices) -> None:
         lines: list[str] = []
         if theme_folder is not None:
             source = theme_folder / stylesheet
@@ -77,6 +79,8 @@ class Gtk4:
                 source = theme_folder / "gtk.css"
             if source.is_file():
                 lines.append(f'@import url("file://{source}");')
+        if toolkits.gtk_custom is not None:
+            lines += self.custom_scheme_builder.gtk4_rules(toolkits.gtk_custom)
         lines += self.accent_rules(appearance)
         self.managed_block.write(self.directory / stylesheet, "\n".join(lines), "/*", " */", at_top=True)
 

@@ -4,7 +4,10 @@ from ...configuration import Configuration
 from ...environment import IniEditor, ManagedBlock
 from ...formatting import FontFormatter
 from ...models import Appearance, ToolkitChoices
-from ...palette import ColorMath
+from ...palette import ColorMath, CustomSchemeBuilder
+
+
+SCHEME_MARKER = "chameleon-scheme:"
 
 
 class Gtk3:
@@ -19,12 +22,14 @@ class Gtk3:
         managed_block: ManagedBlock,
         font_formatter: FontFormatter,
         color_math: ColorMath,
+        custom_scheme_builder: CustomSchemeBuilder,
     ) -> None:
         self.directory = configuration.config_home / "gtk-3.0"
         self.ini_editor = ini_editor
         self.managed_block = managed_block
         self.font_formatter = font_formatter
         self.color_math = color_math
+        self.custom_scheme_builder = custom_scheme_builder
 
     def is_available(self) -> bool:
         return True
@@ -40,7 +45,7 @@ class Gtk3:
 
     def apply(self, appearance: Appearance, toolkits: ToolkitChoices) -> None:
         self.ini_editor.update(self.directory / "settings.ini", "Settings", self.settings(appearance, toolkits))
-        self.managed_block.write(self.directory / "gtk.css", self.css(appearance), "/*", " */")
+        self.managed_block.write(self.directory / "gtk.css", self.css(appearance, toolkits), "/*", " */")
 
     def settings(self, appearance: Appearance, toolkits: ToolkitChoices) -> dict[str, str | None]:
         fonts = appearance.fonts
@@ -57,7 +62,13 @@ class Gtk3:
             "gtk-xft-rgba": self.font_formatter.xft_rgba(fonts.antialiasing),
         }
 
-    def css(self, appearance: Appearance) -> str:
+    def css(self, appearance: Appearance, toolkits: ToolkitChoices) -> str:
+        custom: list[str] = []
+        if toolkits.gtk_custom is not None:
+            custom = [f"/* {SCHEME_MARKER} {toolkits.gtk_custom.identifier} */", *self.custom_scheme_builder.gtk3_rules(toolkits.gtk_custom)]
+        return "\n".join([*custom, self.accent_css(appearance)])
+
+    def accent_css(self, appearance: Appearance) -> str:
         accent = self.color_math.normalize(appearance.colors.accent)
         selection = accent
         selection_foreground = self.color_math.readable_foreground(selection)

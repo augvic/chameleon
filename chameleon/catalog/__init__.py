@@ -1,6 +1,8 @@
 from ..configuration import Configuration
 from ..environment import Environment
+from ..serialization.custom_scheme_codec import CustomSchemeCodec
 from .cursor_themes import CursorThemes
+from .custom_schemes import CustomSchemes
 from .font_families import FontFamilies
 from .gtk_themes import GtkThemes
 from .icon_lookup import IconLookup
@@ -14,7 +16,7 @@ from .theme_directories import ThemeDirectories
 
 
 class Catalog:
-    def __init__(self, configuration: Configuration, environment: Environment) -> None:
+    def __init__(self, configuration: Configuration, environment: Environment, custom_scheme_codec: CustomSchemeCodec) -> None:
         self.theme_directories = ThemeDirectories(configuration)
         self.gtk_themes = GtkThemes(self.theme_directories)
         self.icon_themes = IconThemes(self.theme_directories)
@@ -26,11 +28,13 @@ class Catalog:
         self.kde_color_schemes = KdeColorSchemes(configuration)
         self.font_families = FontFamilies()
         self.portal_backends = PortalBackends(configuration)
+        self.custom_schemes = CustomSchemes(configuration, custom_scheme_codec)
 
 
 __all__ = [
     "Catalog",
     "CursorThemes",
+    "CustomSchemes",
     "FontFamilies",
     "GtkThemes",
     "IconLookup",

@@ -14,11 +14,11 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from .....models import Appearance, FontSpec
-from ....context import UiContext
-from ....icon_samples import RECOLORABLE_PREFIXES, SAMPLE_ICONS
-from ....scheme_palette import SchemeColors
-from ....widgets import IconGrid
+from ....models import Appearance, FontSpec
+from ...context import UiContext
+from ...icon_samples import RECOLORABLE_PREFIXES, SAMPLE_ICONS
+from ...scheme_palette import SchemeColors
+from ..icon_grid import IconGrid
 
 
 class MockWindow(QFrame):
