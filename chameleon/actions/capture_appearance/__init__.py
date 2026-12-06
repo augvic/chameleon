@@ -1,0 +1,140 @@
+import re
+
+from ...catalog import IconThemes
+from ...catalog.kde_color_schemes import GENERATED_PREFIX
+from ...configuration import Configuration
+from ...environment import Environment
+from ...formatting import FontFormatter
+from ...models import Appearance, FontSpec
+from ...palette import ColorMath
+from ...palette.color_math import GNOME_ACCENTS
+
+INTERFACE = "org.gnome.desktop.interface"
+ACCENT_RULE = re.compile(r"@define-color accent_color (#[0-9a-fA-F]{6});")
+WM = "org.gnome.desktop.wm.preferences"
+
+
+class CaptureAppearance:
+    """Reads what the system currently uses, so editing starts from reality instead of defaults."""
+
+    def __init__(
+        self,
+        configuration: Configuration,
+        environment: Environment,
+        icon_themes: IconThemes,
+        font_formatter: FontFormatter,
+        color_math: ColorMath,
+    ) -> None:
+        self.configuration = configuration
+        self.environment = environment
+        self.icon_themes = icon_themes
+        self.font_formatter = font_formatter
+        self.color_math = color_math
+
+    def execute(self) -> Appearance:
+        appearance = Appearance(name="Current system")
+        self.capture_gtk(appearance)
+        self.capture_gsettings(appearance)
+        self.capture_qt(appearance)
+        self.capture_icons(appearance)
+        self.capture_portals(appearance)
+        self.capture_exact_accent(appearance)
+        return appearance
+
+    def capture_exact_accent(self, appearance: Appearance) -> None:
+        """GNOME only stores a named accent, so the exact color Chameleon applied is read back from its GTK block."""
+        stylesheet = self.configuration.config_home / "gtk-3.0" / "gtk.css"
+        if not stylesheet.is_file():
+            return
+        match = ACCENT_RULE.search(stylesheet.read_text(encoding="utf-8", errors="replace"))
+        if match is not None:
+            appearance.colors.accent = match.group(1).lower()
+
+    def capture_gtk(self, appearance: Appearance) -> None:
+        settings = self.environment.ini_editor.read(self.configuration.config_home / "gtk-3.0" / "settings.ini").get("Settings", {})
+        if "dark" in settings.get("gtk-theme-name", "").lower():
+            appearance.themes.gtk_color_scheme = "dark"
+        appearance.icons.theme = settings.get("gtk-icon-theme-name", "")
+        appearance.cursors.theme = settings.get("gtk-cursor-theme-name", "")
+        if settings.get("gtk-cursor-theme-size", "").isdigit():
+            appearance.cursors.size = int(settings["gtk-cursor-theme-size"])
+        if "gtk-font-name" in settings:
+            appearance.fonts.interface = self.font_formatter.parse_gtk(settings["gtk-font-name"], appearance.fonts.interface)
+        if settings.get("gtk-application-prefer-dark-theme") in ("1", "true"):
+            appearance.themes.gtk_color_scheme = "dark"
+
+    def capture_gsettings(self, appearance: Appearance) -> None:
+        gsettings = self.environment.gsettings
+        if not gsettings.is_available():
+            return
+        appearance.icons.theme = gsettings.get_string(INTERFACE, "icon-theme") or appearance.icons.theme
+        appearance.cursors.theme = gsettings.get_string(INTERFACE, "cursor-theme") or appearance.cursors.theme
+        size = gsettings.get(INTERFACE, "cursor-size")
+        if size and size.split()[-1].isdigit():
+            appearance.cursors.size = int(size.split()[-1])
+        color_scheme = gsettings.get_string(INTERFACE, "color-scheme")
+        if color_scheme:
+            appearance.themes.gtk_color_scheme = "dark" if color_scheme == "prefer-dark" else "light"
+        accent = gsettings.get_string(INTERFACE, "accent-color")
+        if accent in GNOME_ACCENTS:
+            appearance.colors.accent = GNOME_ACCENTS[accent]
+        self.capture_gsettings_fonts(appearance)
+
+    def capture_gsettings_fonts(self, appearance: Appearance) -> None:
+        gsettings = self.environment.gsettings
+        fonts = appearance.fonts
+        fonts.interface = self.font(INTERFACE, "font-name", fonts.interface)
+        fonts.document = self.font(INTERFACE, "document-font-name", fonts.document)
+        fonts.monospace = self.font(INTERFACE, "monospace-font-name", fonts.monospace)
+        fonts.window_title = self.font(WM, "titlebar-font", fonts.window_title)
+        scaling = gsettings.get(INTERFACE, "text-scaling-factor")
+        try:
+            fonts.scaling = float(scaling) if scaling else fonts.scaling
+        except ValueError:
+            pass
+        antialiasing = gsettings.get_string(INTERFACE, "font-antialiasing")
+        if antialiasing in ("none", "grayscale", "rgba"):
+            fonts.antialiasing = antialiasing
+        hinting = gsettings.get_string(INTERFACE, "font-hinting")
+        if hinting in ("none", "slight", "medium", "full"):
+            fonts.hinting = hinting
+
+    def font(self, schema: str, key: str, fallback: FontSpec) -> FontSpec:
+        raw = self.environment.gsettings.get_string(schema, key)
+        return self.font_formatter.parse_gtk(raw, fallback) if raw else fallback
+
+    def capture_qt(self, appearance: Appearance) -> None:
+        kdeglobals = self.environment.ini_editor.read(self.configuration.config_home / "kdeglobals")
+        scheme = self.generated_scheme_base(kdeglobals.get("General", {}).get("ColorScheme", ""))
+        dark_default = "BreezeDark" if appearance.themes.gtk_color_scheme == "dark" else "BreezeLight"
+        appearance.themes.qt_color_scheme = scheme or dark_default
+        if self.environment.desktop.is_any("kde"):
+            self.capture_kde(appearance)
+
+    def generated_scheme_base(self, scheme: str) -> str:
+        if not scheme.startswith(GENERATED_PREFIX):
+            return scheme
+        generated = self.configuration.data_home / "color-schemes" / f"{scheme}.colors"
+        return self.environment.ini_editor.read(generated).get("General", {}).get("X-Chameleon-Base", "")
+
+    def capture_kde(self, appearance: Appearance) -> None:
+        kdeglobals = self.environment.ini_editor.read(self.configuration.config_home / "kdeglobals")
+        appearance.icons.theme = kdeglobals.get("Icons", {}).get("Theme", appearance.icons.theme)
+        accent = kdeglobals.get("General", {}).get("AccentColor", "")
+        channels = accent.split(",")
+        if len(channels) >= 3 and all(channel.strip().isdigit() for channel in channels[:3]):
+            appearance.colors.accent = self.color_math.from_rgb(tuple(float(channel) for channel in channels[:3]))  # type: ignore[arg-type]
+
+    def capture_icons(self, appearance: Appearance) -> None:
+        if appearance.icons.theme != self.configuration.derived_icon_theme_name:
+            return
+        for location in self.icon_themes.locations(appearance.icons.theme):
+            index = self.icon_themes.read_index(location)
+            if index is not None and index.has_option("Icon Theme", "X-Chameleon-Base"):
+                appearance.icons.theme = index.get("Icon Theme", "X-Chameleon-Base")
+                return
+
+    def capture_portals(self, appearance: Appearance) -> None:
+        preferred = self.environment.ini_editor.read(self.configuration.config_home / "xdg-desktop-portal" / "portals.conf").get("preferred", {})
+        appearance.portals.default = preferred.pop("default", "")
+        appearance.portals.interfaces = {key: value for key, value in preferred.items() if key.startswith("org.freedesktop.impl.portal.")}

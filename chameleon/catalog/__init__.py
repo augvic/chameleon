@@ -1,0 +1,44 @@
+from ..configuration import Configuration
+from ..environment import Environment
+from .cursor_themes import CursorThemes
+from .font_families import FontFamilies
+from .gtk_themes import GtkThemes
+from .icon_lookup import IconLookup
+from .icon_themes import IconThemes
+from .kde_color_schemes import KdeColorSchemes
+from .kvantum_themes import KvantumThemes
+from .portal_backends import PortalBackends
+from .qt_platform_themes import QtPlatformThemes
+from .qt_styles import QtStyles
+from .theme_directories import ThemeDirectories
+
+
+class Catalog:
+    def __init__(self, configuration: Configuration, environment: Environment) -> None:
+        self.theme_directories = ThemeDirectories(configuration)
+        self.gtk_themes = GtkThemes(self.theme_directories)
+        self.icon_themes = IconThemes(self.theme_directories)
+        self.icon_lookup = IconLookup(self.icon_themes)
+        self.cursor_themes = CursorThemes(self.icon_themes, environment.xcursor_reader)
+        self.qt_styles = QtStyles()
+        self.kvantum_themes = KvantumThemes(configuration)
+        self.qt_platform_themes = QtPlatformThemes(environment.command_runner)
+        self.kde_color_schemes = KdeColorSchemes(configuration)
+        self.font_families = FontFamilies()
+        self.portal_backends = PortalBackends(configuration)
+
+
+__all__ = [
+    "Catalog",
+    "CursorThemes",
+    "FontFamilies",
+    "GtkThemes",
+    "IconLookup",
+    "IconThemes",
+    "KdeColorSchemes",
+    "KvantumThemes",
+    "PortalBackends",
+    "QtPlatformThemes",
+    "QtStyles",
+    "ThemeDirectories",
+]

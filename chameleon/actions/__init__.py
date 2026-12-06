@@ -1,0 +1,80 @@
+from ..backends import Backends
+from ..catalog import Catalog
+from ..configuration import Configuration
+from ..environment import Environment
+from ..formatting import FontFormatter
+from ..palette import ColorMath, SvgRecolorer
+from ..serialization import AppearanceCodec
+from ..synchronization import Synchronization
+from .apply_appearance import ApplyAppearance
+from .apply_appearance.folder_theme_builder import FolderThemeBuilder
+from .capture_appearance import CaptureAppearance
+from .create_backup import CreateBackup
+from .delete_backup import DeleteBackup
+from .delete_profile import DeleteProfile
+from .export_profile import ExportProfile
+from .import_profile import ImportProfile
+from .launch_gtk_preview import LaunchGtkPreview
+from .list_backups import ListBackups
+from .list_profiles import ListProfiles
+from .load_profile import LoadProfile
+from .restore_backup import RestoreBackup
+from .save_profile import SaveProfile
+
+
+class Actions:
+    def __init__(
+        self,
+        configuration: Configuration,
+        environment: Environment,
+        catalog: Catalog,
+        backends: Backends,
+        synchronization: Synchronization,
+        codec: AppearanceCodec,
+        font_formatter: FontFormatter,
+        color_math: ColorMath,
+        svg_recolorer: SvgRecolorer,
+    ) -> None:
+        self.build_backup_actions(configuration, backends)
+        self.build_profile_actions(configuration, codec)
+        self.capture_appearance = CaptureAppearance(configuration, environment, catalog.icon_themes, font_formatter, color_math)
+        self.apply_appearance = ApplyAppearance(
+            backends.all,
+            synchronization,
+            FolderThemeBuilder(configuration, catalog.icon_themes, svg_recolorer, environment.command_runner),
+            self.create_backup,
+            self.list_backups,
+        )
+        self.launch_gtk_preview = LaunchGtkPreview(environment.command_runner)
+
+    def build_backup_actions(self, configuration: Configuration, backends: Backends) -> None:
+        self.create_backup = CreateBackup(configuration, backends.all)
+        self.list_backups = ListBackups(configuration)
+        self.restore_backup = RestoreBackup(configuration, backends.all)
+        self.delete_backup = DeleteBackup(configuration)
+
+    def build_profile_actions(self, configuration: Configuration, codec: AppearanceCodec) -> None:
+        self.save_profile = SaveProfile(configuration, codec)
+        self.list_profiles = ListProfiles(configuration)
+        self.load_profile = LoadProfile(codec)
+        self.delete_profile = DeleteProfile()
+        self.export_profile = ExportProfile(codec)
+        self.import_profile = ImportProfile(codec, self.save_profile)
+
+
+__all__ = [
+    "Actions",
+    "ApplyAppearance",
+    "CaptureAppearance",
+    "CreateBackup",
+    "DeleteBackup",
+    "DeleteProfile",
+    "ExportProfile",
+    "ImportProfile",
+    "LaunchGtkPreview",
+    "ListBackups",
+    "ListProfiles",
+    "LoadProfile",
+    "RestoreBackup",
+    "SaveProfile",
+]

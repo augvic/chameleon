@@ -1,0 +1,22 @@
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Tooling caches
+.mypy_cache/
+.pytest_cache/
+.coverage
+
+# Build output
+build/
+dist/
+*.AppImage
+packaging/appimage/tools/
+
+# Editors and OS
+.idea/
+.vscode/
+*.swp
+.DS_Store

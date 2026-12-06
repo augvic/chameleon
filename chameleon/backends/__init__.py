@@ -1,0 +1,87 @@
+from ..catalog import Catalog
+from ..configuration import Configuration
+from ..environment import Environment
+from ..formatting import FontFormatter
+from ..palette import ColorMath, QtPaletteBuilder
+from .app_fonts import AppFonts
+from .backend import Backend
+from .cursor_fallback import CursorFallback
+from .fontconfig import Fontconfig
+from .gnome_settings import GnomeSettings
+from .gtk2 import Gtk2
+from .gtk3 import Gtk3
+from .gtk4 import Gtk4
+from .hyprland import Hyprland
+from .kde_applications import KdeApplications
+from .kde_plasma import KdePlasma
+from .kde_scheme_writer import KdeSchemeWriter
+from .kvantum import Kvantum
+from .qt_ct import QtCt
+from .session_environment import SessionEnvironment
+from .xdg_portal import XdgPortal
+from .xsettings import Xsettings
+
+
+class Backends:
+    """Every configuration target Chameleon knows how to write, in the order they are applied."""
+
+    def __init__(
+        self,
+        configuration: Configuration,
+        environment: Environment,
+        catalog: Catalog,
+        font_formatter: FontFormatter,
+        color_math: ColorMath,
+        palette_builder: QtPaletteBuilder,
+    ) -> None:
+        scheme_writer = KdeSchemeWriter(configuration, catalog.kde_color_schemes, environment.ini_editor, color_math)
+        self.app_fonts = AppFonts(configuration, environment.managed_block, font_formatter)
+        self.all: list[Backend] = [
+            GnomeSettings(environment.gsettings, font_formatter, color_math),
+            Gtk2(configuration, catalog.gtk_themes, font_formatter),
+            Gtk3(configuration, environment.ini_editor, environment.managed_block, font_formatter, color_math),
+            Gtk4(configuration, catalog.gtk_themes, environment.ini_editor, environment.managed_block, font_formatter, color_math),
+            self.qt_ct(5, configuration, environment, font_formatter, palette_builder),
+            self.qt_ct(6, configuration, environment, font_formatter, palette_builder),
+            KdePlasma(configuration, environment.desktop, environment.command_runner, font_formatter, color_math, environment.ini_editor, scheme_writer),
+            Kvantum(configuration, environment.ini_editor),
+            KdeApplications(configuration, environment.desktop, environment.ini_editor, font_formatter, scheme_writer, environment.command_runner),
+            Hyprland(configuration, environment.desktop, environment.command_runner, environment.managed_block),
+            Xsettings(configuration, environment.desktop, environment.command_runner, font_formatter),
+            CursorFallback(configuration, environment.ini_editor),
+            SessionEnvironment(configuration, environment.desktop, environment.command_runner),
+            Fontconfig(configuration, environment.command_runner, font_formatter),
+            XdgPortal(configuration, environment.desktop, environment.command_runner, catalog.portal_backends),
+            self.app_fonts,
+        ]
+
+    def qt_ct(self, version: int, configuration: Configuration, environment: Environment, font_formatter: FontFormatter, palette_builder: QtPaletteBuilder) -> QtCt:
+        return QtCt(version, configuration, environment.desktop, environment.command_runner, environment.ini_editor, font_formatter, palette_builder)
+
+    def available(self) -> list[Backend]:
+        return [backend for backend in self.all if backend.is_available()]
+
+    def find(self, key: str) -> Backend | None:
+        return next((backend for backend in self.all if backend.key == key), None)
+
+
+__all__ = [
+    "AppFonts",
+    "Backend",
+    "Backends",
+    "CursorFallback",
+    "Fontconfig",
+    "GnomeSettings",
+    "Gtk2",
+    "Gtk3",
+    "Gtk4",
+    "Hyprland",
+    "KdeApplications",
+    "KdePlasma",
+    "KdeSchemeWriter",
+    "Kvantum",
+    "QtCt",
+    "SessionEnvironment",
+    "XdgPortal",
+    "Xsettings",
+]

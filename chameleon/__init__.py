@@ -1,0 +1,84 @@
+import logging
+import sys
+
+from .actions import Actions
+from .backends import Backends
+from .catalog import Catalog
+from .cli import Cli
+from .configuration import Configuration
+from .environment import Environment
+from .formatting import FontFormatter
+from .palette import ColorMath, QtPaletteBuilder, SvgRecolorer
+from .serialization import AppearanceCodec
+from .synchronization import Synchronization
+
+
+class Chameleon:
+    """Composition root: every component is built here, in dependency order, and nowhere else."""
+
+    def __init__(self) -> None:
+        self.build_configuration()
+        self.build_infrastructure()
+        self.build_domain()
+        self.build_actions()
+
+    def build_configuration(self) -> None:
+        self.configuration = Configuration()
+        self.configuration.ensure_directories()
+        logging.basicConfig(
+            filename=self.configuration.log_file,
+            level=logging.INFO,
+            format="%(asctime)s %(levelname)s %(name)s: %(message)s",
+        )
+
+    def build_infrastructure(self) -> None:
+        self.environment = Environment(self.configuration)
+        self.catalog = Catalog(self.configuration, self.environment)
+
+    def build_domain(self) -> None:
+        self.color_math = ColorMath()
+        self.font_formatter = FontFormatter()
+        self.palette_builder = QtPaletteBuilder(self.color_math)
+        self.svg_recolorer = SvgRecolorer(self.color_math)
+        self.codec = AppearanceCodec(self.color_math)
+        self.synchronization = Synchronization(
+            self.environment.desktop,
+            self.catalog.qt_styles,
+            self.catalog.qt_platform_themes,
+            self.catalog.kde_color_schemes,
+            self.catalog.kvantum_themes,
+        )
+        self.backends = Backends(self.configuration, self.environment, self.catalog, self.font_formatter, self.color_math, self.palette_builder)
+
+    def build_actions(self) -> None:
+        self.actions = Actions(
+            self.configuration,
+            self.environment,
+            self.catalog,
+            self.backends,
+            self.synchronization,
+            self.codec,
+            self.font_formatter,
+            self.color_math,
+            self.svg_recolorer,
+        )
+
+    def run(self, arguments: list[str]) -> int:
+        cli = Cli(self.actions, self.codec)
+        if cli.wants_cli(arguments):
+            targets = [(backend.key, backend.label, backend.is_available()) for backend in self.backends.all]
+            return cli.run(arguments, targets)
+        from .ui import Ui
+
+        ui = Ui(
+            self.configuration,
+            self.environment.desktop,
+            self.catalog,
+            self.backends,
+            self.actions,
+            self.synchronization,
+            self.color_math,
+            self.palette_builder,
+            self.svg_recolorer,
+        )
+        return ui.run([sys.argv[0], *arguments])

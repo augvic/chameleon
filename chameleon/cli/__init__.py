@@ -1,0 +1,63 @@
+import argparse
+import logging
+import sys
+from pathlib import Path
+
+from ..actions import Actions
+from ..errors import SafeError
+from ..serialization import AppearanceCodec
+
+logger = logging.getLogger(__name__)
+
+
+class Cli:
+    """Headless entry points, e.g. to re-apply a profile from a compositor's autostart."""
+
+    def __init__(self, actions: Actions, codec: AppearanceCodec) -> None:
+        self.actions = actions
+        self.codec = codec
+
+    def parser(self) -> argparse.ArgumentParser:
+        parser = argparse.ArgumentParser(prog="chameleon", description="Universal appearance settings for Linux desktops.")
+        group = parser.add_mutually_exclusive_group()
+        group.add_argument("--apply", metavar="PROFILE.json", type=Path, help="apply a profile without opening the window")
+        group.add_argument("--capture", action="store_true", help="print the current appearance as a profile")
+        group.add_argument("--restore-original", action="store_true", help="restore the configuration saved before the first apply")
+        group.add_argument("--list-targets", action="store_true", help="list configuration targets and whether they were detected")
+        return parser
+
+    def wants_cli(self, arguments: list[str]) -> bool:
+        options = self.parser().parse_known_args(arguments)[0]
+        return bool(options.apply or options.capture or options.restore_original or options.list_targets) or "-h" in arguments or "--help" in arguments
+
+    def run(self, arguments: list[str], targets: list[tuple[str, str, bool]]) -> int:
+        options = self.parser().parse_args(arguments)
+        try:
+            if options.apply:
+                return self.apply(options.apply)
+            if options.capture:
+                sys.stdout.write(self.codec.dumps(self.actions.capture_appearance.execute()))
+            elif options.restore_original:
+                self.actions.restore_backup.execute("original")
+                print("Original configuration restored.")
+            elif options.list_targets:
+                for key, label, available in targets:
+                    print(f"{'✔' if available else '·'} {key:<20} {label}")
+        except SafeError as error:
+            print(f"chameleon: {error.message}", file=sys.stderr)
+            return 1
+        except Exception:
+            logger.exception("Command failed")
+            print("chameleon: internal error, see the log file.", file=sys.stderr)
+            return 2
+        return 0
+
+    def apply(self, profile: Path) -> int:
+        try:
+            text = profile.read_text(encoding="utf-8")
+        except OSError as error:
+            raise SafeError(f"Could not read {profile}.") from error
+        report = self.actions.apply_appearance.execute(self.codec.loads(text))
+        for result in report.results:
+            print(f"{'✔' if result.succeeded else '✘'} {result.label}" + (f": {result.message}" if result.message else ""))
+        return 1 if report.failures else 0

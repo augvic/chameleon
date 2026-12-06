@@ -1,0 +1,93 @@
+import logging
+import sys
+from pathlib import Path
+
+from PySide6.QtGui import QIcon
+from PySide6.QtWidgets import QApplication
+
+from ..actions import Actions
+from ..backends import Backends
+from ..catalog import Catalog
+from ..configuration import Configuration
+from ..models import Appearance, Desktop
+from ..palette import ColorMath, QtPaletteBuilder, SvgRecolorer
+from ..synchronization import Synchronization
+from .application_theme import ApplicationTheme
+from .context import UiContext
+from .draft import AppearanceDraft
+from .error_reporter import ErrorReporter
+from .main_window import MainWindow
+from .pixmap_factory import PixmapFactory
+from .scheme_palette import SchemePalette
+from .style_sheet import STYLE_SHEET
+
+ICON_PATH = Path(__file__).with_name("icon.png")
+logger = logging.getLogger(__name__)
+
+
+class Ui:
+    def __init__(
+        self,
+        configuration: Configuration,
+        desktop: Desktop,
+        catalog: Catalog,
+        backends: Backends,
+        actions: Actions,
+        synchronization: Synchronization,
+        color_math: ColorMath,
+        palette_builder: QtPaletteBuilder,
+        svg_recolorer: SvgRecolorer,
+    ) -> None:
+        self.configuration = configuration
+        self.desktop = desktop
+        self.catalog = catalog
+        self.backends = backends
+        self.actions = actions
+        self.synchronization = synchronization
+        self.color_math = color_math
+        self.palette_builder = palette_builder
+        self.svg_recolorer = svg_recolorer
+
+    def run(self, arguments: list[str]) -> int:
+        application = self.create_application(arguments)
+        context = self.build_context()
+        context.application_theme.apply(application, context.draft.appearance)
+        window = MainWindow(context)
+        window.show()
+        return application.exec()
+
+    def create_application(self, arguments: list[str]) -> QApplication:
+        application = QApplication(arguments)
+        application.setApplicationName(self.configuration.application_name)
+        application.setApplicationVersion(self.configuration.version)
+        application.setDesktopFileName(self.configuration.application_id)
+        application.setWindowIcon(QIcon(str(ICON_PATH)))
+        application.setStyleSheet(STYLE_SHEET)
+        return application
+
+    def build_context(self) -> UiContext:
+        scheme_palette = SchemePalette(self.catalog.kde_color_schemes, self.color_math)
+        return UiContext(
+            configuration=self.configuration,
+            desktop=self.desktop,
+            draft=AppearanceDraft(self.initial_appearance()),
+            catalog=self.catalog,
+            backends=self.backends,
+            actions=self.actions,
+            synchronization=self.synchronization,
+            color_math=self.color_math,
+            palette_builder=self.palette_builder,
+            svg_recolorer=self.svg_recolorer,
+            pixmap_factory=PixmapFactory(self.svg_recolorer),
+            error_reporter=ErrorReporter(str(self.configuration.log_file)),
+            scheme_palette=scheme_palette,
+            application_theme=ApplicationTheme(self.synchronization, scheme_palette, self.color_math),
+        )
+
+    def initial_appearance(self) -> Appearance:
+        try:
+            return self.actions.capture_appearance.execute()
+        except Exception:
+            logger.exception("Could not read the current appearance; starting from defaults")
+            print("Chameleon: could not read the current appearance, starting from defaults.", file=sys.stderr)
+            return Appearance()
