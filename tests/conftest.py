@@ -37,7 +37,7 @@ def configuration(tmp_path: Path) -> Configuration:
     home.mkdir()
     share = tmp_path / "usr-share"
     share.mkdir()
-    created = Configuration({"HOME": str(home), "XDG_DATA_DIRS": str(share), "XDG_CURRENT_DESKTOP": "Hyprland"})
+    created = Configuration({"HOME": str(home), "XDG_DATA_DIRS": str(share), "XDG_CURRENT_DESKTOP": "Hyprland", "CHAMELEON_SYSTEM_ROOT": str(tmp_path / "root")})
     created.ensure_directories()
     return created
 

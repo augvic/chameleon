@@ -26,14 +26,15 @@ class ApplyAppearance:
         self.create_backup = create_backup
         self.list_backups = list_backups
 
-    def execute(self, appearance: Appearance) -> ApplyReport:
+    def execute(self, appearance: Appearance, skipping: frozenset[str] = frozenset()) -> ApplyReport:
+        """Applies the appearance with every available backend except the ones whose keys are in skipping."""
         report = ApplyReport()
         self.ensure_original_backup()
         report.backup_identifier = self.create_backup.execute(f"Before applying “{appearance.name}”", automatic=True).identifier
         resolved = self.synchronization.resolve(appearance, self.prepare_folder_colors(appearance, report))
         toolkits = self.synchronization.toolkits(appearance)
         for backend in self.backends:
-            if not backend.is_available():
+            if backend.key in skipping or not backend.is_available():
                 continue
             report.results.append(self.apply_one(backend, resolved, toolkits))
         return report

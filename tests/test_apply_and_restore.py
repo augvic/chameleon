@@ -231,7 +231,7 @@ def test_plasma_applies_the_generated_scheme_to_the_whole_desktop(tmp_path: Path
     share = tmp_path / "plasma-share"
     (share / "color-schemes").mkdir(parents=True)
     (share / "color-schemes" / "BreezeLight.colors").write_text("[Colors:Window]\nBackgroundNormal=239,240,241\n")
-    configuration = Configuration({"HOME": str(home), "XDG_DATA_DIRS": str(share), "XDG_CURRENT_DESKTOP": "KDE"})
+    configuration = Configuration({"HOME": str(home), "XDG_DATA_DIRS": str(share), "XDG_CURRENT_DESKTOP": "KDE", "CHAMELEON_SYSTEM_ROOT": str(tmp_path / "root")})
     configuration.ensure_directories()
     configuration.config_home.mkdir(parents=True, exist_ok=True)
     (configuration.config_home / "plasmarc").write_text("[Theme]\nname=breeze-dark\n")

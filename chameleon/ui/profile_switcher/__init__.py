@@ -40,6 +40,9 @@ APPLY_TIMEOUT_SECONDS = 12.0
 WAIT_POLL_MILLISECONDS = 16
 APPLY_POLL_MILLISECONDS = 40
 BACKDROP_LEVEL = 0.45
+# The login screen needs the administrator password; asking for it behind the dark veil of every quick switch would
+# stall the switch, so it is updated when a profile is applied from the main window instead.
+NOT_ON_SWITCH = frozenset({"login_screen"})
 THUMBNAIL_WORKERS = 3
 StepFunction = Callable[[float], None]
 FinishFunction = Callable[[], None]
@@ -351,7 +354,7 @@ class ProfileSwitcher:
         self.veil_shown_at = time.monotonic()
         self.applied_at = 0.0
         self.settle_seconds = max(DESKTOP_SETTLE_SECONDS, WALLPAPER_SETTLE_SECONDS if self.wallpaper_changes(profile) else 0.0)
-        self.applying = self.apply_worker.submit(self.actions.apply_appearance.execute, profile.appearance)
+        self.applying = self.apply_worker.submit(self.actions.apply_appearance.execute, profile.appearance, NOT_ON_SWITCH)
         self.preferences.set_current_profile(profile.entry.path)
         self.apply_poll.start()
 

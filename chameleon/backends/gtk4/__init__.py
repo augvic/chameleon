@@ -5,7 +5,7 @@ from ...configuration import Configuration
 from ...environment import IniEditor, ManagedBlock
 from ...formatting import FontFormatter
 from ...models import Appearance, ToolkitChoices
-from ...palette import ColorMath, CustomSchemeBuilder
+from ...palette import AccentStylesheet, CustomSchemeBuilder
 
 
 class Gtk4:
@@ -20,7 +20,7 @@ class Gtk4:
         ini_editor: IniEditor,
         managed_block: ManagedBlock,
         font_formatter: FontFormatter,
-        color_math: ColorMath,
+        accent_stylesheet: AccentStylesheet,
         custom_scheme_builder: CustomSchemeBuilder,
     ) -> None:
         self.directory = configuration.config_home / "gtk-4.0"
@@ -28,7 +28,7 @@ class Gtk4:
         self.ini_editor = ini_editor
         self.managed_block = managed_block
         self.font_formatter = font_formatter
-        self.color_math = color_math
+        self.accent_stylesheet = accent_stylesheet
         self.custom_scheme_builder = custom_scheme_builder
 
     def is_available(self) -> bool:
@@ -85,12 +85,4 @@ class Gtk4:
         self.managed_block.write(self.directory / stylesheet, "\n".join(lines), "/*", " */", at_top=True)
 
     def accent_rules(self, appearance: Appearance) -> list[str]:
-        accent = self.color_math.normalize(appearance.colors.accent)
-        foreground = self.color_math.readable_foreground(accent)
-        return [
-            f"@define-color accent_color {accent};",
-            f"@define-color accent_bg_color {accent};",
-            f"@define-color accent_fg_color {foreground};",
-            f"@define-color theme_selected_bg_color {accent};",
-            f":root {{ --accent-color: {accent}; --accent-bg-color: {accent}; --accent-fg-color: {foreground}; }}",
-        ]
+        return self.accent_stylesheet.gtk4_rules(appearance.colors.accent)

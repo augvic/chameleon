@@ -17,6 +17,7 @@ from .cursor_image import CursorImage
 from .custom_scheme import CustomScheme
 from .desktop import Desktop
 from .display_manager import DisplayManager
+from .login_screen_changes import LoginScreenChanges
 from .portal_backend import PortalBackend
 from .profile_entry import ProfileEntry
 from .quick_switch import QuickSwitch
@@ -39,6 +40,7 @@ __all__ = [
     "FontSettings",
     "FontSpec",
     "IconSettings",
+    "LoginScreenChanges",
     "PortalBackend",
     "PortalSettings",
     "ProfileEntry",

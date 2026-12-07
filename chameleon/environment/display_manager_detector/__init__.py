@@ -1,4 +1,5 @@
 import configparser
+from dataclasses import replace
 from pathlib import Path
 
 from ...models import DisplayManager
@@ -32,7 +33,7 @@ class DisplayManagerDetector:
             return self.greetd()
         label = LABELS.get(key, key or "Unknown")
         if key == "gdm":
-            return DisplayManager(key, label, "gnome-shell", False, GDM_REASON)
+            return DisplayManager(key, label, "gnome-shell", False, GDM_REASON, supports_appearance=True, greeter_user="gdm")
         if not key:
             return DisplayManager("", "Not detected", "", False, "No login screen service was found.")
         return DisplayManager(key, label, "", False, f"Chameleon does not know how to set the {label} background.")
@@ -45,6 +46,20 @@ class DisplayManagerDetector:
             return link.readlink().name.removesuffix(".service")
         except OSError:
             return ""
+
+    def home_of(self, user: str) -> Path:
+        """The service user's home as the passwd file gives it, inside the root Chameleon works on."""
+        passwd = self.root / "etc/passwd"
+        lines = passwd.read_text(encoding="utf-8", errors="replace").splitlines() if passwd.is_file() else []
+        for line in lines:
+            fields = line.split(":")
+            if len(fields) >= 6 and fields[0] == user and fields[5].startswith("/") and fields[5] != "/":
+                return self.root / fields[5].lstrip("/")
+        return self.root / "var/lib" / user
+
+    def with_appearance(self, manager: DisplayManager, user: str) -> DisplayManager:
+        """The cursor and accent color reach the login screen whatever its background support."""
+        return replace(manager, supports_appearance=True, greeter_user=user, greeter_home=self.home_of(user))
 
     def read_ini(self, *paths: Path) -> configparser.ConfigParser:
         parser = configparser.ConfigParser(interpolation=None, strict=False)
@@ -62,25 +77,25 @@ class DisplayManagerDetector:
         parser = self.read_ini(*files, self.root / "etc/sddm.conf")
         theme = parser.get("Theme", "Current", fallback="").strip()
         if not theme:
-            return DisplayManager("sddm", "SDDM", "", False, "SDDM is using its built-in theme, which has no background setting.")
+            return self.with_appearance(DisplayManager("sddm", "SDDM", "", False, "SDDM is using its built-in theme, which has no background setting."), "sddm")
         theme_directory = self.root / "usr/share/sddm/themes" / theme
         if not (theme_directory / "theme.conf").is_file():
-            return DisplayManager("sddm", "SDDM", theme, False, f"The SDDM theme “{theme}” has no theme.conf with a background setting.")
-        return DisplayManager("sddm", "SDDM", theme, True, config_path=theme_directory / "theme.conf.user")
+            return self.with_appearance(DisplayManager("sddm", "SDDM", theme, False, f"The SDDM theme “{theme}” has no theme.conf with a background setting."), "sddm")
+        return self.with_appearance(DisplayManager("sddm", "SDDM", theme, True, config_path=theme_directory / "theme.conf.user"), "sddm")
 
     def lightdm(self) -> DisplayManager:
         parser = self.read_ini(self.root / "etc/lightdm/lightdm.conf")
         greeter = parser.get("Seat:*", "greeter-session", fallback="").strip() or "lightdm-gtk-greeter"
         if greeter == "lightdm-gtk-greeter":
-            return DisplayManager("lightdm", "LightDM (GTK greeter)", greeter, True, config_path=self.root / "etc/lightdm/lightdm-gtk-greeter.conf")
+            return self.with_appearance(DisplayManager("lightdm", "LightDM (GTK greeter)", greeter, True, config_path=self.root / "etc/lightdm/lightdm-gtk-greeter.conf"), "lightdm")
         if greeter == "lightdm-slick-greeter":
-            return DisplayManager("lightdm", "LightDM (Slick greeter)", greeter, True, config_path=self.root / "etc/lightdm/slick-greeter.conf")
+            return self.with_appearance(DisplayManager("lightdm", "LightDM (Slick greeter)", greeter, True, config_path=self.root / "etc/lightdm/slick-greeter.conf"), "lightdm")
         return DisplayManager("lightdm", f"LightDM ({greeter})", greeter, False, f"Chameleon does not know how to set the {greeter} background.")
 
     def greetd(self) -> DisplayManager:
         config = self.root / "etc/greetd/config.toml"
         command = config.read_text(encoding="utf-8", errors="replace") if config.is_file() else ""
         if "regreet" in command:
-            return DisplayManager("greetd", "greetd (ReGreet)", "regreet", True, config_path=self.root / "etc/greetd/regreet.toml")
+            return DisplayManager("greetd", "greetd (ReGreet)", "regreet", True, config_path=self.root / "etc/greetd/regreet.toml", supports_appearance=True)
         greeter = next((name for name in ("tuigreet", "gtkgreet", "wlgreet", "qtgreet") if name in command), "unknown greeter")
         return DisplayManager("greetd", f"greetd ({greeter})", greeter, False, f"The {greeter} greeter has no background Chameleon can set.")

@@ -73,16 +73,17 @@ class WallpaperPage(PageScaffold):
         self.login_screen = ImageChoice(self.thumbnailer, with_same_option=True)
         self.login_screen.image_chosen.connect(lambda path: self.store_and_set("login_screen", path))
         self.login_screen.same_toggled.connect(lambda same: self.set_same("login_screen", same))
+        follows = " It also takes your cursor and accent color." if manager.supports_appearance else ""
         if manager.supports_background:
             section.add_wide(self.login_screen)
-            note = QLabel("Applying a new login image asks for your administrator password once, in the system's own prompt.")
+            note = QLabel(f"Changes to the login screen ask for your administrator password once, in the system's own prompt.{follows}")
+            note.setObjectName("sectionCaption")
         else:
             self.login_screen.hide()
-            note = QLabel(f"The login screen background can't be set here. {manager.reason}")
+            still = " Your cursor and accent color are still applied to it, after your administrator password." if manager.supports_appearance else ""
+            note = QLabel(f"The login screen background can't be set here. {manager.reason}{still}")
             note.setObjectName("notice")
         note.setWordWrap(True)
-        if manager.supports_background:
-            note.setObjectName("sectionCaption")
         section.add_wide(note)
         self.add(section)
 

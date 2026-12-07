@@ -4,7 +4,7 @@ from ...configuration import Configuration
 from ...environment import IniEditor, ManagedBlock
 from ...formatting import FontFormatter
 from ...models import Appearance, ToolkitChoices
-from ...palette import ColorMath, CustomSchemeBuilder
+from ...palette import AccentStylesheet, CustomSchemeBuilder
 
 
 SCHEME_MARKER = "chameleon-scheme:"
@@ -21,14 +21,14 @@ class Gtk3:
         ini_editor: IniEditor,
         managed_block: ManagedBlock,
         font_formatter: FontFormatter,
-        color_math: ColorMath,
+        accent_stylesheet: AccentStylesheet,
         custom_scheme_builder: CustomSchemeBuilder,
     ) -> None:
         self.directory = configuration.config_home / "gtk-3.0"
         self.ini_editor = ini_editor
         self.managed_block = managed_block
         self.font_formatter = font_formatter
-        self.color_math = color_math
+        self.accent_stylesheet = accent_stylesheet
         self.custom_scheme_builder = custom_scheme_builder
 
     def is_available(self) -> bool:
@@ -69,16 +69,4 @@ class Gtk3:
         return "\n".join([*custom, self.accent_css(appearance)])
 
     def accent_css(self, appearance: Appearance) -> str:
-        accent = self.color_math.normalize(appearance.colors.accent)
-        selection = accent
-        selection_foreground = self.color_math.readable_foreground(selection)
-        accent_foreground = self.color_math.readable_foreground(accent)
-        return "\n".join(
-            (
-                f"@define-color theme_selected_bg_color {selection};",
-                f"@define-color theme_selected_fg_color {selection_foreground};",
-                f"@define-color accent_color {accent};",
-                f"@define-color accent_bg_color {accent};",
-                f"@define-color accent_fg_color {accent_foreground};",
-            )
-        )
+        return "\n".join(self.accent_stylesheet.gtk3_rules(appearance.colors.accent))
