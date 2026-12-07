@@ -29,6 +29,8 @@ class FolderThemeBuilder:
     def build(self, base_theme: str, color: str) -> str:
         if base_theme == self.name:
             raise SafeError("Choose a regular icon theme as the base for folder colors.")
+        if self.is_current(base_theme, color):
+            return self.name
         self.clear_previous()
         sections: dict[str, dict[str, str]] = {}
         written: set[str] = set()
@@ -46,6 +48,14 @@ class FolderThemeBuilder:
         self.write_index(base_theme, color, sections)
         self.command_runner.run(["gtk-update-icon-cache", "-f", "-t", str(self.target)])
         return self.name
+
+    def is_current(self, base_theme: str, color: str) -> bool:
+        """The derived theme already has these folders, so rebuilding it would only cost time."""
+        index = self.target / "index.theme"
+        if not index.is_file():
+            return False
+        text = index.read_text(encoding="utf-8", errors="replace")
+        return f"X-Chameleon-Base={base_theme}\n" in text and f"X-Chameleon-Color={color}\n" in text
 
     def clear_previous(self) -> None:
         index = self.target / "index.theme"

@@ -14,14 +14,17 @@ class SubprocessCommandRunner:
     def exists(self, program: str) -> bool:
         return shutil.which(program, path=self.host_environment().get("PATH")) is not None
 
-    def run(self, arguments: list[str], extra_environment: dict[str, str] | None = None) -> CommandResult:
+    def run(
+        self, arguments: list[str], extra_environment: dict[str, str] | None = None, timeout: float | None = None, input_text: str | None = None
+    ) -> CommandResult:
         if not self.exists(arguments[0]) and not os.path.isabs(arguments[0]):
             return CommandResult(127, "", f"{arguments[0]}: command not found")
         completed = subprocess.run(
             arguments,
             capture_output=True,
+            input=input_text,
             text=True,
-            timeout=self.timeout_seconds,
+            timeout=timeout or self.timeout_seconds,
             env=self.merged_environment(extra_environment),
             check=False,
         )

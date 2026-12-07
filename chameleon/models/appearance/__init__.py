@@ -54,6 +54,14 @@ class PortalSettings:
 
 
 @dataclass
+class WallpaperSettings:
+    desktop: str = ""
+    lock_screen: str = ""
+    login_screen: str = ""
+    fit: str = "zoom"
+
+
+@dataclass
 class Appearance:
     name: str = "Untitled"
     themes: ThemeSettings = field(default_factory=ThemeSettings)
@@ -62,3 +70,4 @@ class Appearance:
     cursors: CursorSettings = field(default_factory=CursorSettings)
     fonts: FontSettings = field(default_factory=FontSettings)
     portals: PortalSettings = field(default_factory=PortalSettings)
+    wallpaper: WallpaperSettings = field(default_factory=WallpaperSettings)

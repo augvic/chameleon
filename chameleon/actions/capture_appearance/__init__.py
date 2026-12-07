@@ -1,4 +1,5 @@
 import re
+from urllib.parse import unquote
 
 from ...catalog import IconThemes
 from ...catalog.kde_color_schemes import GENERATED_PREFIX
@@ -40,7 +41,21 @@ class CaptureAppearance:
         self.capture_icons(appearance)
         self.capture_portals(appearance)
         self.capture_exact_accent(appearance)
+        self.capture_wallpaper(appearance)
         return appearance
+
+    def capture_wallpaper(self, appearance: Appearance) -> None:
+        gsettings = self.environment.gsettings
+        desktop = self.file_path(gsettings.get_string("org.gnome.desktop.background", "picture-uri") or "")
+        lock_screen = self.file_path(gsettings.get_string("org.gnome.desktop.screensaver", "picture-uri") or "")
+        appearance.wallpaper.desktop = desktop
+        appearance.wallpaper.lock_screen = "" if lock_screen == desktop else lock_screen
+        option = gsettings.get_string("org.gnome.desktop.background", "picture-options") or ""
+        if option in ("zoom", "scaled", "stretched", "centered", "wallpaper", "spanned"):
+            appearance.wallpaper.fit = option
+
+    def file_path(self, uri: str) -> str:
+        return unquote(uri.removeprefix("file://")) if uri.startswith("file://") else ""
 
     def capture_exact_accent(self, appearance: Appearance) -> None:
         """GNOME only stores a named accent, so the exact color Chameleon applied is read back from its GTK block."""

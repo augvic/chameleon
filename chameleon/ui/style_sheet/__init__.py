@@ -13,5 +13,6 @@ QComboBox QAbstractItemView::item { padding: 4px 8px; min-height: 22px; border-r
 QListWidget#navigation::item:selected { background: palette(highlight); color: palette(highlighted-text); }
 QFrame#actionBar { border-top: 1px solid palette(midlight); }
 QLabel#notice { background: rgba(229, 165, 10, 0.18); border: 1px solid rgba(229, 165, 10, 0.6); border-radius: 8px; padding: 8px 10px; }
+QLabel#wallpaperPreview { background: palette(mid); border-radius: 8px; }
 QPushButton#applyButton { padding: 6px 22px; font-weight: 600; }
 """

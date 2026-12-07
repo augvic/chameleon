@@ -18,6 +18,7 @@ freeze() {
         --distpath "$BUILD/frozen" --workpath "$BUILD/work" --specpath "$BUILD" \
         --paths "$ROOT" \
         --add-data "$ROOT/chameleon/ui/icon.png:chameleon/ui" \
+        --add-data "$ROOT/chameleon/ui/profile_switcher/switcher_tray/tray-icon.svg:chameleon/ui/profile_switcher/switcher_tray" \
         --exclude-module tkinter \
         --exclude-module PySide6.QtWebEngineCore --exclude-module PySide6.QtWebEngineWidgets \
         --exclude-module PySide6.QtQml --exclude-module PySide6.QtQuick --exclude-module PySide6.Qt3DCore \

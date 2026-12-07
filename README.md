@@ -34,12 +34,15 @@ It previews before applying, backs up your original configuration first, and can
 | 🌗 | **Color schemes** | Light or dark for GTK (GTK 2/3/4, libadwaita **and the GNOME shell itself**). Any installed color scheme for Qt, including every Kvantum scheme, applied to all Qt apps **and to the whole KDE Plasma desktop**. |
 | 🧪 | **Custom schemes** | Design your own scheme from four colors (background, surface, header bar, text), starting from Adwaita or any installed scheme, with a live preview. One scheme drives both GTK (libadwaita and GTK 3 colors over Adwaita) and Qt (a complete KDE color scheme). |
 | 🎨 | **Accent color** | One color, from presets or a full color picker, used as accent and selection everywhere: GTK CSS, libadwaita, GSettings, Qt palettes and KDE color schemes. Custom colors are remembered exactly. |
+| 🖼️ | **Wallpaper** | One picture for the desktop, lock screen and login screen, or a different one for each, picked from a gallery of installed backgrounds or any file. Works on GNOME, Cinnamon, MATE, KDE Plasma, Hyprland (hyprpaper, swww, hyprlock), Sway (swaylock) and Xfce. |
+| 🔐 | **Login screen** | Detects the login service and sets its background where it has one: SDDM, LightDM (GTK and Slick greeters) and greetd with ReGreet, with a single administrator prompt that only appears when the image changes. GDM is detected and explained, since its background lives in compiled GNOME Shell system files. |
 | 📁 | **Folder colors** | Folders automatically take the accent color in any SVG icon theme, through a small derived theme. No root needed. |
 | 🖼️ | **Icons** | Pick an icon theme once for GTK, Qt, KDE and XSETTINGS, with a live sample grid. |
 | 🖱️ | **Cursors** | Theme and size for GTK, Qt, KDE, Hyprland (`hyprctl setcursor`), XWayland and the session, with real cursor previews. |
 | 🔤 | **Fonts** | Interface, document, monospace and title fonts, text scaling, antialiasing, hinting, fontconfig defaults, and per-app fonts for **kitty**, **foot** and **Ghostty**. |
 | 💬 | **Dialogs** | Choose which desktop draws file pickers, screenshots, app choosers and other `xdg-desktop-portal` dialogs, overall or one by one. |
 | 👀 | **Live Preview** | A GTK and a Qt window side by side, drawn with your accent, scheme, fonts, folders and cursors, updating while you edit. |
+| ⚡ | **Profile switcher** | A keyboard shortcut (Super+Alt+P by default) brings up your profiles on screen with their wallpaper and accent color. Press it again to move on, like Alt+Tab; releasing the keys, a short pause or Enter switches behind a veil that fades to black and back onto the new look. Registered automatically in GNOME, KDE Plasma, Hyprland and Sway. The switcher stays running in the background, so it appears instantly, with a tray icon that opens Chameleon and switches profiles from a menu. |
 | 💾 | **Profiles** | Save, load, import and export complete looks as JSON. |
 | 🛟 | **Backups** | Your original configuration is saved before the first Apply, a snapshot before every Apply, and any snapshot can be restored. |
 | 🪞 | **Self-theming** | Chameleon wears the scheme, accent and font it applies, the moment you click Apply. |
@@ -78,6 +81,8 @@ GNOME · KDE Plasma · Hyprland · Sway and other wlroots compositors · Xfce ·
 | Fonts | `~/.config/fontconfig/conf.d/50-chameleon.conf` |
 | Portals | `~/.config/xdg-desktop-portal/portals.conf` |
 | Terminals | a marked block in kitty, foot and Ghostty configs |
+| Wallpaper | GSettings (GNOME, Cinnamon, MATE), `plasma-apply-wallpaperimage` and `kscreenlockerrc`, `~/.config/hypr/hyprpaper.conf` and `hyprlock.conf`, `~/.config/swaylock/config`, Sway's `output * bg`, xfconf |
+| Login screen | `/usr/share/backgrounds/chameleon/` and the greeter's config (SDDM `theme.conf.user`, LightDM greeter `.conf`, `/etc/greetd/regreet.toml`), via `pkexec` |
 
 `chameleon --list-targets` shows what is detected on your machine.
 
@@ -143,6 +148,7 @@ chameleon --apply ~/looks/night.json     # apply a profile without opening the w
 chameleon --capture > current.json       # export what the system uses now
 chameleon --restore-original             # undo everything Chameleon ever applied
 chameleon --list-targets                 # what is detected on this machine
+chameleon --switch-profile               # show the profile switcher (what the shortcut runs)
 ```
 
 ## 🏗️ Architecture
@@ -153,10 +159,10 @@ Chameleon is built with **[Fractal Component Architecture](fractal-component-arc
 chameleon/                      dev level: packaging, tests, tooling
 └── chameleon/                  the software (composition root: Chameleon)
     ├── configuration/          XDG paths and constants, read once
-    ├── environment/            command runner, desktop detection, gsettings,
-    │                           INI editor, managed blocks, Xcursor reader
+    ├── environment/            command runner, desktop and login service detection, gsettings,
+    │                           INI editor, managed blocks, Xcursor reader, privileged installer
     ├── catalog/                installed GTK themes, Qt styles and platform themes,
-    │                           KDE color schemes, Kvantum, icons, cursors, fonts, portals
+    │                           KDE color schemes, Kvantum, icons, cursors, fonts, portals, wallpapers
     ├── palette/                color math, Qt palette builder, SVG recolorer, custom scheme builder
     ├── formatting/             font strings for GTK, Qt 5 and Qt 6
     ├── synchronization/        turns the simple choices into per-toolkit decisions
@@ -164,14 +170,17 @@ chameleon/                      dev level: packaging, tests, tooling
     │   ├── gnome_settings/  gtk2/  gtk3/  gtk4/  qt_ct/  kvantum/
     │   ├── kde_plasma/  kde_applications/  kde_scheme_writer/
     │   ├── hyprland/  xsettings/  cursor_fallback/  session_environment/
-    │   ├── fontconfig/  xdg_portal/
+    │   ├── fontconfig/  xdg_portal/  login_screen/
+    │   ├── wallpaper/          gnome_wallpaper/  plasma_wallpaper/  hyprland_wallpaper/
+    │   │                       sway_wallpaper/  xfce_wallpaper/
     │   └── app_fonts/          kitty/  foot/  ghostty/
     ├── serialization/          versioned, validated JSON profiles and custom schemes
     ├── actions/                one use case each: apply, capture, backups, profiles, custom schemes, preview
     ├── errors/                 SafeError and its specific cases
     ├── models/                 dataclass carriers (Appearance, ToolkitChoices, ApplyReport, …)
+    ├── preferences/            Chameleon's own settings: switcher shortcut, current profile
     ├── cli/                    headless adapter
-    └── ui/                     PySide6 adapter: draft, widgets, application theme,
+    └── ui/                     PySide6 adapter: draft, widgets, application theme, profile_switcher,
                                 main_window/{pages, preview_window, apply_report_dialog}
 ```
 

@@ -8,6 +8,7 @@ from .appearance import (
     IconSettings,
     PortalSettings,
     ThemeSettings,
+    WallpaperSettings,
 )
 from .apply_report import ApplyReport, BackendResult
 from .backup_entry import BackupEntry
@@ -15,8 +16,10 @@ from .command_result import CommandResult
 from .cursor_image import CursorImage
 from .custom_scheme import CustomScheme
 from .desktop import Desktop
+from .display_manager import DisplayManager
 from .portal_backend import PortalBackend
 from .profile_entry import ProfileEntry
+from .quick_switch import QuickSwitch
 from .theme_entry import ThemeEntry
 from .toolkit_choices import ToolkitChoices
 
@@ -32,13 +35,16 @@ __all__ = [
     "CursorSettings",
     "CustomScheme",
     "Desktop",
+    "DisplayManager",
     "FontSettings",
     "FontSpec",
     "IconSettings",
     "PortalBackend",
     "PortalSettings",
     "ProfileEntry",
+    "QuickSwitch",
     "ThemeEntry",
     "ThemeSettings",
     "ToolkitChoices",
+    "WallpaperSettings",
 ]

@@ -1,0 +1,377 @@
+import logging
+import os
+import time
+from collections.abc import Callable
+from concurrent.futures import Future, ThreadPoolExecutor
+from dataclasses import dataclass
+from pathlib import Path
+
+from PySide6.QtCore import QEasingCurve, QTimer, QVariantAnimation
+from PySide6.QtGui import QGuiApplication, QImage, QPixmap
+from PySide6.QtWidgets import QApplication
+
+from ...actions import Actions
+from ...catalog import CustomSchemes
+from ...configuration import Configuration
+from ...environment import CommandRunner
+from ...errors import SafeError
+from ...models import Appearance, ApplyReport, Desktop, ProfileEntry
+from ...preferences import Preferences
+from ...synchronization import Synchronization
+from ..thumbnailer import Thumbnailer
+from .switcher_service import ACTIVATION_TOKEN, SwitcherService
+from .switcher_tray import SwitcherTray
+from .switcher_window import THUMBNAIL_SIZE, SwitcherCard, SwitcherWindow
+
+logger = logging.getLogger(__name__)
+# Long enough to read the cards even where the window manager reveals new windows with a delay.
+IDLE_COMMIT_MILLISECONDS = 2000
+FADE_OUT_MILLISECONDS = 140
+VEIL_IN_MILLISECONDS = 320
+VEIL_OUT_MILLISECONDS = 600
+MINIMUM_VEIL_SECONDS = 0.35
+# GNOME Shell cross-fades a new wallpaper for about a second; it finishes behind the black veil.
+WALLPAPER_SETTLE_SECONDS = 1.1
+APPLY_POLL_MILLISECONDS = 40
+BACKDROP_LEVEL = 0.45
+THUMBNAIL_WORKERS = 3
+StepFunction = Callable[[float], None]
+FinishFunction = Callable[[], None]
+
+
+@dataclass(frozen=True)
+class SwitcherProfile:
+    entry: ProfileEntry
+    appearance: Appearance
+
+
+class ProfileSwitcher:
+    """The resident profile switcher, as quick as Alt+Tab: it stays running with profiles and thumbnails ready, so
+    each press of the shortcut only has to show the layer. A pause, Enter or releasing the shortcut keys applies the
+    chosen profile behind a veil that fades to black and back."""
+
+    def __init__(
+        self,
+        configuration: Configuration,
+        desktop: Desktop,
+        command_runner: CommandRunner,
+        actions: Actions,
+        preferences: Preferences,
+        synchronization: Synchronization,
+        thumbnailer: Thumbnailer,
+        custom_schemes: CustomSchemes,
+    ) -> None:
+        self.configuration = configuration
+        self.desktop_is_plasma = desktop.is_any("kde")
+        self.command_runner = command_runner
+        self.actions = actions
+        self.preferences = preferences
+        self.synchronization = synchronization
+        self.thumbnailer = thumbnailer
+        self.custom_schemes = custom_schemes
+        self.service = SwitcherService(configuration)
+        self.service.next_requested.connect(self.next_pressed)
+        self.profiles: list[SwitcherProfile] = []
+        self.windows: list[SwitcherWindow] = []
+        self.selected = 0
+        self.state = "hidden"
+        self.animations: list[QVariantAnimation] = []
+        self.apply_worker = ThreadPoolExecutor(max_workers=1, thread_name_prefix="switch-profile")
+        self.thumbnail_workers = ThreadPoolExecutor(max_workers=THUMBNAIL_WORKERS, thread_name_prefix="switcher-thumbnails")
+        self.pending_thumbnails: dict[str, Future[QImage]] = {}
+        self.applying: Future[ApplyReport] | None = None
+        self.commit_when_shown = False
+        self.presses = 0
+        self.opened_at = 0.0
+        self.tray: SwitcherTray | None = None
+        self.veil_shown_at = 0.0
+        self.applied_at = 0.0
+        self.settle_seconds = 0.0
+        self.idle = QTimer()
+        self.idle.setSingleShot(True)
+        self.idle.setInterval(IDLE_COMMIT_MILLISECONDS)
+        self.idle.timeout.connect(self.on_idle)
+        self.thumbnail_poll = QTimer()
+        self.thumbnail_poll.setInterval(60)
+        self.thumbnail_poll.timeout.connect(self.collect_thumbnails)
+        self.apply_poll = QTimer()
+        self.apply_poll.setInterval(APPLY_POLL_MILLISECONDS)
+        self.apply_poll.timeout.connect(self.reveal_when_applied)
+
+    def register(self) -> bool:
+        return self.service.register()
+
+    def ask_running_switcher(self) -> bool:
+        return self.service.ask_running_switcher()
+
+    def warm_up(self, application: QApplication) -> None:
+        """Loads profiles and decodes their thumbnails ahead of time, so the first press already shows everything."""
+        self.application = application
+        self.profiles = self.load_profiles()
+        for profile in self.profiles:
+            self.request_thumbnail(profile.appearance.wallpaper.desktop)
+        self.show_tray()
+
+    def show_tray(self) -> None:
+        if not SwitcherTray.isSystemTrayAvailable():
+            logger.info("No system tray available; the switcher runs without an icon")
+            return
+        self.tray = SwitcherTray(
+            self.actions.list_profiles.execute,
+            self.preferences.current_profile,
+            self.open_chameleon,
+            lambda: self.next_pressed(),
+            self.switch_to,
+            self.application.quit,
+        )
+        self.update_tray()
+        self.tray.show()
+
+    def update_tray(self) -> None:
+        """The panel follows the color scheme just applied (GTK on GNOME and others, Qt inside Plasma)."""
+        if self.tray is None:
+            return
+        current = next((profile for profile in self.profiles if str(profile.entry.path) == self.preferences.current_profile()), None)
+        if current is None:
+            self.tray.set_panel_dark(True)
+            return
+        toolkits = self.synchronization.toolkits(current.appearance)
+        self.tray.set_panel_dark(toolkits.qt_dark if self.desktop_is_plasma else toolkits.gtk_dark)
+
+    def open_chameleon(self) -> None:
+        self.command_runner.spawn(list(self.configuration.launch_command))
+
+    def switch_to(self, entry: ProfileEntry) -> None:
+        """Switches straight to one profile, with the same transition but without the profile cards."""
+        if self.state != "hidden":
+            return
+        self.open()
+        index = next((position for position, profile in enumerate(self.profiles) if profile.entry.path == entry.path), None)
+        if index is None:
+            self.close()
+            return
+        self.selected = index
+        self.commit_when_shown = True
+        for window in self.windows:
+            window.set_cards(window.cards, index)
+
+    def load_profiles(self) -> list[SwitcherProfile]:
+        profiles: list[SwitcherProfile] = []
+        for entry in self.actions.list_profiles.execute():
+            try:
+                profiles.append(SwitcherProfile(entry, self.actions.load_profile.execute(entry)))
+            except (OSError, SafeError):
+                logger.warning("Skipping unreadable profile %s", entry.path)
+        return profiles
+
+    def request_thumbnail(self, wallpaper: str) -> None:
+        if not wallpaper or wallpaper in self.pending_thumbnails or self.thumbnailer.cached(Path(wallpaper), THUMBNAIL_SIZE) is not None:
+            return
+        self.pending_thumbnails[wallpaper] = self.thumbnail_workers.submit(self.thumbnailer.decode, Path(wallpaper), THUMBNAIL_SIZE)
+        self.thumbnail_poll.start()
+
+    def collect_thumbnails(self) -> None:
+        finished = [wallpaper for wallpaper, future in self.pending_thumbnails.items() if future.done()]
+        for wallpaper in finished:
+            self.thumbnailer.store(Path(wallpaper), THUMBNAIL_SIZE, self.pending_thumbnails.pop(wallpaper).result())
+        if finished and self.state == "picking":
+            self.refresh_cards()
+        if not self.pending_thumbnails:
+            self.thumbnail_poll.stop()
+
+    def next_pressed(self, activation_token: str = "") -> None:
+        logger.info("Switcher: shortcut received (state %s, activation token %s)", self.state, "yes" if activation_token else "no")
+        if activation_token:
+            # Qt's Wayland backend reads this when the next window is activated.
+            os.environ[ACTIVATION_TOKEN] = activation_token
+        if self.state == "hidden":
+            self.opened_at = time.monotonic()
+            self.presses = 1
+            self.open()
+        elif self.state == "picking":
+            self.presses += 1
+            self.move(1)
+
+    def keys_released(self) -> None:
+        """Letting go of the shortcut confirms only while cycling (pressed more than once, like holding Alt and
+        tapping Tab); after a single press the switcher stays up so it can be seen."""
+        if self.presses > 1:
+            self.commit()
+
+    def open(self) -> None:
+        self.profiles = self.load_profiles()
+        for profile in self.profiles:
+            self.request_thumbnail(profile.appearance.wallpaper.desktop)
+        self.selected = self.next_index()
+        self.state = "picking"
+        self.build_windows()
+        if len(self.profiles) < 2:
+            self.windows[0].message = "Save at least two profiles in Chameleon to switch between them."
+
+    def next_index(self) -> int:
+        current = self.preferences.current_profile()
+        paths = [str(profile.entry.path) for profile in self.profiles]
+        return (paths.index(current) + 1) % len(paths) if current in paths else 0
+
+    def build_windows(self) -> None:
+        primary = QGuiApplication.primaryScreen()
+        cards = self.cards()
+        for screen in QGuiApplication.screens():
+            window = SwitcherWindow(screen, shows_cards=screen == primary)
+            window.set_cards(cards, self.selected)
+            window.next_requested.connect(lambda: self.move(1))
+            window.previous_requested.connect(lambda: self.move(-1))
+            window.commit_requested.connect(self.commit)
+            window.keys_released.connect(self.keys_released)
+            window.cancel_requested.connect(self.dismiss)
+            window.card_clicked.connect(self.choose)
+            self.windows.append(window)
+        self.windows.sort(key=lambda window: not window.shows_cards)
+        self.windows[0].first_painted.connect(self.on_first_paint)
+        # The first frame is already the visible switcher: window managers that wait for a window to draw before
+        # revealing it (and the user) see the cards at once, instead of an empty layer fading in.
+        self.set_levels(BACKDROP_LEVEL, 1.0, 0.0)
+        # Not full screen while picking: compositors send full-screen windows straight to the display, which drops
+        # their transparency. The layer only goes full screen once the veil is black.
+        for window in self.windows:
+            window.show()
+        self.windows[0].activateWindow()
+        self.windows[0].windowHandle().requestActivate()
+        logger.info("Switcher: %d window(s) shown after %.0f ms", len(self.windows), (time.monotonic() - self.opened_at) * 1000)
+
+    def on_first_paint(self) -> None:
+        """The pause that confirms the choice only starts once the switcher is actually on screen."""
+        window = self.windows[0]
+        logger.info(
+            "Switcher: first frame after %.0f ms (focus %s, translucent %s)",
+            (time.monotonic() - self.opened_at) * 1000,
+            window.isActiveWindow(),
+            window.windowHandle().format().alphaBufferSize() if window.windowHandle() else "?",
+        )
+        if self.commit_when_shown:
+            self.commit_when_shown = False
+            self.commit(direct=True)
+            return
+        self.idle.start()
+
+    def on_idle(self) -> None:
+        if len(self.profiles) < 2:
+            self.dismiss()
+        else:
+            self.commit()
+
+    def cards(self) -> list[SwitcherCard]:
+        return [self.card(profile) for profile in self.profiles]
+
+    def refresh_cards(self) -> None:
+        cards = self.cards()
+        for window in self.windows:
+            window.set_cards(cards, self.selected)
+
+    def card(self, profile: SwitcherProfile) -> SwitcherCard:
+        appearance = profile.appearance
+        toolkits = self.synchronization.toolkits(appearance)
+        gtk = toolkits.gtk_custom.name if toolkits.gtk_custom else ("Dark" if toolkits.gtk_dark else "Light")
+        custom_qt = self.custom_schemes.find_by_kde_name(toolkits.kde_color_scheme)
+        qt = custom_qt.name if custom_qt else toolkits.kde_color_scheme
+        wallpaper = appearance.wallpaper.desktop
+        thumbnail = self.thumbnailer.cached(Path(wallpaper), THUMBNAIL_SIZE) if wallpaper else None
+        return SwitcherCard(profile.entry.name, (f"GTK: {gtk}", f"Qt: {qt}"), appearance.colors.accent, thumbnail or self.solid(toolkits.gtk_dark))
+
+    def solid(self, dark: bool) -> QPixmap:
+        pixmap = QPixmap(THUMBNAIL_SIZE)
+        pixmap.fill(QGuiApplication.palette().dark().color() if dark else QGuiApplication.palette().light().color())
+        return pixmap
+
+    def move(self, step: int) -> None:
+        if self.state != "picking" or len(self.profiles) < 2:
+            return
+        self.selected = (self.selected + step) % len(self.profiles)
+        for window in self.windows:
+            window.set_cards(window.cards, self.selected)
+        self.idle.start()
+
+    def choose(self, index: int) -> None:
+        if self.state == "picking" and index < len(self.profiles):
+            self.selected = index
+            self.commit()
+
+    def set_levels(self, backdrop: float, cards: float, veil: float) -> None:
+        for window in self.windows:
+            window.set_levels(backdrop, cards, veil)
+
+    def animate(self, start: float, end: float, duration: int, step: StepFunction, finished: FinishFunction | None = None) -> None:
+        animation = QVariantAnimation()
+        animation.setStartValue(start)
+        animation.setEndValue(end)
+        animation.setDuration(duration)
+        animation.setEasingCurve(QEasingCurve.Type.InOutCubic)
+        animation.valueChanged.connect(lambda value: step(float(value)))
+        animation.finished.connect(lambda: self.animations.remove(animation) if animation in self.animations else None)
+        if finished is not None:
+            animation.finished.connect(finished)
+        self.animations.append(animation)
+        animation.start()
+
+    def commit(self, direct: bool = False) -> None:
+        """Applies the selected profile. A direct switch (from the tray) works even with a single profile."""
+        if self.state != "picking" or not self.profiles or (len(self.profiles) < 2 and not direct):
+            return
+        logger.info("Switcher: switching to %s", self.profiles[self.selected].entry.name)
+        self.state = "switching"
+        self.idle.stop()
+        profile = self.profiles[self.selected]
+        self.animate(0.0, 1.0, VEIL_IN_MILLISECONDS, lambda value: self.set_levels(BACKDROP_LEVEL, 1.0 - value, value), lambda: self.cover_everything(profile))
+
+    def cover_everything(self, profile: SwitcherProfile) -> None:
+        """Once black, the layer goes full screen to hide the panels too; opaque black is what full screen shows anyway."""
+        for window in self.windows:
+            window.showFullScreen()
+        self.apply(profile)
+
+    def apply(self, profile: SwitcherProfile) -> None:
+        self.veil_shown_at = time.monotonic()
+        self.applied_at = 0.0
+        self.settle_seconds = WALLPAPER_SETTLE_SECONDS if self.wallpaper_changes(profile) else 0.0
+        self.applying = self.apply_worker.submit(self.actions.apply_appearance.execute, profile.appearance)
+        self.preferences.set_current_profile(profile.entry.path)
+        self.apply_poll.start()
+
+    def wallpaper_changes(self, profile: SwitcherProfile) -> bool:
+        current = next((candidate for candidate in self.profiles if str(candidate.entry.path) == self.preferences.current_profile()), None)
+        return current is None or current.appearance.wallpaper.desktop != profile.appearance.wallpaper.desktop
+
+    def reveal_when_applied(self) -> None:
+        """Lifts the veil once the profile is applied and, when the wallpaper changed, once the desktop has finished
+        fading to it, so the veil opens straight onto the new wallpaper."""
+        if self.applying is None or not self.applying.done():
+            return
+        now = time.monotonic()
+        if not self.applied_at:
+            self.applied_at = now
+        if now - self.veil_shown_at < MINIMUM_VEIL_SECONDS or now - self.applied_at < self.settle_seconds:
+            return
+        self.apply_poll.stop()
+        try:
+            for failure in self.applying.result().failures:
+                logger.warning("Profile switch: %s failed: %s", failure.label, failure.message)
+        except Exception:
+            logger.exception("Switching profile failed")
+        for window in self.windows:
+            window.showNormal()
+        self.update_tray()
+        self.animate(1.0, 0.0, VEIL_OUT_MILLISECONDS, lambda value: self.set_levels(BACKDROP_LEVEL * value, 0.0, value), self.close)
+
+    def dismiss(self) -> None:
+        if self.state != "picking":
+            return
+        self.state = "closing"
+        self.idle.stop()
+        self.animate(1.0, 0.0, FADE_OUT_MILLISECONDS, lambda value: self.set_levels(BACKDROP_LEVEL * value, value, 0.0), self.close)
+
+    def close(self) -> None:
+        for window in self.windows:
+            window.hide()
+            window.deleteLater()
+        self.windows = []
+        self.state = "hidden"

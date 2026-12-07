@@ -16,8 +16,10 @@ from .kde_applications import KdeApplications
 from .kde_plasma import KdePlasma
 from .kde_scheme_writer import KdeSchemeWriter
 from .kvantum import Kvantum
+from .login_screen import LoginScreen
 from .qt_ct import QtCt
 from .session_environment import SessionEnvironment
+from .wallpaper import Wallpaper
 from .xdg_portal import XdgPortal
 from .xsettings import Xsettings
 
@@ -54,6 +56,8 @@ class Backends:
             Fontconfig(configuration, environment.command_runner, font_formatter),
             XdgPortal(configuration, environment.desktop, environment.command_runner, catalog.portal_backends),
             self.app_fonts,
+            Wallpaper(configuration, environment.desktop, environment.command_runner, environment.gsettings, environment.managed_block),
+            LoginScreen(configuration, environment.display_manager, environment.ini_editor, environment.privileged_installer),
         ]
 
     def qt_ct(self, version: int, configuration: Configuration, environment: Environment, font_formatter: FontFormatter, palette_builder: QtPaletteBuilder) -> QtCt:
@@ -80,9 +84,11 @@ __all__ = [
     "KdeApplications",
     "KdePlasma",
     "KdeSchemeWriter",
+    "LoginScreen",
     "Kvantum",
     "QtCt",
     "SessionEnvironment",
+    "Wallpaper",
     "XdgPortal",
     "Xsettings",
 ]

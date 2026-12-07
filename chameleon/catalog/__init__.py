@@ -13,6 +13,7 @@ from .portal_backends import PortalBackends
 from .qt_platform_themes import QtPlatformThemes
 from .qt_styles import QtStyles
 from .theme_directories import ThemeDirectories
+from .wallpapers import Wallpapers
 
 
 class Catalog:
@@ -29,6 +30,7 @@ class Catalog:
         self.font_families = FontFamilies()
         self.portal_backends = PortalBackends(configuration)
         self.custom_schemes = CustomSchemes(configuration, custom_scheme_codec)
+        self.wallpapers = Wallpapers(configuration)
 
 
 __all__ = [
@@ -45,4 +47,5 @@ __all__ = [
     "QtPlatformThemes",
     "QtStyles",
     "ThemeDirectories",
+    "Wallpapers",
 ]

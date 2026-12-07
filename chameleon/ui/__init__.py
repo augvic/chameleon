@@ -1,4 +1,5 @@
 import logging
+import os
 import sys
 from pathlib import Path
 
@@ -9,7 +10,9 @@ from ..actions import Actions
 from ..backends import Backends
 from ..catalog import Catalog
 from ..configuration import Configuration
-from ..models import Appearance, Desktop
+from ..environment import CommandRunner
+from ..preferences import Preferences
+from ..models import Appearance, Desktop, DisplayManager
 from ..palette import ColorMath, CustomSchemeBuilder, QtPaletteBuilder, SvgRecolorer
 from ..synchronization import Synchronization
 from .application_theme import ApplicationTheme
@@ -18,7 +21,9 @@ from .draft import AppearanceDraft
 from .error_reporter import ErrorReporter
 from .main_window import MainWindow
 from .pixmap_factory import PixmapFactory
+from .profile_switcher import ProfileSwitcher
 from .scheme_palette import SchemePalette
+from .thumbnailer import Thumbnailer
 from .style_sheet import STYLE_SHEET
 
 ICON_PATH = Path(__file__).with_name("icon.png")
@@ -30,6 +35,7 @@ class Ui:
         self,
         configuration: Configuration,
         desktop: Desktop,
+        display_manager: DisplayManager,
         catalog: Catalog,
         backends: Backends,
         actions: Actions,
@@ -38,9 +44,12 @@ class Ui:
         palette_builder: QtPaletteBuilder,
         svg_recolorer: SvgRecolorer,
         custom_scheme_builder: CustomSchemeBuilder,
+        command_runner: CommandRunner,
+        preferences: Preferences,
     ) -> None:
         self.configuration = configuration
         self.desktop = desktop
+        self.display_manager = display_manager
         self.catalog = catalog
         self.backends = backends
         self.actions = actions
@@ -49,13 +58,47 @@ class Ui:
         self.palette_builder = palette_builder
         self.svg_recolorer = svg_recolorer
         self.custom_scheme_builder = custom_scheme_builder
+        self.command_runner = command_runner
+        self.preferences = preferences
 
     def run(self, arguments: list[str]) -> int:
         application = self.create_application(arguments)
         context = self.build_context()
         context.application_theme.apply(application, context.draft.appearance)
+        self.ensure_switch_shortcut()
         window = MainWindow(context)
         window.show()
+        return application.exec()
+
+    def ensure_switch_shortcut(self) -> None:
+        """Quietly keeps the switcher shortcut pointing at this copy of Chameleon; problems only go to the log."""
+        try:
+            self.actions.register_switch_shortcut.ensure()
+        except Exception:
+            logger.exception("Could not register the profile switcher shortcut")
+
+    def run_switcher(self, arguments: list[str], show_now: bool) -> int:
+        """Runs the resident switcher. Started by D-Bus on the first press of the shortcut (show_now) or ahead of
+        time (not show_now); when one is already running, it is just asked to show."""
+        application = self.create_application(arguments)
+        switcher = ProfileSwitcher(
+            self.configuration,
+            self.desktop,
+            self.command_runner,
+            self.actions,
+            self.preferences,
+            self.synchronization,
+            Thumbnailer(self.configuration, self.command_runner),
+            self.catalog.custom_schemes,
+        )
+        if not switcher.register():
+            if show_now:
+                switcher.ask_running_switcher()
+            return 0
+        application.setQuitOnLastWindowClosed(False)
+        switcher.warm_up(application)
+        if show_now:
+            switcher.next_pressed(os.environ.get("XDG_ACTIVATION_TOKEN", ""))
         return application.exec()
 
     def create_application(self, arguments: list[str]) -> QApplication:
@@ -72,6 +115,7 @@ class Ui:
         return UiContext(
             configuration=self.configuration,
             desktop=self.desktop,
+            display_manager=self.display_manager,
             draft=AppearanceDraft(self.initial_appearance()),
             catalog=self.catalog,
             backends=self.backends,
@@ -84,6 +128,9 @@ class Ui:
             error_reporter=ErrorReporter(str(self.configuration.log_file)),
             scheme_palette=scheme_palette,
             application_theme=ApplicationTheme(self.synchronization, scheme_palette, self.color_math),
+            thumbnailer=Thumbnailer(self.configuration, self.command_runner),
+            preferences=self.preferences,
+            command_runner=self.command_runner,
         )
 
     def initial_appearance(self) -> Appearance:

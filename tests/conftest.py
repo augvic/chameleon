@@ -15,10 +15,12 @@ class FakeCommandRunner:
     def exists(self, program: str) -> bool:
         return program in self.programs
 
-    def run(self, arguments: list[str], extra_environment: dict[str, str] | None = None) -> CommandResult:
+    def run(
+        self, arguments: list[str], extra_environment: dict[str, str] | None = None, timeout: float | None = None, input_text: str | None = None
+    ) -> CommandResult:
         self.calls.append(arguments)
         if arguments[:2] == ["gsettings", "list-keys"]:
-            return CommandResult(0, "gtk-theme icon-theme cursor-theme cursor-size font-name color-scheme accent-color", "")
+            return CommandResult(0, "gtk-theme icon-theme cursor-theme cursor-size font-name color-scheme accent-color picture-uri picture-uri-dark picture-options custom-keybindings name command binding", "")
         if arguments[:2] == ["gsettings", "get"]:
             return CommandResult(0, self.gsettings_values.get(f"{arguments[2]}/{arguments[3]}", "''") + "\n", "")
         if arguments[:2] == ["gsettings", "set"]:

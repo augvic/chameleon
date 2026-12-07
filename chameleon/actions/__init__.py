@@ -4,6 +4,7 @@ from ..configuration import Configuration
 from ..environment import Environment
 from ..formatting import FontFormatter
 from ..palette import ColorMath, CustomSchemeBuilder, SvgRecolorer
+from ..preferences import Preferences
 from ..serialization import AppearanceCodec, CustomSchemeCodec
 from ..synchronization import Synchronization
 from .apply_appearance import ApplyAppearance
@@ -20,8 +21,10 @@ from .list_backups import ListBackups
 from .list_profiles import ListProfiles
 from .load_profile import LoadProfile
 from .restore_backup import RestoreBackup
+from .register_switch_shortcut import RegisterSwitchShortcut
 from .save_custom_scheme import SaveCustomScheme
 from .save_profile import SaveProfile
+from .store_wallpaper import StoreWallpaper
 
 
 class Actions:
@@ -38,6 +41,7 @@ class Actions:
         svg_recolorer: SvgRecolorer,
         custom_scheme_codec: CustomSchemeCodec,
         custom_scheme_builder: CustomSchemeBuilder,
+        preferences: Preferences,
     ) -> None:
         self.build_backup_actions(configuration, backends)
         self.build_profile_actions(configuration, codec)
@@ -52,6 +56,8 @@ class Actions:
         self.launch_gtk_preview = LaunchGtkPreview(environment.command_runner)
         self.save_custom_scheme = SaveCustomScheme(configuration, catalog.custom_schemes, custom_scheme_codec, custom_scheme_builder, color_math)
         self.delete_custom_scheme = DeleteCustomScheme(configuration, catalog.custom_schemes)
+        self.store_wallpaper = StoreWallpaper(configuration, catalog.wallpapers)
+        self.register_switch_shortcut = RegisterSwitchShortcut(configuration, environment, preferences)
 
     def build_backup_actions(self, configuration: Configuration, backends: Backends) -> None:
         self.create_backup = CreateBackup(configuration, backends.all)
@@ -82,7 +88,9 @@ __all__ = [
     "ListBackups",
     "ListProfiles",
     "LoadProfile",
+    "RegisterSwitchShortcut",
     "RestoreBackup",
     "SaveCustomScheme",
     "SaveProfile",
+    "StoreWallpaper",
 ]

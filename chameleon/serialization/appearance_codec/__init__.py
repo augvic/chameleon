@@ -12,6 +12,7 @@ from ...models import (
     IconSettings,
     PortalSettings,
     ThemeSettings,
+    WallpaperSettings,
 )
 from ...palette import ColorMath
 
@@ -51,6 +52,7 @@ class AppearanceCodec:
             cursors=self.cursors(self.section(data, "cursors")),
             fonts=self.fonts(self.section(data, "fonts")),
             portals=self.portals(self.section(data, "portals")),
+            wallpaper=self.wallpaper(self.section(data, "wallpaper")),
         )
 
     def themes(self, data: Mapping) -> ThemeSettings:
@@ -60,6 +62,14 @@ class AppearanceCodec:
         return ThemeSettings(
             gtk_color_scheme=self.gtk_scheme(data, legacy),
             qt_color_scheme={"light": "BreezeLight", "dark": "BreezeDark"}.get(qt, qt),
+        )
+
+    def wallpaper(self, data: Mapping) -> WallpaperSettings:
+        return WallpaperSettings(
+            desktop=self.text(data, "desktop", ""),
+            lock_screen=self.text(data, "lock_screen", ""),
+            login_screen=self.text(data, "login_screen", ""),
+            fit=self.choice(data, "fit", ("zoom", "scaled", "stretched", "centered", "wallpaper", "spanned"), "zoom"),
         )
 
     def gtk_scheme(self, data: Mapping, default: str) -> str:

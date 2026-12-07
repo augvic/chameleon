@@ -18,7 +18,7 @@ from ...models import ApplyReport
 from ..context import UiContext
 from ..widgets import PageScaffold
 from .apply_report_dialog import ApplyReportDialog
-from .pages import AccentColorPage, BackupsPage, ColorSchemesPage, CursorsPage, FontsPage, IconsPage, PortalsPage, ProfilesPage
+from .pages import AccentColorPage, BackupsPage, ColorSchemesPage, CursorsPage, FontsPage, IconsPage, PortalsPage, ProfilesPage, WallpaperPage
 from .preview_window import PreviewWindow
 
 
@@ -45,6 +45,7 @@ class MainWindow(QMainWindow):
         self.pages: list[tuple[str, str, PageScaffold]] = [
             ("Color Schemes", "preferences-desktop-theme", ColorSchemesPage(context)),
             ("Accent Color", "preferences-desktop-color", AccentColorPage(context)),
+            ("Wallpaper", "preferences-desktop-wallpaper", WallpaperPage(context)),
             ("Icons", "preferences-desktop-icons", IconsPage(context)),
             ("Cursors", "preferences-desktop-cursors", CursorsPage(context)),
             ("Fonts", "preferences-desktop-font", FontsPage(context)),

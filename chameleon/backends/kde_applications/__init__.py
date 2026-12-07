@@ -64,7 +64,7 @@ class KdeApplications:
     def restart_kde_dialogs(self) -> None:
         """Outside Plasma nothing tells running KDE processes that the scheme changed, and the KDE portal that draws
         file dialogs lives for the whole session; restarting it makes the next dialog use the new colors."""
-        self.command_runner.run(["systemctl", "--user", "try-restart", KDE_PORTAL_SERVICE])
+        self.command_runner.run(["systemctl", "--user", "--no-block", "try-restart", KDE_PORTAL_SERVICE])
 
     def kdeglobals_sections(self, scheme: dict[str, dict[str, str]]) -> dict[str, dict[str, str | None]]:
         """Older readers still take colors from kdeglobals, so the groups are mirrored there; the stale hash would make

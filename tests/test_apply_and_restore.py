@@ -11,6 +11,7 @@ from chameleon.errors import SafeError
 from chameleon.formatting import FontFormatter
 from chameleon.models import Appearance
 from chameleon.palette import ColorMath, CustomSchemeBuilder, QtPaletteBuilder, SvgRecolorer
+from chameleon.preferences import Preferences
 from chameleon.serialization import AppearanceCodec, CustomSchemeCodec
 from chameleon.synchronization import Synchronization
 
@@ -42,7 +43,8 @@ def build(configuration: Configuration, runner: FakeCommandRunner) -> Actions:
     )
     backends = Backends(configuration, environment, catalog, formatter, math, builder, scheme_builder)
     return Actions(
-        configuration, environment, catalog, backends, synchronization, AppearanceCodec(math), formatter, math, SvgRecolorer(math), scheme_codec, scheme_builder
+        configuration, environment, catalog, backends, synchronization, AppearanceCodec(math), formatter, math, SvgRecolorer(math), scheme_codec, scheme_builder,
+        Preferences(configuration),
     )
 
 
@@ -268,7 +270,7 @@ def test_custom_accent_survives_a_restart(configuration: Configuration, command_
 def test_kde_dialogs_are_restarted_to_pick_up_new_colors(configuration: Configuration, command_runner: FakeCommandRunner) -> None:
     write_breeze_schemes(configuration)
     build(configuration, command_runner).apply_appearance.execute(Appearance())
-    assert ["systemctl", "--user", "try-restart", "plasma-xdg-desktop-portal-kde.service"] in command_runner.calls
+    assert ["systemctl", "--user", "--no-block", "try-restart", "plasma-xdg-desktop-portal-kde.service"] in command_runner.calls
 
 
 def test_custom_scheme_is_saved_for_qt_and_applied_to_gtk(configuration: Configuration, command_runner: FakeCommandRunner) -> None:
@@ -313,3 +315,21 @@ def test_editing_keeps_the_scheme_identity_and_deleting_removes_both_files(confi
 def test_unreadable_custom_scheme_is_refused(configuration: Configuration, command_runner: FakeCommandRunner) -> None:
     with pytest.raises(SafeError):
         build(configuration, command_runner).save_custom_scheme.execute("Fog", background="#f0f0f0", surface="#ffffff", header="#e0e0e0", text="#fafafa")
+
+
+def test_folder_theme_is_not_rebuilt_when_nothing_changed(configuration: Configuration, command_runner: FakeCommandRunner) -> None:
+    theme = configuration.data_dirs[0] / "icons" / "Base"
+    (theme / "48x48" / "places").mkdir(parents=True)
+    (theme / "index.theme").write_text("[Icon Theme]\nName=Base\nDirectories=48x48/places\n\n[48x48/places]\nSize=48\nContext=Places\nType=Fixed\n")
+    (theme / "48x48" / "places" / "folder.svg").write_text('<svg><path fill="#5294e2"/></svg>')
+    actions = build(configuration, command_runner)
+    appearance = Appearance()
+    appearance.icons.theme = "Base"
+    appearance.colors.accent = "#16a085"
+    actions.apply_appearance.execute(appearance)
+    caches = len([call for call in command_runner.calls if call[0] == "gtk-update-icon-cache"])
+    actions.apply_appearance.execute(appearance)
+    assert len([call for call in command_runner.calls if call[0] == "gtk-update-icon-cache"]) == caches
+    appearance.colors.accent = "#e01b24"
+    actions.apply_appearance.execute(appearance)
+    assert len([call for call in command_runner.calls if call[0] == "gtk-update-icon-cache"]) == caches + 1

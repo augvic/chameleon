@@ -2,9 +2,22 @@ from collections.abc import Callable
 from pathlib import Path
 
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QFileDialog, QHBoxLayout, QLineEdit, QListWidget, QListWidgetItem, QMessageBox, QPushButton, QWidget
+from PySide6.QtGui import QKeySequence
+from PySide6.QtWidgets import (
+    QCheckBox,
+    QFileDialog,
+    QHBoxLayout,
+    QKeySequenceEdit,
+    QLabel,
+    QLineEdit,
+    QListWidget,
+    QListWidgetItem,
+    QMessageBox,
+    QPushButton,
+    QWidget,
+)
 
-from .....models import ProfileEntry
+from .....models import ProfileEntry, QuickSwitch
 from ....context import UiContext
 from ....widgets import FormSection, PageScaffold
 
@@ -27,8 +40,46 @@ class ProfilesPage(PageScaffold):
         saved.add_wide(self.profiles)
         saved.add_wide(self.buttons(("Load", self.load), ("Delete", self.delete), ("Import JSON…", self.import_file)))
         self.add(saved)
+        self.build_quick_switch()
         self.finish()
         self.refresh()
+
+    def build_quick_switch(self) -> None:
+        section = FormSection(
+            "Quick switch",
+            "A keyboard shortcut shows your profiles on screen. Press it again to move to the next one; after a moment, "
+            "or with Enter, Chameleon switches to it with a smooth transition. Esc cancels.",
+        )
+        quick_switch = self.context.preferences.quick_switch()
+        self.quick_enabled = QCheckBox("Enable the profile switcher shortcut")
+        self.quick_enabled.setChecked(quick_switch.enabled)
+        section.add_wide(self.quick_enabled)
+        self.shortcut = QKeySequenceEdit(QKeySequence(quick_switch.shortcut))
+        self.shortcut.setMaximumSequenceLength(1)
+        section.add_row("Shortcut", self.shortcut)
+        section.add_wide(self.buttons(("Save shortcut", self.save_shortcut), ("Try the switcher", self.try_switcher)))
+        self.shortcut_status = QLabel()
+        self.shortcut_status.setWordWrap(True)
+        self.shortcut_status.setObjectName("sectionCaption")
+        section.add_wide(self.shortcut_status)
+        self.add(section)
+
+    def save_shortcut(self) -> None:
+        sequence = self.shortcut.keySequence().toString(QKeySequence.SequenceFormat.PortableText)
+        quick_switch = QuickSwitch(enabled=self.quick_enabled.isChecked(), shortcut=sequence or QuickSwitch().shortcut)
+        registered = self.context.error_reporter.run(self, lambda: self.context.actions.register_switch_shortcut.execute(quick_switch))
+        if registered is None:
+            return
+        if not quick_switch.enabled:
+            self.shortcut_status.setText("The shortcut is off.")
+        elif registered:
+            note = " KDE Plasma picks it up after you log out and back in." if "KDE Plasma" in registered else ""
+            self.shortcut_status.setText(f"{quick_switch.shortcut} now opens the switcher in {', '.join(registered)}.{note}")
+        else:
+            self.shortcut_status.setText("No supported desktop was found to hold the shortcut.")
+
+    def try_switcher(self) -> None:
+        self.context.command_runner.spawn([*self.context.configuration.launch_command, "--switch-profile"])
 
     def buttons(self, *specifications: tuple[str, Callable[[], None]]) -> QWidget:
         holder = QWidget()
@@ -69,6 +120,7 @@ class ProfilesPage(PageScaffold):
         appearance = self.context.error_reporter.run(self, lambda: self.context.actions.load_profile.execute(profile))
         if appearance is not None:
             self.context.draft.replace(appearance)
+            self.context.preferences.set_current_profile(profile.path)
 
     def delete(self) -> None:
         profile = self.selected()

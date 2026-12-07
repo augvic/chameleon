@@ -8,6 +8,8 @@ from ..errors import SafeError
 from ..serialization import AppearanceCodec
 
 logger = logging.getLogger(__name__)
+SWITCH_PROFILE = "--switch-profile"
+SWITCHER_DAEMON = "--switcher-daemon"
 
 
 class Cli:
@@ -24,6 +26,8 @@ class Cli:
         group.add_argument("--capture", action="store_true", help="print the current appearance as a profile")
         group.add_argument("--restore-original", action="store_true", help="restore the configuration saved before the first apply")
         group.add_argument("--list-targets", action="store_true", help="list configuration targets and whether they were detected")
+        group.add_argument(SWITCH_PROFILE, action="store_true", help="show the profile switcher (what the keyboard shortcut runs)")
+        group.add_argument(SWITCHER_DAEMON, action="store_true", help=argparse.SUPPRESS)
         return parser
 
     def wants_cli(self, arguments: list[str]) -> bool:

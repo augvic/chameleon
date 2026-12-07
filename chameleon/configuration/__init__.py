@@ -1,4 +1,6 @@
 import os
+import shlex
+import sys
 from pathlib import Path
 
 
@@ -8,10 +10,13 @@ class Configuration:
     version: str = "0.1.0"
     derived_icon_theme_name: str = "Chameleon-Folders"
     managed_marker: str = "chameleon"
+    switcher_bus_name: str = "io.github.chameleon.Switcher"
+    switcher_object_path: str = "/io/github/chameleon/Switcher"
 
     def __init__(self, environment: dict[str, str] | None = None) -> None:
         values = dict(os.environ) if environment is None else environment
         self.session_variables = values
+        self.system_root = Path(values.get("CHAMELEON_SYSTEM_ROOT", "/"))
         self.home = Path(values.get("HOME", str(Path.home())))
         self.config_home = self.resolve_xdg(values, "XDG_CONFIG_HOME", self.home / ".config")
         self.data_home = self.resolve_xdg(values, "XDG_DATA_HOME", self.home / ".local" / "share")
@@ -21,7 +26,22 @@ class Configuration:
         self.backups_directory = self.application_data / "backups"
         self.profiles_directory = self.application_data / "profiles"
         self.log_file = self.application_data / "chameleon.log"
+        self.wallpapers_directory = self.data_home / "backgrounds" / "chameleon"
         self.session_qt_platform_theme = values.get("QT_QPA_PLATFORMTHEME", "")
+        self.preferences_file = self.application_data / "preferences.json"
+        self.launch_command = self.resolve_launch_command(values)
+
+    def resolve_launch_command(self, values: dict[str, str]) -> list[str]:
+        """How a desktop shortcut starts this same Chameleon: the AppImage, the frozen binary, or Python from source."""
+        if values.get("APPIMAGE"):
+            return [values["APPIMAGE"]]
+        if getattr(sys, "frozen", False):
+            return [sys.executable]
+        source_root = Path(__file__).resolve().parents[2]
+        return ["/usr/bin/env", f"PYTHONPATH={source_root}", sys.executable, "-m", "chameleon"]
+
+    def shell_command(self, *arguments: str) -> str:
+        return shlex.join([*self.launch_command, *arguments])
 
     def resolve_xdg(self, values: dict[str, str], key: str, fallback: Path) -> Path:
         raw = values.get(key, "")

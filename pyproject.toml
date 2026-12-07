@@ -22,6 +22,7 @@ include = ["chameleon*"]
 
 [tool.setuptools.package-data]
 "chameleon.ui" = ["icon.png"]
+"chameleon.ui.profile_switcher.switcher_tray" = ["tray-icon.svg"]
 
 [tool.mypy]
 python_version = "3.11"

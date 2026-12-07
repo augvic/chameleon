@@ -4,10 +4,11 @@ import sys
 from .actions import Actions
 from .backends import Backends
 from .catalog import Catalog
-from .cli import Cli
+from .cli import SWITCH_PROFILE, SWITCHER_DAEMON, Cli
 from .configuration import Configuration
 from .environment import Environment
 from .formatting import FontFormatter
+from .preferences import Preferences
 from .palette import ColorMath, CustomSchemeBuilder, QtPaletteBuilder, SvgRecolorer
 from .serialization import AppearanceCodec, CustomSchemeCodec
 from .synchronization import Synchronization
@@ -33,6 +34,7 @@ class Chameleon:
 
     def build_infrastructure(self) -> None:
         self.environment = Environment(self.configuration)
+        self.preferences = Preferences(self.configuration)
         self.color_math = ColorMath()
         self.custom_scheme_codec = CustomSchemeCodec(self.color_math)
         self.catalog = Catalog(self.configuration, self.environment, self.custom_scheme_codec)
@@ -69,6 +71,7 @@ class Chameleon:
             self.svg_recolorer,
             self.custom_scheme_codec,
             self.custom_scheme_builder,
+            self.preferences,
         )
 
     def run(self, arguments: list[str]) -> int:
@@ -81,6 +84,7 @@ class Chameleon:
         ui = Ui(
             self.configuration,
             self.environment.desktop,
+            self.environment.display_manager,
             self.catalog,
             self.backends,
             self.actions,
@@ -89,5 +93,9 @@ class Chameleon:
             self.palette_builder,
             self.svg_recolorer,
             self.custom_scheme_builder,
+            self.environment.command_runner,
+            self.preferences,
         )
+        if SWITCH_PROFILE in arguments or SWITCHER_DAEMON in arguments:
+            return ui.run_switcher([sys.argv[0]], show_now=SWITCH_PROFILE in arguments)
         return ui.run([sys.argv[0], *arguments])

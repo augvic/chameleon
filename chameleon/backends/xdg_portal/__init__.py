@@ -61,4 +61,5 @@ class XdgPortal:
         return next((name for name in ("gnome", "gtk") if name in offering), "")
 
     def restart_portal(self) -> None:
-        self.command_runner.run(["systemctl", "--user", "try-restart", "xdg-desktop-portal.service"])
+        # --no-block: the portal restarts in the background instead of holding up the rest of Apply.
+        self.command_runner.run(["systemctl", "--user", "--no-block", "try-restart", "xdg-desktop-portal.service"])
