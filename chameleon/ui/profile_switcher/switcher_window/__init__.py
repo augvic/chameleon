@@ -1,6 +1,6 @@
 from dataclasses import dataclass
 
-from PySide6.QtCore import QRectF, QSize, Qt, Signal
+from PySide6.QtCore import QEvent, QPointF, QRectF, QSize, Qt, Signal
 from PySide6.QtGui import QBrush, QColor, QFont, QFontMetrics, QKeyEvent, QMouseEvent, QPainter, QPainterPath, QPaintEvent, QPen, QPixmap, QScreen
 from PySide6.QtWidgets import QWidget
 
@@ -32,6 +32,7 @@ class SwitcherWindow(QWidget):
     commit_requested = Signal()
     cancel_requested = Signal()
     card_clicked = Signal(int)
+    card_hovered = Signal(int)
     first_painted = Signal()
     keys_released = Signal()
 
@@ -46,16 +47,24 @@ class SwitcherWindow(QWidget):
         self.shows_cards = shows_cards
         self.cards: list[SwitcherCard] = []
         self.selected = 0
+        # The card the visible strip is centred on. It follows the keyboard; a choice made with the pointer leaves the
+        # strip where it is, so the card does not slide away from under the cursor.
+        self.centre = 0
+        self.hovered: int | None = None
+        self.last_pointer: QPointF | None = None
         self.message = ""
         self.backdrop = 0.0
         self.cards_opacity = 0.0
         self.veil = 0.0
         self.card_rects: list[tuple[int, QRectF]] = []
         self.painted = False
+        self.setMouseTracking(True)
 
-    def set_cards(self, cards: list[SwitcherCard], selected: int) -> None:
+    def set_cards(self, cards: list[SwitcherCard], selected: int, recentre: bool = True) -> None:
         self.cards = cards
         self.selected = selected
+        if recentre:
+            self.centre = selected
         self.update()
 
     def set_levels(self, backdrop: float, cards: float, veil: float) -> None:
@@ -83,7 +92,7 @@ class SwitcherWindow(QWidget):
         if count <= VISIBLE_CARDS:
             return list(range(count))
         half = VISIBLE_CARDS // 2
-        return [(self.selected + offset) % count for offset in range(-half, half + 1)]
+        return [(self.centre + offset) % count for offset in range(-half, half + 1)]
 
     def card_width(self) -> int:
         """Every card is as wide as the longest name or detail line, so no text is ever cut."""
@@ -172,9 +181,40 @@ class SwitcherWindow(QWidget):
         if event.key() in MODIFIER_KEYS and not (event.modifiers() & SHORTCUT_MODIFIERS):
             self.keys_released.emit()
 
-    def mousePressEvent(self, event: QMouseEvent) -> None:
+    def card_at(self, position: QPointF) -> int | None:
         for index, rect in self.card_rects:
-            if rect.contains(event.position()):
-                self.card_clicked.emit(index)
-                return
-        self.cancel_requested.emit()
+            if rect.contains(position):
+                return index
+        return None
+
+    def set_hovered(self, index: int | None) -> None:
+        if index == self.hovered:
+            return
+        self.hovered = index
+        if index is None:
+            self.unsetCursor()
+        else:
+            self.setCursor(Qt.CursorShape.PointingHandCursor)
+
+    def mouseMoveEvent(self, event: QMouseEvent) -> None:
+        # The layer opens under a cursor that may already rest on a card; only a real movement picks with the pointer,
+        # so the profile the shortcut preselected is not replaced the moment the switcher appears.
+        position = event.position()
+        if self.last_pointer is None or self.last_pointer == position:
+            self.last_pointer = position
+            return
+        self.last_pointer = position
+        index = self.card_at(position)
+        self.set_hovered(index)
+        if index is not None:
+            self.card_hovered.emit(index)
+
+    def leaveEvent(self, event: QEvent) -> None:
+        self.set_hovered(None)
+
+    def mousePressEvent(self, event: QMouseEvent) -> None:
+        index = self.card_at(event.position())
+        if index is None:
+            self.cancel_requested.emit()
+        else:
+            self.card_clicked.emit(index)

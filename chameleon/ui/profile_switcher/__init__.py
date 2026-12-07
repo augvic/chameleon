@@ -240,6 +240,7 @@ class ProfileSwitcher:
             window.keys_released.connect(self.keys_released)
             window.cancel_requested.connect(self.dismiss)
             window.card_clicked.connect(self.choose)
+            window.card_hovered.connect(self.point_at)
             self.windows.append(window)
         self.windows.sort(key=lambda window: not window.shows_cards)
         self.windows[0].first_painted.connect(self.on_first_paint)
@@ -270,7 +271,7 @@ class ProfileSwitcher:
     def refresh_cards(self) -> None:
         cards = self.cards()
         for window in self.windows:
-            window.set_cards(cards, self.selected)
+            window.set_cards(cards, self.selected, recentre=False)
 
     def card(self, profile: SwitcherProfile) -> SwitcherCard:
         appearance = profile.appearance
@@ -293,6 +294,13 @@ class ProfileSwitcher:
         self.selected = (self.selected + step) % len(self.profiles)
         for window in self.windows:
             window.set_cards(window.cards, self.selected)
+
+    def point_at(self, index: int) -> None:
+        if self.state != "picking" or index == self.selected or index >= len(self.profiles):
+            return
+        self.selected = index
+        for window in self.windows:
+            window.set_cards(window.cards, self.selected, recentre=False)
 
     def choose(self, index: int) -> None:
         if self.state == "picking" and index < len(self.profiles):
