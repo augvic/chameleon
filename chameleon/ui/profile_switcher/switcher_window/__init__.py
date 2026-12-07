@@ -24,8 +24,8 @@ class SwitcherCard:
 
 
 class SwitcherWindow(QWidget):
-    """One screen-sized, see-through layer per monitor, full screen only while it is black. The primary one shows the profile cards; every one of them
-    then darkens into the veil the theme change happens behind."""
+    """One screen-sized, see-through layer per monitor. The primary one shows the profile cards; where the screen
+    cannot be faded as a whole, every one of them darkens into the veil the theme change happens behind."""
 
     next_requested = Signal()
     previous_requested = Signal()

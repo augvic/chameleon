@@ -1,5 +1,6 @@
 import logging
 import os
+import signal
 import time
 from collections.abc import Callable
 from concurrent.futures import Future, ThreadPoolExecutor
@@ -19,19 +20,24 @@ from ...models import Appearance, ApplyReport, Desktop, ProfileEntry
 from ...preferences import Preferences
 from ...synchronization import Synchronization
 from ..thumbnailer import Thumbnailer
+from .screen_fade import ScreenFade
+from .switcher_keys import SwitcherKeys
 from .switcher_service import ACTIVATION_TOKEN, SwitcherService
 from .switcher_tray import SwitcherTray
 from .switcher_window import THUMBNAIL_SIZE, SwitcherCard, SwitcherWindow
 
 logger = logging.getLogger(__name__)
-# Long enough to read the cards even where the window manager reveals new windows with a delay.
-IDLE_COMMIT_MILLISECONDS = 2000
 FADE_OUT_MILLISECONDS = 140
 VEIL_IN_MILLISECONDS = 320
 VEIL_OUT_MILLISECONDS = 600
 MINIMUM_VEIL_SECONDS = 0.35
 # GNOME Shell cross-fades a new wallpaper for about a second; it finishes behind the black veil.
 WALLPAPER_SETTLE_SECONDS = 1.1
+# The desktop shell and open apps redraw in their new colors shortly after the settings change.
+DESKTOP_SETTLE_SECONDS = 0.5
+# Never leave the screen dark for long, even if applying the profile hangs.
+APPLY_TIMEOUT_SECONDS = 12.0
+WAIT_POLL_MILLISECONDS = 16
 APPLY_POLL_MILLISECONDS = 40
 BACKDROP_LEVEL = 0.45
 THUMBNAIL_WORKERS = 3
@@ -47,8 +53,13 @@ class SwitcherProfile:
 
 class ProfileSwitcher:
     """The resident profile switcher, as quick as Alt+Tab: it stays running with profiles and thumbnails ready, so
-    each press of the shortcut only has to show the layer. A pause, Enter or releasing the shortcut keys applies the
-    chosen profile behind a veil that fades to black and back."""
+    each press of the shortcut only has to show the layer and move to the next profile. It waits for a choice: a click
+    on a card, Enter or releasing the shortcut keys after cycling applies it; Esc or a click elsewhere cancels.
+
+    Switching never shows anything half done: the whole screen first fades to black, and only then is the profile
+    applied, so panels and apps reload unseen; once everything has settled, the screen fades back in, finished. On
+    GNOME the fade goes through the monitors' gamma (the only way to darken the top bar too); elsewhere the switcher
+    layer covers the whole screen, panels included, from the moment it opens."""
 
     def __init__(
         self,
@@ -71,6 +82,21 @@ class ProfileSwitcher:
         self.custom_schemes = custom_schemes
         self.service = SwitcherService(configuration)
         self.service.next_requested.connect(self.next_pressed)
+        self.service.cancel_requested.connect(self.dismiss)
+        self.service.confirm_requested.connect(self.commit)
+        self.keys = SwitcherKeys(configuration, desktop, command_runner)
+        self.fade = ScreenFade(configuration, command_runner)
+        # GNOME sends full-screen windows straight to the display, which drops their transparency.
+        self.full_screen_layer = not desktop.is_any("gnome")
+        self.fade_worker = ThreadPoolExecutor(max_workers=1, thread_name_prefix="switcher-fade")
+        self.waits: list[tuple[Future[None], FinishFunction]] = []
+        self.wait_poll = QTimer()
+        self.wait_poll.setInterval(WAIT_POLL_MILLISECONDS)
+        self.wait_poll.timeout.connect(self.check_waits)
+        # Python only handles signals while it runs, so the event loop wakes it now and then.
+        self.signal_wakeup = QTimer()
+        self.signal_wakeup.setInterval(500)
+        self.signal_wakeup.timeout.connect(lambda: None)
         self.profiles: list[SwitcherProfile] = []
         self.windows: list[SwitcherWindow] = []
         self.selected = 0
@@ -80,17 +106,12 @@ class ProfileSwitcher:
         self.thumbnail_workers = ThreadPoolExecutor(max_workers=THUMBNAIL_WORKERS, thread_name_prefix="switcher-thumbnails")
         self.pending_thumbnails: dict[str, Future[QImage]] = {}
         self.applying: Future[ApplyReport] | None = None
-        self.commit_when_shown = False
         self.presses = 0
         self.opened_at = 0.0
         self.tray: SwitcherTray | None = None
         self.veil_shown_at = 0.0
         self.applied_at = 0.0
         self.settle_seconds = 0.0
-        self.idle = QTimer()
-        self.idle.setSingleShot(True)
-        self.idle.setInterval(IDLE_COMMIT_MILLISECONDS)
-        self.idle.timeout.connect(self.on_idle)
         self.thumbnail_poll = QTimer()
         self.thumbnail_poll.setInterval(60)
         self.thumbnail_poll.timeout.connect(self.collect_thumbnails)
@@ -107,6 +128,16 @@ class ProfileSwitcher:
     def warm_up(self, application: QApplication) -> None:
         """Loads profiles and decodes their thumbnails ahead of time, so the first press already shows everything."""
         self.application = application
+        # Leftovers of a switcher that crashed while showing would keep Esc and Enter from reaching other apps.
+        self.keys.release()
+        application.aboutToQuit.connect(self.keys.release_now)
+        # The same for a screen left dark.
+        if self.fade.detect():
+            self.fade_worker.submit(self.fade.restore)
+        application.aboutToQuit.connect(lambda: self.fade_worker.submit(self.fade.restore).result())
+        for number in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
+            signal.signal(number, lambda _number, _frame: application.quit())
+        self.signal_wakeup.start()
         self.profiles = self.load_profiles()
         for profile in self.profiles:
             self.request_thumbnail(profile.appearance.wallpaper.desktop)
@@ -117,11 +148,8 @@ class ProfileSwitcher:
             logger.info("No system tray available; the switcher runs without an icon")
             return
         self.tray = SwitcherTray(
-            self.actions.list_profiles.execute,
-            self.preferences.current_profile,
             self.open_chameleon,
             lambda: self.next_pressed(),
-            self.switch_to,
             self.application.quit,
         )
         self.update_tray()
@@ -140,20 +168,6 @@ class ProfileSwitcher:
 
     def open_chameleon(self) -> None:
         self.command_runner.spawn(list(self.configuration.launch_command))
-
-    def switch_to(self, entry: ProfileEntry) -> None:
-        """Switches straight to one profile, with the same transition but without the profile cards."""
-        if self.state != "hidden":
-            return
-        self.open()
-        index = next((position for position, profile in enumerate(self.profiles) if profile.entry.path == entry.path), None)
-        if index is None:
-            self.close()
-            return
-        self.selected = index
-        self.commit_when_shown = True
-        for window in self.windows:
-            window.set_cards(window.cards, index)
 
     def load_profiles(self) -> list[SwitcherProfile]:
         profiles: list[SwitcherProfile] = []
@@ -204,6 +218,7 @@ class ProfileSwitcher:
             self.request_thumbnail(profile.appearance.wallpaper.desktop)
         self.selected = self.next_index()
         self.state = "picking"
+        self.keys.grab()
         self.build_windows()
         if len(self.profiles) < 2:
             self.windows[0].message = "Save at least two profiles in Chameleon to switch between them."
@@ -231,16 +246,16 @@ class ProfileSwitcher:
         # The first frame is already the visible switcher: window managers that wait for a window to draw before
         # revealing it (and the user) see the cards at once, instead of an empty layer fading in.
         self.set_levels(BACKDROP_LEVEL, 1.0, 0.0)
-        # Not full screen while picking: compositors send full-screen windows straight to the display, which drops
-        # their transparency. The layer only goes full screen once the veil is black.
         for window in self.windows:
-            window.show()
+            if self.full_screen_layer:
+                window.showFullScreen()
+            else:
+                window.show()
         self.windows[0].activateWindow()
         self.windows[0].windowHandle().requestActivate()
         logger.info("Switcher: %d window(s) shown after %.0f ms", len(self.windows), (time.monotonic() - self.opened_at) * 1000)
 
     def on_first_paint(self) -> None:
-        """The pause that confirms the choice only starts once the switcher is actually on screen."""
         window = self.windows[0]
         logger.info(
             "Switcher: first frame after %.0f ms (focus %s, translucent %s)",
@@ -248,17 +263,6 @@ class ProfileSwitcher:
             window.isActiveWindow(),
             window.windowHandle().format().alphaBufferSize() if window.windowHandle() else "?",
         )
-        if self.commit_when_shown:
-            self.commit_when_shown = False
-            self.commit(direct=True)
-            return
-        self.idle.start()
-
-    def on_idle(self) -> None:
-        if len(self.profiles) < 2:
-            self.dismiss()
-        else:
-            self.commit()
 
     def cards(self) -> list[SwitcherCard]:
         return [self.card(profile) for profile in self.profiles]
@@ -289,7 +293,6 @@ class ProfileSwitcher:
         self.selected = (self.selected + step) % len(self.profiles)
         for window in self.windows:
             window.set_cards(window.cards, self.selected)
-        self.idle.start()
 
     def choose(self, index: int) -> None:
         if self.state == "picking" and index < len(self.profiles):
@@ -313,26 +316,33 @@ class ProfileSwitcher:
         self.animations.append(animation)
         animation.start()
 
-    def commit(self, direct: bool = False) -> None:
-        """Applies the selected profile. A direct switch (from the tray) works even with a single profile."""
-        if self.state != "picking" or not self.profiles or (len(self.profiles) < 2 and not direct):
+    def commit(self) -> None:
+        if self.state != "picking" or len(self.profiles) < 2:
             return
         logger.info("Switcher: switching to %s", self.profiles[self.selected].entry.name)
         self.state = "switching"
-        self.idle.stop()
+        self.keys.release()
         profile = self.profiles[self.selected]
-        self.animate(0.0, 1.0, VEIL_IN_MILLISECONDS, lambda value: self.set_levels(BACKDROP_LEVEL, 1.0 - value, value), lambda: self.cover_everything(profile))
+        if self.fade.available:
+            self.animate(1.0, 0.0, VEIL_IN_MILLISECONDS, lambda value: self.set_levels(BACKDROP_LEVEL, value, 0.0))
+            self.when_done(self.fade_worker.submit(self.fade.down, VEIL_IN_MILLISECONDS / 1000), lambda: self.on_black(profile))
+        else:
+            self.animate(0.0, 1.0, VEIL_IN_MILLISECONDS, lambda value: self.set_levels(BACKDROP_LEVEL, 1.0 - value, value), lambda: self.on_black(profile))
 
-    def cover_everything(self, profile: SwitcherProfile) -> None:
-        """Once black, the layer goes full screen to hide the panels too; opaque black is what full screen shows anyway."""
+    def on_black(self, profile: SwitcherProfile) -> None:
+        """Nothing can be seen any more: now the profile is applied, and panels may vanish and reload freely."""
         for window in self.windows:
-            window.showFullScreen()
+            if self.fade.available:
+                window.hide()
+            else:
+                # Covers GNOME's top bar when the gamma fade is unavailable; opaque black is all full screen shows.
+                window.showFullScreen()
         self.apply(profile)
 
     def apply(self, profile: SwitcherProfile) -> None:
         self.veil_shown_at = time.monotonic()
         self.applied_at = 0.0
-        self.settle_seconds = WALLPAPER_SETTLE_SECONDS if self.wallpaper_changes(profile) else 0.0
+        self.settle_seconds = max(DESKTOP_SETTLE_SECONDS, WALLPAPER_SETTLE_SECONDS if self.wallpaper_changes(profile) else 0.0)
         self.applying = self.apply_worker.submit(self.actions.apply_appearance.execute, profile.appearance)
         self.preferences.set_current_profile(profile.entry.path)
         self.apply_poll.start()
@@ -342,36 +352,63 @@ class ProfileSwitcher:
         return current is None or current.appearance.wallpaper.desktop != profile.appearance.wallpaper.desktop
 
     def reveal_when_applied(self) -> None:
-        """Lifts the veil once the profile is applied and, when the wallpaper changed, once the desktop has finished
-        fading to it, so the veil opens straight onto the new wallpaper."""
-        if self.applying is None or not self.applying.done():
+        """Brings the screen back once the profile is applied and the desktop has redrawn (and finished fading to a
+        new wallpaper), so it opens straight onto the finished result."""
+        if self.applying is None:
             return
         now = time.monotonic()
-        if not self.applied_at:
+        if not self.applying.done():
+            if now - self.veil_shown_at < APPLY_TIMEOUT_SECONDS:
+                return
+            logger.warning("Applying the profile is taking too long; showing the screen again")
+        elif not self.applied_at:
             self.applied_at = now
-        if now - self.veil_shown_at < MINIMUM_VEIL_SECONDS or now - self.applied_at < self.settle_seconds:
+        if self.applying.done() and (now - self.veil_shown_at < MINIMUM_VEIL_SECONDS or now - self.applied_at < self.settle_seconds):
             return
         self.apply_poll.stop()
-        try:
-            for failure in self.applying.result().failures:
-                logger.warning("Profile switch: %s failed: %s", failure.label, failure.message)
-        except Exception:
-            logger.exception("Switching profile failed")
-        for window in self.windows:
-            window.showNormal()
+        if self.applying.done():
+            try:
+                for failure in self.applying.result().failures:
+                    logger.warning("Profile switch: %s failed: %s", failure.label, failure.message)
+            except Exception:
+                logger.exception("Switching profile failed")
         self.update_tray()
+        if self.fade.available:
+            self.close_windows()
+            self.when_done(self.fade_worker.submit(self.fade.up, VEIL_OUT_MILLISECONDS / 1000), self.close)
+            return
+        if not self.full_screen_layer:
+            for window in self.windows:
+                window.showNormal()
         self.animate(1.0, 0.0, VEIL_OUT_MILLISECONDS, lambda value: self.set_levels(BACKDROP_LEVEL * value, 0.0, value), self.close)
+
+    def when_done(self, future: Future[None], then: FinishFunction) -> None:
+        self.waits.append((future, then))
+        self.wait_poll.start()
+
+    def check_waits(self) -> None:
+        finished = [wait for wait in self.waits if wait[0].done()]
+        self.waits = [wait for wait in self.waits if not wait[0].done()]
+        if not self.waits:
+            self.wait_poll.stop()
+        for future, then in finished:
+            if future.exception() is not None:
+                logger.error("Screen fade failed", exc_info=future.exception())
+            then()
 
     def dismiss(self) -> None:
         if self.state != "picking":
             return
         self.state = "closing"
-        self.idle.stop()
+        self.keys.release()
         self.animate(1.0, 0.0, FADE_OUT_MILLISECONDS, lambda value: self.set_levels(BACKDROP_LEVEL * value, value, 0.0), self.close)
 
     def close(self) -> None:
+        self.close_windows()
+        self.state = "hidden"
+
+    def close_windows(self) -> None:
         for window in self.windows:
             window.hide()
             window.deleteLater()
         self.windows = []
-        self.state = "hidden"

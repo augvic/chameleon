@@ -16,6 +16,8 @@ class SwitcherService(QObject):  # type: ignore[operator]
     milliseconds, and D-Bus starts the switcher on demand the first time."""
 
     next_requested = Signal(str)
+    cancel_requested = Signal()
+    confirm_requested = Signal()
 
     def __init__(self, configuration: Configuration) -> None:
         super().__init__()
@@ -39,3 +41,13 @@ class SwitcherService(QObject):  # type: ignore[operator]
         """activation_token is the xdg-activation token the desktop gave the shortcut's command; it lets the
         switcher take keyboard focus, which Wayland compositors refuse to windows that just appear."""
         self.next_requested.emit(activation_token)
+
+    @Slot()
+    def Cancel(self) -> None:  # noqa: N802
+        """Esc while the switcher shows: called by a temporary shortcut where the switcher gets no keyboard focus."""
+        self.cancel_requested.emit()
+
+    @Slot()
+    def Confirm(self) -> None:  # noqa: N802
+        """Enter while the switcher shows, the same way as Cancel."""
+        self.confirm_requested.emit()
