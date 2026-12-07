@@ -86,12 +86,14 @@ class RegisterSwitchShortcut:
             encoding="utf-8",
         )
 
-    def ensure(self) -> None:
+    def ensure(self) -> bool:
         """Registers the saved shortcut when it was never registered, or when Chameleon now lives somewhere else
-        (a new AppImage path), so the shortcut always starts this copy."""
+        (a new AppImage path), so the shortcut always starts this copy. Returns whether it registered."""
         quick_switch = self.preferences.quick_switch()
         if quick_switch.enabled and self.preferences.read().get(REGISTRATION_KEY) != self.registration(quick_switch):
             self.execute(quick_switch)
+            return True
+        return False
 
     def registration(self, quick_switch: QuickSwitch) -> str:
         return f"{quick_switch.shortcut}|{self.shortcut_command()}"

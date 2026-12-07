@@ -101,7 +101,7 @@ chmod +x Chameleon-*-x86_64.AppImage
 ./Chameleon-*-x86_64.AppImage
 ```
 
-To list it in your application menu, create `~/.local/share/applications/io.github.chameleon.desktop` pointing `Exec=` at the AppImage. [`packaging/appimage/io.github.chameleon.desktop`](packaging/appimage/io.github.chameleon.desktop) is a ready-made template.
+Chameleon adds itself to your application menu the first time it runs, on any desktop that follows the freedesktop menu standard (GNOME, KDE Plasma, Xfce, Cinnamon, and launchers such as rofi or fuzzel). Whenever you move it or run a newer AppImage, the menu entry, the profile switcher shortcut and its autostart follow it on their own. `--integrate` does the same without opening the window.
 
 > **Note:** Qt apps switch platform theme at your next login. Chameleon tells you when that is needed.
 
@@ -135,6 +135,11 @@ The script freezes the app with PyInstaller, assembles `build/appimage/Chameleon
 
 - `appimagetool` is taken from `$APPIMAGETOOL`, then from `PATH`, and otherwise downloaded once from the AppImage project's GitHub releases into `packaging/appimage/tools/`.
 - `--appdir-only` stops after assembling the AppDir.
+- `--install` also installs it for you: it copies the AppImage to `~/Apps` (or `$CHAMELEON_INSTALL_DIR`), removes the previous Chameleon AppImage there, points the application menu and the profile switcher at the new one, and restarts the switcher.
+
+```bash
+./packaging/appimage/build.sh --install
+```
 
 ```bash
 APPIMAGETOOL=~/Apps/appimagetool-x86_64.AppImage ./packaging/appimage/build.sh
@@ -150,6 +155,7 @@ chameleon --capture > current.json       # export what the system uses now
 chameleon --restore-original             # undo everything Chameleon ever applied
 chameleon --list-targets                 # what is detected on this machine
 chameleon --switch-profile               # show the profile switcher (what the shortcut runs)
+chameleon --integrate                    # point the menu entry and the switcher shortcut at this AppImage
 ```
 
 ## 🏗️ Architecture

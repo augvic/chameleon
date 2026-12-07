@@ -30,6 +30,9 @@ class Configuration:
         self.session_qt_platform_theme = values.get("QT_QPA_PLATFORMTHEME", "")
         self.preferences_file = self.application_data / "preferences.json"
         self.launch_command = self.resolve_launch_command(values)
+        # Set by the AppImage runtime: the AppImage file itself, and the folder its contents are mounted at.
+        self.appimage = Path(values["APPIMAGE"]) if values.get("APPIMAGE", "").startswith("/") else None
+        self.appdir = Path(values["APPDIR"]) if values.get("APPDIR", "").startswith("/") else None
 
     def resolve_launch_command(self, values: dict[str, str]) -> list[str]:
         """How a desktop shortcut starts this same Chameleon: the AppImage, the frozen binary, or Python from source."""

@@ -21,6 +21,7 @@ from .list_backups import ListBackups
 from .list_profiles import ListProfiles
 from .load_profile import LoadProfile
 from .restore_backup import RestoreBackup
+from .integrate_desktop import IntegrateDesktop
 from .register_switch_shortcut import RegisterSwitchShortcut
 from .save_custom_scheme import SaveCustomScheme
 from .save_profile import SaveProfile
@@ -58,6 +59,7 @@ class Actions:
         self.delete_custom_scheme = DeleteCustomScheme(configuration, catalog.custom_schemes)
         self.store_wallpaper = StoreWallpaper(configuration, catalog.wallpapers)
         self.register_switch_shortcut = RegisterSwitchShortcut(configuration, environment, preferences)
+        self.integrate_desktop = IntegrateDesktop(configuration, environment.command_runner, self.register_switch_shortcut)
 
     def build_backup_actions(self, configuration: Configuration, backends: Backends) -> None:
         self.create_backup = CreateBackup(configuration, backends.all)
@@ -78,6 +80,7 @@ __all__ = [
     "Actions",
     "ApplyAppearance",
     "CaptureAppearance",
+    "IntegrateDesktop",
     "CreateBackup",
     "DeleteBackup",
     "DeleteCustomScheme",

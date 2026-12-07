@@ -26,13 +26,16 @@ class Cli:
         group.add_argument("--capture", action="store_true", help="print the current appearance as a profile")
         group.add_argument("--restore-original", action="store_true", help="restore the configuration saved before the first apply")
         group.add_argument("--list-targets", action="store_true", help="list configuration targets and whether they were detected")
+        group.add_argument(
+            "--integrate", action="store_true", help="point the application menu entry and the switcher shortcut at this AppImage, then exit"
+        )
         group.add_argument(SWITCH_PROFILE, action="store_true", help="show the profile switcher (what the keyboard shortcut runs)")
         group.add_argument(SWITCHER_DAEMON, action="store_true", help=argparse.SUPPRESS)
         return parser
 
     def wants_cli(self, arguments: list[str]) -> bool:
         options = self.parser().parse_known_args(arguments)[0]
-        return bool(options.apply or options.capture or options.restore_original or options.list_targets) or "-h" in arguments or "--help" in arguments
+        return bool(options.apply or options.capture or options.restore_original or options.list_targets or options.integrate) or "-h" in arguments or "--help" in arguments
 
     def run(self, arguments: list[str], targets: list[tuple[str, str, bool]]) -> int:
         options = self.parser().parse_args(arguments)
@@ -44,6 +47,8 @@ class Cli:
             elif options.restore_original:
                 self.actions.restore_backup.execute("original")
                 print("Original configuration restored.")
+            elif options.integrate:
+                self.integrate()
             elif options.list_targets:
                 for key, label, available in targets:
                     print(f"{'✔' if available else '·'} {key:<20} {label}")
@@ -55,6 +60,12 @@ class Cli:
             print("chameleon: internal error, see the log file.", file=sys.stderr)
             return 2
         return 0
+
+    def integrate(self) -> None:
+        if not self.actions.integrate_desktop.runs_from_appimage():
+            print("Not running from an AppImage: the application menu entry is left as it is.")
+        changed = self.actions.integrate_desktop.execute()
+        print("\n".join(f"Updated the {item}." for item in changed) if changed else "Everything already points at this copy of Chameleon.")
 
     def apply(self, profile: Path) -> int:
         try:

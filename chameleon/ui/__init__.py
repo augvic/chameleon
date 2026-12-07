@@ -3,6 +3,7 @@ import os
 import sys
 from pathlib import Path
 
+from PySide6.QtCore import QTimer
 from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import QApplication
 
@@ -27,6 +28,7 @@ from .thumbnailer import Thumbnailer
 from .style_sheet import STYLE_SHEET
 
 ICON_PATH = Path(__file__).with_name("icon.png")
+INTEGRATION_DELAY_MILLISECONDS = 3000
 logger = logging.getLogger(__name__)
 
 
@@ -65,17 +67,21 @@ class Ui:
         application = self.create_application(arguments)
         context = self.build_context()
         context.application_theme.apply(application, context.draft.appearance)
-        self.ensure_switch_shortcut()
+        self.integrate_desktop()
         window = MainWindow(context)
         window.show()
         return application.exec()
 
-    def ensure_switch_shortcut(self) -> None:
-        """Quietly keeps the switcher shortcut pointing at this copy of Chameleon; problems only go to the log."""
+    def integrate_desktop(self) -> None:
+        """Quietly keeps the menu entry and the switcher shortcut pointing at this copy of Chameleon; problems only go
+        to the log."""
         try:
-            self.actions.register_switch_shortcut.ensure()
+            changed = self.actions.integrate_desktop.execute()
         except Exception:
-            logger.exception("Could not register the profile switcher shortcut")
+            logger.exception("Could not integrate Chameleon with the desktop")
+            return
+        if changed:
+            logger.info("Desktop integration updated: %s", "; ".join(changed))
 
     def run_switcher(self, arguments: list[str], show_now: bool) -> int:
         """Runs the resident switcher. Started by D-Bus on the first press of the shortcut (show_now) or ahead of
@@ -99,6 +105,8 @@ class Ui:
         switcher.warm_up(application)
         if show_now:
             switcher.next_pressed(os.environ.get("XDG_ACTIVATION_TOKEN", ""))
+        # After the first frame: the switcher is what the user is waiting for.
+        QTimer.singleShot(INTEGRATION_DELAY_MILLISECONDS, self.integrate_desktop)
         return application.exec()
 
     def create_application(self, arguments: list[str]) -> QApplication:

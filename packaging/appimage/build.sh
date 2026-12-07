@@ -2,7 +2,11 @@
 # Builds dist/Chameleon-<version>-<arch>.AppImage.
 #   PYTHON=...            interpreter with requirements-dev.txt installed (default: .venv/bin/python)
 #   APPIMAGETOOL=...      path to appimagetool (default: downloaded once into packaging/appimage/tools)
+#   CHAMELEON_INSTALL_DIR=... where --install puts the AppImage (default: ~/Apps)
 #   ./build.sh --appdir-only   stop after assembling the AppDir
+#   ./build.sh --install       also install it for this user: copy it to CHAMELEON_INSTALL_DIR, replacing the
+#                              previous Chameleon AppImage there, point the application menu and the profile
+#                              switcher at it, and restart the switcher
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -50,6 +54,41 @@ appimagetool_path() {
     echo "$tool"
 }
 
+switcher_pids() {
+    pgrep -f -- '--switcher-daemon$' || true
+}
+
+install_for_user() {
+    local built="$1"
+    local directory="${CHAMELEON_INSTALL_DIR:-$HOME/Apps}"
+    local target="$directory/$(basename "$built")"
+    mkdir -p "$directory"
+    # A running AppImage cannot be overwritten in place, but it can be replaced by a rename.
+    install -m 755 "$built" "$target.new"
+    mv -f "$target.new" "$target"
+    local previous
+    for previous in "$directory"/Chameleon-*-"$ARCH".AppImage; do
+        if [[ "$previous" != "$target" && -f "$previous" ]]; then
+            rm -f "$previous"
+            echo "Removed $previous"
+        fi
+    done
+    local running
+    running="$(switcher_pids)"
+    if [[ -n "$running" ]]; then
+        # SIGTERM lets the switcher restore the screen's gamma if it was mid-fade.
+        kill $running 2>/dev/null || true
+        for _ in $(seq 50); do [[ -z "$(switcher_pids)" ]] && break; sleep 0.1; done
+    fi
+    "$target" --integrate
+    local autostart="${XDG_CONFIG_HOME:-$HOME/.config}/autostart/io.github.chameleon.switcher.desktop"
+    if [[ -f "$autostart" ]]; then
+        setsid -f "$target" --switcher-daemon >/dev/null 2>&1 < /dev/null
+        echo "Restarted the profile switcher"
+    fi
+    echo "Installed $target"
+}
+
 freeze
 assemble
 if [[ "${1:-}" == "--appdir-only" ]]; then
@@ -59,3 +98,6 @@ fi
 mkdir -p "$ROOT/dist"
 ARCH="$ARCH" "$(appimagetool_path)" "$APPDIR" "$ROOT/dist/Chameleon-$VERSION-$ARCH.AppImage"
 echo "Built $ROOT/dist/Chameleon-$VERSION-$ARCH.AppImage"
+if [[ "${1:-}" == "--install" ]]; then
+    install_for_user "$ROOT/dist/Chameleon-$VERSION-$ARCH.AppImage"
+fi
