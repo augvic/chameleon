@@ -35,14 +35,14 @@ It previews before applying, backs up your original configuration first, and can
 | 🧪 | **Custom schemes** | Design your own scheme from four colors (background, surface, header bar, text), starting from Adwaita or any installed scheme, with a live preview. One scheme drives both GTK (libadwaita and GTK 3 colors over Adwaita) and Qt (a complete KDE color scheme). |
 | 🎨 | **Accent color** | One color, from presets or a full color picker, used as accent and selection everywhere: GTK CSS, libadwaita, GSettings, Qt palettes and KDE color schemes. Custom colors are remembered exactly. |
 | 🖼️ | **Wallpaper** | One picture for the desktop, lock screen and login screen, or a different one for each, picked from a gallery of installed backgrounds or any file. Works on GNOME, Cinnamon, MATE, KDE Plasma, Hyprland (hyprpaper, swww, hyprlock), Sway (swaylock) and Xfce. |
-| 🔐 | **Login screen** | Detects the login service and gives it your cursor and accent color (GDM, SDDM, LightDM with the GTK and Slick greeters, greetd with ReGreet) and your background where it has one (all but GDM, whose background lives in compiled GNOME Shell system files). A cursor theme installed only in your home is copied where the login screen can read it. One administrator prompt, only when something the login screen shows changes; the quick profile switcher leaves it alone. |
+| 🔐 | **Login screen** | Detects the login service and gives it your cursor and accent color (GDM, SDDM, LightDM with the GTK and Slick greeters, greetd with ReGreet) and your background where it has one (all but GDM, whose background lives in compiled GNOME Shell system files). A cursor theme installed only in your home is copied where the login screen can read it. It asks for the administrator password only when something the login screen shows changes, the profile switcher included (before its fade). Or allow it once and it never asks again: a small checked helper and a polkit rule for your account only. |
 | 📁 | **Folder colors** | Folders automatically take the accent color in any SVG icon theme, through a small derived theme. No root needed. |
 | 🖼️ | **Icons** | Pick an icon theme once for GTK, Qt, KDE and XSETTINGS, with a live sample grid. |
 | 🖱️ | **Cursors** | Theme and size for GTK, Qt, KDE, Hyprland (`hyprctl setcursor`), Sway (`seat xcursor_theme`), XWayland, the session and the login screen, with real cursor previews. |
 | 🔤 | **Fonts** | Interface, document, monospace and title fonts, text scaling, antialiasing, hinting, fontconfig defaults, and per-app fonts for **kitty**, **foot** and **Ghostty**. |
 | 💬 | **Dialogs** | Choose which desktop draws file pickers, screenshots, app choosers and other `xdg-desktop-portal` dialogs, overall or one by one. |
 | 👀 | **Live Preview** | A GTK and a Qt window side by side, drawn with your accent, scheme, fonts, folders and cursors, updating while you edit. |
-| ⚡ | **Profile switcher** | A keyboard shortcut (Super+Alt+P by default) brings up your profiles on screen with their wallpaper and accent color. Press it again to move on, like Alt+Tab; releasing the keys, a short pause or Enter switches behind a veil that fades to black and back onto the new look. Registered automatically in GNOME, KDE Plasma, Hyprland and Sway. The switcher stays running in the background, so it appears instantly, with a tray icon that opens Chameleon and switches profiles from a menu. |
+| ⚡ | **Profile switcher** | A keyboard shortcut (Super+Alt+P by default) brings up your profiles on screen with their wallpaper and accent color, starting on the one in use. Press it again to move on, like Alt+Tab; releasing the keys, Enter or a click switches behind a veil that fades to black and back onto the new look. Registered automatically in GNOME, KDE Plasma, Hyprland and Sway. The switcher stays running in the background, so it appears instantly, with a tray icon that opens Chameleon and switches profiles from a menu. |
 | 💾 | **Profiles** | Save, load, import and export complete looks as JSON. |
 | 🛟 | **Backups** | Your original configuration is saved before the first Apply, a snapshot before every Apply, and any snapshot can be restored. |
 | 🪞 | **Self-theming** | Chameleon wears the scheme, accent and font it applies, the moment you click Apply. |
@@ -83,7 +83,7 @@ GNOME · KDE Plasma · Hyprland · Sway and other wlroots compositors · Xfce ·
 | Portals | `~/.config/xdg-desktop-portal/portals.conf` |
 | Terminals | a marked block in kitty, foot and Ghostty configs |
 | Wallpaper | GSettings (GNOME, Cinnamon, MATE), `plasma-apply-wallpaperimage` and `kscreenlockerrc`, `~/.config/hypr/hyprpaper.conf` and `hyprlock.conf`, `~/.config/swaylock/config`, Sway's `output * bg`, xfconf |
-| Login screen | via `pkexec`: `/usr/share/backgrounds/chameleon/` and the greeter's config (SDDM `theme.conf.user`, LightDM greeter `.conf`, `/etc/greetd/regreet.toml`); GDM `/etc/dconf/db/gdm.d/90-chameleon`; SDDM `/etc/sddm.conf.d/zz-chameleon.conf` and the `sddm` user's `kdeglobals`; the `lightdm` user's `gtk.css`; `/etc/greetd/regreet.css`; user-only cursor themes copied to `/usr/share/icons/` |
+| Login screen | through `chameleon-login-screen` and `pkexec` (with standing permission: `/usr/local/libexec/chameleon-login-screen` and `/etc/polkit-1/rules.d/50-chameleon-login-screen.rules`): `/usr/share/backgrounds/chameleon/` and the greeter's config (SDDM `theme.conf.user`, LightDM greeter `.conf`, `/etc/greetd/regreet.toml`); GDM `/etc/dconf/db/gdm.d/90-chameleon`; SDDM `/etc/sddm.conf.d/zz-chameleon.conf` and the `sddm` user's `kdeglobals`; the `lightdm` user's `gtk.css`; `/etc/greetd/regreet.css`; user-only cursor themes copied to `/usr/share/icons/` |
 
 `chameleon --list-targets` shows what is detected on your machine.
 
@@ -167,7 +167,7 @@ chameleon/                      dev level: packaging, tests, tooling
 └── chameleon/                  the software (composition root: Chameleon)
     ├── configuration/          XDG paths and constants, read once
     ├── environment/            command runner, desktop and login service detection, gsettings,
-    │                           INI editor, managed blocks, Xcursor reader, privileged installer
+    │                           INI editor, managed blocks, Xcursor reader, login screen helper
     ├── catalog/                installed GTK themes, Qt styles and platform themes,
     │                           KDE color schemes, Kvantum, icons, cursors, fonts, portals, wallpapers
     ├── palette/                color math, accent stylesheet, Qt palette builder, SVG recolorer, custom scheme builder
@@ -178,8 +178,7 @@ chameleon/                      dev level: packaging, tests, tooling
     │   ├── kde_plasma/  kde_applications/  kde_scheme_writer/
     │   ├── hyprland/  sway/  xsettings/  cursor_fallback/  session_environment/
     │   ├── fontconfig/  xdg_portal/
-    │   ├── login_screen/       gdm_greeter/  sddm_greeter/  lightdm_greeter/  regreet_greeter/
-    │   │                       system_cursor_theme/
+    │   ├── login_screen/       system_cursor_theme/
     │   ├── wallpaper/          gnome_wallpaper/  plasma_wallpaper/  hyprland_wallpaper/
     │   │                       sway_wallpaper/  xfce_wallpaper/
     │   └── app_fonts/          kitty/  foot/  ghostty/

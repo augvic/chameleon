@@ -41,14 +41,16 @@ class ProfilesPage(PageScaffold):
         saved.add_wide(self.buttons(("Load", self.load), ("Delete", self.delete), ("Import JSON…", self.import_file)))
         self.add(saved)
         self.build_quick_switch()
+        if self.context.display_manager.supports_appearance:
+            self.build_login_screen_permission()
         self.finish()
         self.refresh()
 
     def build_quick_switch(self) -> None:
         section = FormSection(
             "Quick switch",
-            "A keyboard shortcut shows your profiles on screen. Press it again to move to the next one; after a moment, "
-            "or with Enter, Chameleon switches to it with a smooth transition. Esc cancels.",
+            "A keyboard shortcut shows your profiles on screen, starting on the one in use. Press it again to move to the "
+            "next one; letting go of the keys, Enter or a click switches to it with a smooth transition. Esc cancels.",
         )
         quick_switch = self.context.preferences.quick_switch()
         self.quick_enabled = QCheckBox("Enable the profile switcher shortcut")
@@ -63,6 +65,33 @@ class ProfilesPage(PageScaffold):
         self.shortcut_status.setObjectName("sectionCaption")
         section.add_wide(self.shortcut_status)
         self.add(section)
+
+    def build_login_screen_permission(self) -> None:
+        section = FormSection(
+            "Login screen",
+            "Applying a look or switching profiles also updates the login screen, which needs your administrator password.",
+        )
+        self.unattended = QCheckBox("Update the login screen without asking for the password")
+        self.unattended.setChecked(self.context.actions.allow_unattended_login_screen.is_allowed())
+        self.unattended.toggled.connect(self.set_unattended)
+        section.add_wide(self.unattended)
+        caption = QLabel(
+            "Asks for the administrator password once. From then on, the login screen follows your looks right away, "
+            "even from the profile switcher. Only your account gets this permission, and only for the login screen's "
+            "background, cursor and accent color."
+        )
+        caption.setWordWrap(True)
+        caption.setObjectName("sectionCaption")
+        section.add_wide(caption)
+        self.add(section)
+
+    def set_unattended(self, allowed: bool) -> None:
+        action = self.context.actions.allow_unattended_login_screen
+        done = self.context.error_reporter.run(self, lambda: action.execute(allowed), busy=True)
+        if done is None:
+            self.unattended.blockSignals(True)
+            self.unattended.setChecked(action.is_allowed())
+            self.unattended.blockSignals(False)
 
     def save_shortcut(self) -> None:
         sequence = self.shortcut.keySequence().toString(QKeySequence.SequenceFormat.PortableText)

@@ -40,6 +40,13 @@ class Preferences:
     def save_quick_switch(self, quick_switch: QuickSwitch) -> None:
         self.write("quick_switch", {"enabled": quick_switch.enabled, "shortcut": quick_switch.shortcut})
 
+    def login_screen_unattended(self) -> bool:
+        """Whether the user allowed Chameleon to update the login screen without asking for the password."""
+        return self.read().get("login_screen_unattended") is True
+
+    def set_login_screen_unattended(self, allowed: bool) -> None:
+        self.write("login_screen_unattended", allowed)
+
     def current_profile(self) -> str:
         value = self.read().get("current_profile")
         return value if isinstance(value, str) else ""

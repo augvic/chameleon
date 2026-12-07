@@ -41,10 +41,11 @@ def build(configuration: Configuration, runner: FakeCommandRunner) -> Actions:
         catalog.custom_schemes,
         scheme_builder,
     )
-    backends = Backends(configuration, environment, catalog, formatter, math, builder, scheme_builder)
+    preferences = Preferences(configuration)
+    backends = Backends(configuration, environment, catalog, formatter, math, builder, scheme_builder, preferences)
     return Actions(
         configuration, environment, catalog, backends, synchronization, AppearanceCodec(math), formatter, math, SvgRecolorer(math), scheme_codec, scheme_builder,
-        Preferences(configuration),
+        preferences,
     )
 
 

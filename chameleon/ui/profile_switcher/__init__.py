@@ -40,9 +40,8 @@ APPLY_TIMEOUT_SECONDS = 12.0
 WAIT_POLL_MILLISECONDS = 16
 APPLY_POLL_MILLISECONDS = 40
 BACKDROP_LEVEL = 0.45
-# The login screen needs the administrator password; asking for it behind the dark veil of every quick switch would
-# stall the switch, so it is updated when a profile is applied from the main window instead.
-NOT_ON_SWITCH = frozenset({"login_screen"})
+# Applied apart, before the fade, when it needs the administrator password.
+LOGIN_SCREEN = frozenset({"login_screen"})
 THUMBNAIL_WORKERS = 3
 StepFunction = Callable[[float], None]
 FinishFunction = Callable[[], None]
@@ -104,6 +103,8 @@ class ProfileSwitcher:
         self.windows: list[SwitcherWindow] = []
         self.selected = 0
         self.state = "hidden"
+        # Backends left out of the switch's apply: the login screen when it was updated on its own before the fade.
+        self.skipping: frozenset[str] = frozenset()
         self.animations: list[QVariantAnimation] = []
         self.apply_worker = ThreadPoolExecutor(max_workers=1, thread_name_prefix="switch-profile")
         self.thumbnail_workers = ThreadPoolExecutor(max_workers=THUMBNAIL_WORKERS, thread_name_prefix="switcher-thumbnails")
@@ -219,17 +220,21 @@ class ProfileSwitcher:
         self.profiles = self.load_profiles()
         for profile in self.profiles:
             self.request_thumbnail(profile.appearance.wallpaper.desktop)
-        self.selected = self.next_index()
+        self.selected = self.current_index()
         self.state = "picking"
         self.keys.grab()
         self.build_windows()
         if len(self.profiles) < 2:
             self.windows[0].message = "Save at least two profiles in Chameleon to switch between them."
 
-    def next_index(self) -> int:
+    def current_index(self) -> int:
+        """The switcher opens on the profile in use; pressing the shortcut again moves on from it."""
         current = self.preferences.current_profile()
         paths = [str(profile.entry.path) for profile in self.profiles]
-        return (paths.index(current) + 1) % len(paths) if current in paths else 0
+        return paths.index(current) if current in paths else 0
+
+    def is_current(self, profile: SwitcherProfile) -> bool:
+        return str(profile.entry.path) == self.preferences.current_profile()
 
     def build_windows(self) -> None:
         primary = QGuiApplication.primaryScreen()
@@ -250,6 +255,10 @@ class ProfileSwitcher:
         # The first frame is already the visible switcher: window managers that wait for a window to draw before
         # revealing it (and the user) see the cards at once, instead of an empty layer fading in.
         self.set_levels(BACKDROP_LEVEL, 1.0, 0.0)
+        self.show_windows()
+        logger.info("Switcher: %d window(s) shown after %.0f ms", len(self.windows), (time.monotonic() - self.opened_at) * 1000)
+
+    def show_windows(self) -> None:
         for window in self.windows:
             if self.full_screen_layer:
                 window.showFullScreen()
@@ -257,7 +266,6 @@ class ProfileSwitcher:
                 window.show()
         self.windows[0].activateWindow()
         self.windows[0].windowHandle().requestActivate()
-        logger.info("Switcher: %d window(s) shown after %.0f ms", len(self.windows), (time.monotonic() - self.opened_at) * 1000)
 
     def on_first_paint(self) -> None:
         window = self.windows[0]
@@ -330,10 +338,44 @@ class ProfileSwitcher:
     def commit(self) -> None:
         if self.state != "picking" or len(self.profiles) < 2:
             return
+        if self.is_current(self.profiles[self.selected]):
+            # Choosing the look already in use changes nothing: just put the switcher away.
+            self.dismiss()
+            return
         logger.info("Switcher: switching to %s", self.profiles[self.selected].entry.name)
         self.state = "switching"
         self.keys.release()
         profile = self.profiles[self.selected]
+        self.skipping = frozenset()
+        if self.actions.update_login_screen.needs_password(profile.appearance):
+            self.ask_login_screen_password(profile)
+            return
+        self.fade_to_black(profile)
+
+    def ask_login_screen_password(self, profile: SwitcherProfile) -> None:
+        """The login screen needs the administrator password: the switcher steps aside so the system's password
+        dialog is in plain sight, and fades to the new look once it is answered (or cancelled)."""
+        # Nothing but the veil may show if the layer comes back: no cards, no backdrop.
+        self.set_levels(0.0, 0.0, 0.0)
+        for window in self.windows:
+            window.hide()
+        self.skipping = LOGIN_SCREEN
+        self.when_done(self.apply_worker.submit(self.update_login_screen, profile), lambda: self.after_login_screen(profile))
+
+    def update_login_screen(self, profile: SwitcherProfile) -> None:
+        result = self.actions.update_login_screen.execute(profile.appearance)
+        if not result.succeeded:
+            logger.warning("Profile switch: the login screen was not updated: %s", result.message)
+
+    def after_login_screen(self, profile: SwitcherProfile) -> None:
+        """Straight from the desktop to black: the cards were put away for the password and do not come back."""
+        if self.fade.available:
+            self.when_done(self.fade_worker.submit(self.fade.down, VEIL_IN_MILLISECONDS / 1000), lambda: self.on_black(profile))
+            return
+        self.show_windows()
+        self.animate(0.0, 1.0, VEIL_IN_MILLISECONDS, lambda value: self.set_levels(0.0, 0.0, value), lambda: self.on_black(profile))
+
+    def fade_to_black(self, profile: SwitcherProfile) -> None:
         if self.fade.available:
             self.animate(1.0, 0.0, VEIL_IN_MILLISECONDS, lambda value: self.set_levels(BACKDROP_LEVEL, value, 0.0))
             self.when_done(self.fade_worker.submit(self.fade.down, VEIL_IN_MILLISECONDS / 1000), lambda: self.on_black(profile))
@@ -354,7 +396,7 @@ class ProfileSwitcher:
         self.veil_shown_at = time.monotonic()
         self.applied_at = 0.0
         self.settle_seconds = max(DESKTOP_SETTLE_SECONDS, WALLPAPER_SETTLE_SECONDS if self.wallpaper_changes(profile) else 0.0)
-        self.applying = self.apply_worker.submit(self.actions.apply_appearance.execute, profile.appearance, NOT_ON_SWITCH)
+        self.applying = self.apply_worker.submit(self.actions.apply_appearance.execute, profile.appearance, self.skipping)
         self.preferences.set_current_profile(profile.entry.path)
         self.apply_poll.start()
 

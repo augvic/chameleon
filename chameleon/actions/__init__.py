@@ -21,11 +21,13 @@ from .list_backups import ListBackups
 from .list_profiles import ListProfiles
 from .load_profile import LoadProfile
 from .restore_backup import RestoreBackup
+from .allow_unattended_login_screen import AllowUnattendedLoginScreen
 from .integrate_desktop import IntegrateDesktop
 from .register_switch_shortcut import RegisterSwitchShortcut
 from .save_custom_scheme import SaveCustomScheme
 from .save_profile import SaveProfile
 from .store_wallpaper import StoreWallpaper
+from .update_login_screen import UpdateLoginScreen
 
 
 class Actions:
@@ -59,6 +61,8 @@ class Actions:
         self.delete_custom_scheme = DeleteCustomScheme(configuration, catalog.custom_schemes)
         self.store_wallpaper = StoreWallpaper(configuration, catalog.wallpapers)
         self.register_switch_shortcut = RegisterSwitchShortcut(configuration, environment, preferences)
+        self.update_login_screen = UpdateLoginScreen(backends.login_screen)
+        self.allow_unattended_login_screen = AllowUnattendedLoginScreen(environment.login_screen_helper, preferences)
         self.integrate_desktop = IntegrateDesktop(configuration, environment.command_runner, self.register_switch_shortcut)
 
     def build_backup_actions(self, configuration: Configuration, backends: Backends) -> None:
@@ -78,6 +82,7 @@ class Actions:
 
 __all__ = [
     "Actions",
+    "AllowUnattendedLoginScreen",
     "ApplyAppearance",
     "CaptureAppearance",
     "IntegrateDesktop",
@@ -96,4 +101,5 @@ __all__ = [
     "SaveCustomScheme",
     "SaveProfile",
     "StoreWallpaper",
+    "UpdateLoginScreen",
 ]

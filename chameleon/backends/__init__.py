@@ -2,6 +2,7 @@ from ..catalog import Catalog
 from ..configuration import Configuration
 from ..environment import Environment
 from ..formatting import FontFormatter
+from ..preferences import Preferences
 from ..palette import AccentStylesheet, ColorMath, CustomSchemeBuilder, QtPaletteBuilder
 from .app_fonts import AppFonts
 from .backend import Backend
@@ -37,9 +38,19 @@ class Backends:
         color_math: ColorMath,
         palette_builder: QtPaletteBuilder,
         custom_scheme_builder: CustomSchemeBuilder,
+        preferences: Preferences,
     ) -> None:
         scheme_writer = KdeSchemeWriter(configuration, catalog.kde_color_schemes, environment.ini_editor, color_math)
         accent_stylesheet = AccentStylesheet(color_math)
+        self.login_screen = LoginScreen(
+            configuration,
+            environment.display_manager,
+            environment.login_screen_helper,
+            preferences,
+            catalog.icon_themes,
+            color_math,
+            scheme_writer.composer,
+        )
         self.app_fonts = AppFonts(configuration, environment.managed_block, font_formatter)
         self.all: list[Backend] = [
             GnomeSettings(environment.gsettings, font_formatter, color_math),
@@ -60,17 +71,7 @@ class Backends:
             XdgPortal(configuration, environment.desktop, environment.command_runner, catalog.portal_backends),
             self.app_fonts,
             Wallpaper(configuration, environment.desktop, environment.command_runner, environment.gsettings, environment.managed_block),
-            LoginScreen(
-                configuration,
-                environment.display_manager,
-                environment.ini_editor,
-                environment.managed_block,
-                environment.privileged_installer,
-                catalog.icon_themes,
-                color_math,
-                accent_stylesheet,
-                scheme_writer.composer,
-            ),
+            self.login_screen,
         ]
 
     def qt_ct(self, version: int, configuration: Configuration, environment: Environment, font_formatter: FontFormatter, palette_builder: QtPaletteBuilder) -> QtCt:

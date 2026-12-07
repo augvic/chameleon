@@ -76,11 +76,14 @@ class WallpaperPage(PageScaffold):
         follows = " It also takes your cursor and accent color." if manager.supports_appearance else ""
         if manager.supports_background:
             section.add_wide(self.login_screen)
-            note = QLabel(f"Changes to the login screen ask for your administrator password once, in the system's own prompt.{follows}")
+            note = QLabel(
+                f"Changes to the login screen ask for your administrator password, in the system's own prompt, unless you "
+                f"allowed them in Profiles.{follows}"
+            )
             note.setObjectName("sectionCaption")
         else:
             self.login_screen.hide()
-            still = " Your cursor and accent color are still applied to it, after your administrator password." if manager.supports_appearance else ""
+            still = " Your cursor and accent color are still applied to it, with your administrator password unless you allowed it in Profiles." if manager.supports_appearance else ""
             note = QLabel(f"The login screen background can't be set here. {manager.reason}{still}")
             note.setObjectName("notice")
         note.setWordWrap(True)

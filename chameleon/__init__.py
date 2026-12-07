@@ -55,7 +55,14 @@ class Chameleon:
             self.custom_scheme_builder,
         )
         self.backends = Backends(
-            self.configuration, self.environment, self.catalog, self.font_formatter, self.color_math, self.palette_builder, self.custom_scheme_builder
+            self.configuration,
+            self.environment,
+            self.catalog,
+            self.font_formatter,
+            self.color_math,
+            self.palette_builder,
+            self.custom_scheme_builder,
+            self.preferences,
         )
 
     def build_actions(self) -> None:
