@@ -4,7 +4,7 @@ from pathlib import Path
 
 @dataclass(frozen=True)
 class DisplayManager:
-    """The login screen service, and what Chameleon can set on it: the background, and the cursor and accent color."""
+    """The login screen service and the appearance settings it can accept."""
 
     key: str
     label: str

@@ -50,6 +50,8 @@ class Backends:
             catalog.icon_themes,
             color_math,
             scheme_writer.composer,
+            font_formatter,
+            environment.command_runner,
         )
         self.app_fonts = AppFonts(configuration, environment.managed_block, font_formatter)
         self.all: list[Backend] = [

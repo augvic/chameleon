@@ -1,20 +1,21 @@
 #!/bin/sh
-# chameleon-login-screen: gives the login screen the user's background, cursor and accent color.
+# chameleon-login-screen: applies the user's appearance to the login screen.
 #
 # Written by Chameleon (https://github.com/augvic/chameleon). It runs as root through pkexec, and once the user
 # allows it, without a password. So it trusts none of its arguments: every value is checked against a strict
 # pattern, it writes only the files named below, it generates their contents itself, and it reads the user's own
-# files (the background image and cursor themes) with that user's permissions, never with root's.
+# files (the background image, icon and cursor themes, and fonts) with that user's permissions.
 #
 #   chameleon-login-screen version
 #   chameleon-login-screen apply --manager gdm|sddm|lightdm-gtk|lightdm-slick|regreet
 #       --accent '#rrggbb' --accent-foreground '#rrggbb' --gnome-accent NAME
 #       [--image FILE] [--sddm-theme NAME] [--cursor-theme NAME --cursor-size N]
-#       [--copy-cursor-theme FOLDER]... [--sddm-colors]       (the KDE colors for SDDM are read from stdin)
+#       [--icon-theme NAME] [--font-name FONT | --sddm-font QFONT]
+#       [--copy-icon-theme FOLDER]... [--copy-font FILE]... [--sddm-colors]
 #   chameleon-login-screen uninstall
 set -eu
 umask 022
-HELPER_VERSION=1
+HELPER_VERSION=2
 PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 export PATH
 NL='
@@ -26,6 +27,7 @@ COLOR_PATTERN='#[0-9A-Fa-f]{6}'
 GNOME_ACCENTS='blue|teal|green|yellow|orange|red|pink|purple|slate'
 MAX_IMAGE_BYTES=104857600
 MAX_THEME_BYTES=209715200
+MAX_FONT_BYTES=67108864
 MAX_COLORS_BYTES=65536
 
 fail() {
@@ -106,10 +108,11 @@ write_user_file() {
 ini_set() {
     [ -f "$1" ] || write_file "$1" </dev/null
     temporary="$(mktemp "$1.XXXXXX")"
-    awk -v section="$2" -v key="$3" -v value="$4" '
-        function header(line) { sub(/^[ \t]*\[/, "", line); sub(/\][ \t]*$/, "", line); return line }
+    CHAMELEON_INI_VALUE="$4" awk -v section="$2" -v key="$3" '
+        BEGIN { value = ENVIRON["CHAMELEON_INI_VALUE"] }
+        function header(line) { sub(/^[ \t]*\[/, "", line); sub(/\][ \t]*(#.*)?$/, "", line); return line }
         function is_key(line) { sub(/^[ \t]*/, "", line); return index(line, key) == 1 && substr(line, length(key) + 1) ~ /^[ \t]*=/ }
-        /^[ \t]*\[.*\][ \t]*$/ {
+        /^[ \t]*\[.*\][ \t]*(#.*)?$/ {
             if (inside && !done) { print key "=" value; done = 1 }
             inside = (header($0) == section)
             print
@@ -123,6 +126,20 @@ ini_set() {
         }' "$1" >"$temporary"
     cat "$temporary" >"$1"
     rm -f "$temporary"
+}
+
+ini_get() {
+    [ -f "$1" ] || return 1
+    awk -v section="$2" -v key="$3" '
+        /^[ \t]*\[/ { inside = ($0 ~ "^[ \t]*\\[" section "\\][ \t]*$"); next }
+        inside && $0 ~ "^[ \t]*" key "[ \t]*=" {
+            sub(/^[^=]*=[ \t]*/, ""); sub(/[ \t]*$/, ""); value = $0; found = 1
+        }
+        END { if (found) print value; else exit 1 }' "$1"
+}
+
+escape_backslashes() {
+    printf '%s' "$1" | sed 's/\\/\\\\/g'
 }
 
 # css_block FILE: puts stdin in Chameleon's marked block of a stylesheet, keeping the rest of it.
@@ -186,10 +203,10 @@ install_image() {
     IMAGE_TARGET="${folder#"$ROOT"}/login.$extension"
 }
 
-# copy_cursor_theme FOLDER: a cursor theme from the user's home, copied where the login screen can read it.
-copy_cursor_theme() {
+# copy_icon_theme FOLDER: an icon or cursor theme copied where the login screen can read it.
+copy_icon_theme() {
     name="$(basename "$1")"
-    matches "$name" "$NAME_PATTERN" || fail "invalid cursor theme folder: $1"
+    matches "$name" "$NAME_PATTERN" || fail "invalid icon theme folder: $1"
     icons="$ROOT/usr/share/icons"
     target="$icons/$name"
     # Never replaces a theme the system installed: only an earlier copy made here.
@@ -199,20 +216,25 @@ copy_cursor_theme() {
     mkdir -p "$icons"
     work="$(mktemp -d "$icons/.chameleon.XXXXXX")"
     # Read as the user, links followed, so the copy holds only regular files the user can read anyway.
-    { as_caller tar -C "$1" -chf - . || : >"$work/unreadable"; } | head -c "$((MAX_THEME_BYTES + 1))" >"$work/theme.tar"
+    { as_caller tar -C "$1" --hard-dereference --exclude=icon-theme.cache -chf - . || : >"$work/unreadable"; } |
+        head -c "$((MAX_THEME_BYTES + 1))" >"$work/theme.tar"
     if [ -e "$work/unreadable" ]; then
         rm -rf "$work"
-        fail "cannot read the cursor theme $name"
+        fail "cannot read the icon theme $name"
     fi
     if [ "$(wc -c <"$work/theme.tar")" -gt "$MAX_THEME_BYTES" ]; then
         rm -rf "$work"
-        fail "the cursor theme $name is larger than 200 MB"
+        fail "the icon theme $name is larger than 200 MB"
+    fi
+    # Reject special files before extraction. The archive must contain only directories and regular files.
+    if ! tar --quoting-style=escape -tvf "$work/theme.tar" | awk '!/^[-d]/ { invalid = 1 } END { exit invalid }'; then
+        rm -rf "$work"
+        fail "the icon theme $name contains files that are not plain files"
     fi
     mkdir "$work/theme"
-    tar -C "$work/theme" --no-same-owner --no-same-permissions -xf "$work/theme.tar"
-    if [ -n "$(find "$work/theme" ! -type f ! -type d -print -quit)" ]; then
+    if ! tar -C "$work/theme" --no-same-owner --no-same-permissions -xf "$work/theme.tar"; then
         rm -rf "$work"
-        fail "the cursor theme $name contains files that are not plain files"
+        fail "cannot unpack the icon theme $name"
     fi
     chmod -R u=rwX,go=rX "$work/theme"
     : >"$work/theme/.chameleon-copy"
@@ -220,6 +242,30 @@ copy_cursor_theme() {
     mv "$work/theme" "$target"
     rm -rf "$work"
 }
+
+# Read and inspect the font as the caller. A content hash confines writes to managed font files.
+copy_font() (
+    as_caller test -f "$1" || fail "the login screen font is not a regular file"
+    folder="$ROOT/usr/local/share/fonts/chameleon-login"
+    mkdir -p "$folder"
+    temporary="$(mktemp "$folder/.font.XXXXXX")"
+    trap 'rm -f "$temporary"' 0
+    as_caller timeout 10 head -c "$((MAX_FONT_BYTES + 1))" -- "$1" >"$temporary" || fail "cannot read the login screen font"
+    [ "$(wc -c <"$temporary")" -le "$MAX_FONT_BYTES" ] || fail "the login screen font is larger than 64 MB"
+    case "$(head -c 4 "$temporary" | od -An -tx1 | tr -d ' \n')" in
+        00010000|74727565) extension=ttf ;;
+        4f54544f) extension=otf ;;
+        74746366) extension=ttc ;;
+        *) fail "the login screen font must be a TrueType or OpenType font" ;;
+    esac
+    digest="$(sha256sum "$temporary")"
+    target="$folder/${digest%% *}.$extension"
+    if [ ! -f "$target" ]; then
+        chmod 644 "$temporary"
+        as_caller timeout 10 fc-scan "$temporary" >/dev/null || fail "cannot use the login screen font"
+        mv -f "$temporary" "$target"
+    fi
+)
 
 apply_gdm() {
     profile="$ROOT/etc/dconf/profile/gdm"
@@ -235,6 +281,8 @@ apply_gdm() {
     {
         printf "[org/gnome/desktop/interface]\naccent-color='%s'\n" "$GNOME_ACCENT"
         [ -z "$CURSOR" ] || printf "cursor-theme='%s'\ncursor-size=%s\n" "$CURSOR" "$CURSOR_SIZE"
+        [ -z "$ICONS" ] || printf "icon-theme='%s'\n" "$ICONS"
+        [ -z "$FONT" ] || printf "font-name='%s'\n" "$(escape_backslashes "$FONT" | sed "s/'/\\\\'/g")"
     } | write_file "$ROOT/etc/dconf/db/gdm.d/90-chameleon"
     if is_root; then
         dconf update
@@ -242,12 +290,25 @@ apply_gdm() {
 }
 
 apply_sddm() {
-    if [ -n "$IMAGE_TARGET" ]; then
-        ini_set "$ROOT/usr/share/sddm/themes/$SDDM_THEME/theme.conf.user" General background "$IMAGE_TARGET"
+    if [ -n "$SDDM_THEME" ]; then
+        theme_folder="$ROOT/usr/share/sddm/themes/$SDDM_THEME"
+        config_name="$(ini_get "$theme_folder/metadata.desktop" SddmGreeterTheme ConfigFile || true)"
+        config_name="${config_name:-theme.conf}"
+        matches "$config_name" "$NAME_PATTERN" || fail "invalid SDDM theme configuration name"
+        theme_config="$theme_folder/$config_name.user"
+        [ -z "$IMAGE_TARGET" ] || ini_set "$theme_config" General background "$IMAGE_TARGET"
+        [ -z "$ICONS" ] || ini_set "$theme_config" General iconTheme "$ICONS"
     fi
-    if [ -n "$CURSOR" ]; then
-        # Read after kde_settings.conf, which Plasma's own settings write.
-        printf '[Theme]\nCursorTheme=%s\nCursorSize=%s\n' "$CURSOR" "$CURSOR_SIZE" | write_file "$ROOT/etc/sddm.conf.d/zz-chameleon.conf"
+    if [ -n "$CURSOR$SDDM_FONT" ]; then
+        {
+            printf '[Theme]\n'
+            [ -z "$CURSOR" ] || printf 'CursorTheme=%s\nCursorSize=%s\n' "$CURSOR" "$CURSOR_SIZE"
+            [ -z "$SDDM_FONT" ] || printf 'Font=%s\n' "$SDDM_FONT"
+        } | write_file "$ROOT/etc/sddm.conf.d/zz-chameleon.conf"
+    fi
+    # The legacy sddm.conf has priority over every drop-in.
+    if [ -n "$SDDM_FONT" ] && ini_get "$ROOT/etc/sddm.conf" Theme Font >/dev/null; then
+        ini_set "$ROOT/etc/sddm.conf" Theme Font "$SDDM_FONT"
     fi
     if [ "$COLORS" = yes ]; then
         colors="$(head -c "$((MAX_COLORS_BYTES + 1))")"
@@ -256,7 +317,11 @@ apply_sddm() {
             fail "the SDDM colors are not a KDE color scheme"
         fi
         home="$(greeter_home sddm)"
-        printf '%s\n' "$colors" | write_user_file sddm "$home/.config/kdeglobals"
+        {
+            printf '%s\n' "$colors"
+            [ -z "$SDDM_FONT" ] || printf '\n[General]\nfont=%s\n' "$(escape_backslashes "$SDDM_FONT")"
+            [ -z "$ICONS" ] || printf '\n[Icons]\nTheme=%s\n' "$ICONS"
+        } | write_user_file sddm "$home/.config/kdeglobals"
         printf '%s\n' "$colors" | write_user_file sddm "$home/.local/share/color-schemes/ChameleonLogin.colors"
     fi
 }
@@ -271,6 +336,8 @@ apply_lightdm() {
         ini_set "$config" "$section" cursor-theme-name "$CURSOR"
         ini_set "$config" "$section" cursor-theme-size "$CURSOR_SIZE"
     fi
+    [ -z "$FONT" ] || ini_set "$config" "$section" font-name "$(escape_backslashes "$FONT")"
+    [ -z "$ICONS" ] || ini_set "$config" "$section" icon-theme-name "$ICONS"
     # The greeters are GTK 3 programs, so they read their user's gtk.css.
     gtk3_rules | write_user_file lightdm "$(greeter_home lightdm)/.config/gtk-3.0/gtk.css"
 }
@@ -279,6 +346,8 @@ apply_regreet() {
     config="$ROOT/etc/greetd/regreet.toml"
     [ -z "$IMAGE_TARGET" ] || ini_set "$config" background path "\"$IMAGE_TARGET\""
     [ -z "$CURSOR" ] || ini_set "$config" GTK cursor_theme_name "\"$CURSOR\""
+    [ -z "$FONT" ] || ini_set "$config" GTK font_name "\"$(escape_backslashes "$FONT" | sed 's/"/\\"/g')\""
+    [ -z "$ICONS" ] || ini_set "$config" GTK icon_theme_name "\"$ICONS\""
     gtk4_rules | css_block "$ROOT/etc/greetd/regreet.css"
 }
 
@@ -302,7 +371,7 @@ case "$command" in
 esac
 
 MANAGER="" ACCENT="" ACCENT_FOREGROUND="" GNOME_ACCENT="" IMAGE="" SDDM_THEME="" CURSOR="" CURSOR_SIZE=24 COLORS=no
-COPIES=""
+ICONS="" FONT="" SDDM_FONT="" COPIES="" FONT_COPIES=""
 IMAGE_TARGET=""
 while [ $# -gt 0 ]; do
     option="$1"
@@ -325,23 +394,30 @@ while [ $# -gt 0 ]; do
         --sddm-theme) matches "$value" "$NAME_PATTERN" && SDDM_THEME="$value" ;;
         --cursor-theme) matches "$value" "$NAME_PATTERN" && CURSOR="$value" ;;
         --cursor-size) matches "$value" '[0-9]{1,3}' && [ "$value" -ge 8 ] && [ "$value" -le 256 ] && CURSOR_SIZE="$value" ;;
-        --copy-cursor-theme) matches "$value" '/[^[:cntrl:]]*' && COPIES="$COPIES$value$NL" ;;
+        --icon-theme) matches "$value" "$NAME_PATTERN" && ICONS="$value" ;;
+        --font-name) matches "$value" '[^[:cntrl:]]{1,256}' && FONT="$value" ;;
+        --sddm-font) matches "$value" '[^,[:cntrl:]]{1,200},[0-9]+(\.[0-9]+)?([eE][+-]?[0-9]+)?,-1,5,50,0,0,0,0,0' && SDDM_FONT="$value" ;;
+        --copy-icon-theme|--copy-cursor-theme) matches "$value" '/[^[:cntrl:]]*' && COPIES="$COPIES$value$NL" ;;
+        --copy-font) matches "$value" '/[^[:cntrl:]]*\.[tToO][tT][fFcC]' && FONT_COPIES="$FONT_COPIES$value$NL" ;;
         *) fail "unknown option $option" ;;
     esac || fail "invalid value for $option"
 done
 [ -n "$MANAGER" ] || fail "--manager is required"
 [ -n "$ACCENT" ] && [ -n "$ACCENT_FOREGROUND" ] && [ -n "$GNOME_ACCENT" ] || fail "--accent, --accent-foreground and --gnome-accent are required"
-if [ -n "$SDDM_THEME" ] && [ ! -f "$ROOT/usr/share/sddm/themes/$SDDM_THEME/theme.conf" ]; then
+if [ -n "$SDDM_THEME" ] && [ ! -d "$ROOT/usr/share/sddm/themes/$SDDM_THEME" ]; then
     fail "there is no SDDM theme $SDDM_THEME"
 fi
 if [ -n "$IMAGE" ] && { [ "$MANAGER" = gdm ] || { [ "$MANAGER" = sddm ] && [ -z "$SDDM_THEME" ]; }; }; then
     fail "this login screen has no background setting"
 fi
 
-[ -z "$IMAGE" ] || install_image
 printf '%s' "$COPIES" | while IFS= read -r folder; do
-    copy_cursor_theme "$folder"
+    copy_icon_theme "$folder"
 done
+printf '%s' "$FONT_COPIES" | while IFS= read -r font; do
+    copy_font "$font"
+done
+[ -z "$IMAGE" ] || install_image
 case "$MANAGER" in
     gdm) apply_gdm ;;
     sddm) apply_sddm ;;

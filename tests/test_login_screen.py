@@ -1,13 +1,15 @@
 import os
 import subprocess
+import tomllib
 from pathlib import Path
 
 import pytest
 
+from chameleon.backends.login_screen.system_font import SystemFont
 from chameleon.configuration import Configuration
 from chameleon.environment import IniEditor
 from chameleon.environment.login_screen_helper import SCRIPT_PATH
-from chameleon.models import Appearance, CommandResult
+from chameleon.models import Appearance, CommandResult, FontSpec
 from chameleon.preferences import Preferences
 
 from .conftest import FakeCommandRunner
@@ -21,10 +23,13 @@ class HelperRunner(FakeCommandRunner):
     def __init__(self, root: Path) -> None:
         super().__init__({"gsettings", "pkexec"})
         self.root = root
+        self.fonts: list[tuple[str, Path]] = []
 
     def run(
         self, arguments: list[str], extra_environment: dict[str, str] | None = None, timeout: float | None = None, input_text: str | None = None
     ) -> CommandResult:
+        if arguments[0] == "fc-list":
+            return CommandResult(0, "".join(f"{family}\t{path}\n" for family, path in self.fonts), "")
         if arguments[0] != "pkexec":
             return super().run(arguments, extra_environment, timeout, input_text)
         self.calls.append(arguments)
@@ -61,6 +66,8 @@ def test_lightdm_background_and_cursor_are_written_once(tmp_path: Path) -> None:
     appearance = Appearance()
     appearance.wallpaper.desktop = str(image)
     appearance.cursors.theme = "breeze_cursors"
+    appearance.icons.theme = "Papirus-Dark"
+    appearance.fonts.interface = FontSpec("Inter", 12)
     actions = build(configuration, runner)
     report = actions.apply_appearance.execute(appearance)
     assert not report.failures, report.failures
@@ -72,6 +79,8 @@ def test_lightdm_background_and_cursor_are_written_once(tmp_path: Path) -> None:
         "background": "/usr/share/backgrounds/chameleon/login.png",
         "cursor-theme-name": "breeze_cursors",
         "cursor-theme-size": "24",
+        "font-name": "Inter 12",
+        "icon-theme-name": "Papirus-Dark",
     }
     assert (root / "usr/share/backgrounds/chameleon/login.png").read_bytes() == PNG
     assert "@define-color theme_selected_bg_color #3584e4;" in (root / "var/lib/lightdm/.config/gtk-3.0/gtk.css").read_text()
@@ -89,24 +98,45 @@ def test_gdm_gets_the_cursor_and_nearest_accent_through_a_system_dconf_database(
     (cursor / "index.theme").write_text("[Icon Theme]\nName=Bubbles\n")
     (cursor / "cursors" / "left_ptr").write_bytes(b"Xcur")
     (cursor / "cursors" / "default").symlink_to("left_ptr")
+    icons = configuration.data_home / "icons" / "MyIcons"
+    (icons / "48x48/places").mkdir(parents=True)
+    (icons / "index.theme").write_text("[Icon Theme]\nName=MyIcons\nInherits=Parent\nDirectories=48x48/places\n"
+                                     "[48x48/places]\nSize=48\nContext=Places\nType=Fixed\n")
+    folder = icons / "48x48/places/folder.svg"
+    folder.write_text('<svg><path fill="#5294e2"/></svg>')
+    parent = icons.with_name("Parent")
+    parent.mkdir()
+    (parent / "index.theme").write_text("[Icon Theme]\nName=Parent\n")
     appearance = Appearance()
     appearance.colors.accent = "#e01b24"
     appearance.cursors.theme = "Bubbles"
     appearance.cursors.size = 32
+    appearance.icons.theme = "MyIcons"
+    appearance.fonts.interface = FontSpec("O'Brien", 10.5)
     actions = build(configuration, runner)
     report = actions.apply_appearance.execute(appearance)
     assert not report.failures, report.failures
     assert (root / "etc/dconf/profile/gdm").read_text().splitlines() == ["user-db:user", "system-db:gdm", "file-db:/usr/share/gdm/greeter-dconf-defaults"]
     settings = (root / "etc/dconf/db/gdm.d/90-chameleon").read_text()
     assert "accent-color='red'" in settings and "cursor-theme='Bubbles'" in settings and "cursor-size=32" in settings
+    assert "icon-theme='MyIcons'" in settings and "font-name='O\\'Brien 10.5'" in settings
+    assert (root / "usr/share/icons/MyIcons/48x48/places/folder.svg").read_bytes() == folder.read_bytes()
+    assert (root / "usr/share/icons/Parent/index.theme").is_file()
+    configuration.data_dirs.append(root / "usr/share")
+    assert not actions.update_login_screen.needs_password(appearance)
     copy = root / "usr/share/icons/Bubbles"
     assert (copy / "cursors/default").read_bytes() == b"Xcur" and not (copy / "cursors/default").is_symlink()
     assert (copy / ".chameleon-copy").exists()
 
-    appearance.colors.accent = "#2ec27e"
-    actions.apply_appearance.execute(appearance)
+    appearance.fonts.interface.size = 12
+    assert actions.update_login_screen.needs_password(appearance)
+    assert actions.update_login_screen.execute(appearance).succeeded
     assert len(runner.prompts()) == 2
-    assert "accent-color='green'" in (root / "etc/dconf/db/gdm.d/90-chameleon").read_text()
+    assert "font-name='O\\'Brien 12'" in (root / "etc/dconf/db/gdm.d/90-chameleon").read_text()
+    appearance.icons.theme = "Papirus-Dark"
+    assert actions.update_login_screen.needs_password(appearance)
+    assert actions.update_login_screen.execute(appearance).succeeded
+    assert "icon-theme='Papirus-Dark'" in (root / "etc/dconf/db/gdm.d/90-chameleon").read_text()
 
 
 def test_gdm_profile_that_already_has_a_system_database_is_left_alone(tmp_path: Path) -> None:
@@ -122,21 +152,31 @@ def test_sddm_gets_its_background_cursor_and_breeze_colors_with_the_accent(tmp_p
     root, configuration, runner = login_setup(tmp_path, "sddm")
     (root / "etc/sddm.conf.d").mkdir(parents=True)
     (root / "etc/sddm.conf.d/kde_settings.conf").write_text("[Theme]\nCurrent=breeze\n")
-    (root / "usr/share/sddm/themes/breeze").mkdir(parents=True)
-    (root / "usr/share/sddm/themes/breeze/theme.conf").write_text("[General]\nbackground=default.png\n")
+    (root / "etc/sddm.conf").write_text("[Theme]\nFont=\n")
+    theme_dir = root / "usr/share/sddm/themes/breeze"
+    theme_dir.mkdir(parents=True)
+    (theme_dir / "metadata.desktop").write_text("[SddmGreeterTheme]\nConfigFile=custom.conf\n")
+    (theme_dir / "custom.conf").write_text("[General]\nbackground=default.png\n")
     image = configuration.home / "login.png"
     image.write_bytes(PNG)
     appearance = Appearance()
     appearance.wallpaper.desktop = str(image)
     appearance.colors.accent = "#e01b24"
     appearance.cursors.theme = "breeze_cursors"
+    appearance.icons.theme = "Papirus-Dark"
+    appearance.fonts.interface = FontSpec("Inter", 12)
     report = build(configuration, runner).apply_appearance.execute(appearance)
     assert not report.failures, report.failures
-    theme = IniEditor().read(root / "usr/share/sddm/themes/breeze/theme.conf.user")["General"]
-    assert theme == {"background": "/usr/share/backgrounds/chameleon/login.png"}
-    assert (root / "etc/sddm.conf.d/zz-chameleon.conf").read_text() == "[Theme]\nCursorTheme=breeze_cursors\nCursorSize=24\n"
+    theme = IniEditor().read(theme_dir / "custom.conf.user")["General"]
+    assert theme == {"background": "/usr/share/backgrounds/chameleon/login.png", "iconTheme": "Papirus-Dark"}
+    font = "Inter,12,-1,5,50,0,0,0,0,0"
+    assert IniEditor().read(root / "etc/sddm.conf.d/zz-chameleon.conf")["Theme"] == {
+        "CursorTheme": "breeze_cursors", "CursorSize": "24", "Font": font,
+    }
+    assert IniEditor().read(root / "etc/sddm.conf")["Theme"]["Font"] == font
     colors = IniEditor().read(root / "var/lib/sddm/.config/kdeglobals")
     assert colors["General"]["AccentColor"] == "224,27,36" and colors["General"]["ColorScheme"] == "ChameleonLogin"
+    assert colors["General"]["font"] == font and colors["Icons"]["Theme"] == "Papirus-Dark"
     assert (root / "var/lib/sddm/.local/share/color-schemes/ChameleonLogin.colors").is_file()
 
 
@@ -144,10 +184,12 @@ def test_regreet_keeps_the_users_own_style_and_adds_the_accent(tmp_path: Path) -
     root, configuration, runner = login_setup(tmp_path, "greetd")
     (root / "etc/greetd").mkdir(parents=True)
     (root / "etc/greetd/config.toml").write_text('[default_session]\ncommand = "cage -s -- regreet"\n')
-    (root / "etc/greetd/regreet.toml").write_text('[GTK]\ntheme_name = "Adwaita"\n')
+    (root / "etc/greetd/regreet.toml").write_text('[GTK] # Appearance\ntheme_name = "Adwaita"\n')
     (root / "etc/greetd/regreet.css").write_text("window { font-size: 14px; }\n")
     appearance = Appearance()
     appearance.cursors.theme = "breeze_cursors"
+    appearance.icons.theme = "Papirus-Dark"
+    appearance.fonts.interface = FontSpec('My "Font" \\ Alt', 14)
     actions = build(configuration, runner)
     assert not actions.apply_appearance.execute(appearance).failures
     appearance.colors.accent = "#e01b24"
@@ -155,19 +197,25 @@ def test_regreet_keeps_the_users_own_style_and_adds_the_accent(tmp_path: Path) -
     style = (root / "etc/greetd/regreet.css").read_text()
     assert style.startswith("window { font-size: 14px; }\n\n/* >>> chameleon >>> */")
     assert style.count(">>> chameleon >>>") == 1 and "@define-color accent_bg_color #e01b24;" in style
-    assert IniEditor().read(root / "etc/greetd/regreet.toml")["GTK"] == {"theme_name": '"Adwaita"', "cursor_theme_name": '"breeze_cursors"'}
+    config = tomllib.loads((root / "etc/greetd/regreet.toml").read_text())["GTK"]
+    assert config == {"theme_name": "Adwaita", "cursor_theme_name": "breeze_cursors", "icon_theme_name": "Papirus-Dark",
+                      "font_name": 'My "Font" \\ Alt 14'}
 
 
 def test_lightdm_slick_greeter_settings_go_to_the_greeter_users_home(tmp_path: Path) -> None:
     root, configuration, runner = login_setup(tmp_path, "lightdm")
-    (root / "etc/lightdm").mkdir(parents=True)
-    (root / "etc/lightdm/lightdm.conf").write_text("[Seat:*]\ngreeter-session=lightdm-slick-greeter\n")
+    (root / "usr/share/lightdm/lightdm.conf.d").mkdir(parents=True)
+    (root / "usr/share/lightdm/lightdm.conf.d/60-slick.conf").write_text("[Seat:*]\ngreeter-session=lightdm-slick-greeter\n")
     (root / "etc/passwd").write_text("lightdm:x:620:620:Light Display Manager:/srv/lightdm:/usr/bin/nologin\n")
     appearance = Appearance()
     appearance.cursors.theme = "breeze_cursors"
+    appearance.icons.theme = "Papirus-Dark"
+    appearance.fonts.interface = FontSpec("Inter", 12)
     assert not build(configuration, runner).apply_appearance.execute(appearance).failures
     assert (root / "srv/lightdm/.config/gtk-3.0/gtk.css").is_file()
-    assert IniEditor().read(root / "etc/lightdm/slick-greeter.conf")["Greeter"] == {"cursor-theme-name": "breeze_cursors", "cursor-theme-size": "24"}
+    assert IniEditor().read(root / "etc/lightdm/slick-greeter.conf")["Greeter"] == {
+        "cursor-theme-name": "breeze_cursors", "cursor-theme-size": "24", "icon-theme-name": "Papirus-Dark", "font-name": "Inter 12",
+    }
 
 
 @pytest.mark.parametrize(
@@ -176,6 +224,8 @@ def test_lightdm_slick_greeter_settings_go_to_the_greeter_users_home(tmp_path: P
         (["--cursor-theme", "../../etc"], ""),
         (["--cursor-theme", "Bibata\n[Theme]"], ""),
         (["--cursor-size", "24; rm -rf /"], ""),
+        (["--icon-theme", "../../etc"], ""),
+        (["--font-name", "Inter 12\n[Extra]"], ""),
         (["--accent", "red"], ""),
         (["--sddm-theme", "breeze/../../etc"], ""),
         (["--manager", "sddm", "--sddm-colors"], "[General]\nDisplayCommand=/bin/sh -c evil\n"),
@@ -199,6 +249,35 @@ def test_helper_only_copies_real_pictures(tmp_path: Path) -> None:
     done = helper(root, "apply", *base, "--image", str(script))
     assert done.returncode != 0 and "PNG, JPEG or WebP" in done.stderr
     assert not list((root / "usr/share/backgrounds/chameleon").glob("login*"))
+
+
+def test_greeter_fonts_use_the_selected_family_and_ignore_previous_copies(tmp_path: Path) -> None:
+    root, configuration, runner = login_setup(tmp_path, "gdm")
+    runner.programs.add("fc-list")
+    local = configuration.data_home / "fonts/Local.otf"
+    copied = root / "usr/local/share/fonts/chameleon-login/copied.otf"
+    system = root / "usr/share/fonts/System.otf"
+    for path in (local, copied, system):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.touch()
+    runner.fonts = [("Example,Example Alias", local), ("Example", copied), ("Another", system)]
+    fonts = SystemFont(configuration, runner)
+    assert fonts.files_to_copy("Example Alias") == [local]
+    assert fonts.files_to_copy("Another") == []
+    assert fonts.files_to_copy("Missing") == []
+    assert fonts.files_to_copy("Example") == [local]
+
+
+def test_helper_refuses_to_install_an_invalid_font(tmp_path: Path) -> None:
+    root = tmp_path / "root"
+    root.mkdir()
+    font = tmp_path / "Invalid.ttf"
+    font.write_bytes(b"not a font")
+    result = helper(root, "apply", "--manager", "gdm", "--accent", "#3584e4", "--accent-foreground", "#ffffff",
+                    "--gnome-accent", "blue", "--copy-font", str(font))
+    assert result.returncode != 0 and "TrueType or OpenType" in result.stderr
+    assert not (root / "etc/dconf").exists()
+    assert not list((root / "usr/local/share/fonts/chameleon-login").iterdir())
 
 
 def test_permission_is_given_once_then_used_without_a_password_and_taken_back(tmp_path: Path) -> None:

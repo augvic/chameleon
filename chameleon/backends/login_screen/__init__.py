@@ -4,13 +4,15 @@ from pathlib import Path
 
 from ...catalog import IconThemes
 from ...configuration import Configuration
-from ...environment import LoginScreenHelper
+from ...environment import CommandRunner, LoginScreenHelper
 from ...errors import SafeError
+from ...formatting import FontFormatter
 from ...models import Appearance, DisplayManager, ToolkitChoices
 from ...palette import ColorMath
 from ...preferences import Preferences
 from ..kde_scheme_writer.color_scheme_composer import ColorSchemeComposer
-from .system_cursor_theme import SystemCursorTheme
+from .system_font import SystemFont
+from .system_icon_theme import SystemIconTheme
 
 LOGIN_SCHEME = "ChameleonLogin"
 # KDE's own default colors, so SDDM's Breeze theme only changes its accent.
@@ -22,14 +24,14 @@ GREETERS: dict[str, str] = {"lightdm-gtk-greeter": "lightdm-gtk", "lightdm-slick
 
 
 class LoginScreen:
-    """Gives the login screen the user's background, cursor and accent color, as far as its display manager allows.
+    """Gives the login screen the user's appearance, as far as its display manager allows.
 
     The files belong to root, so chameleon-login-screen writes them: with the administrator password, or without it
     once the user allowed that. It only runs when something the login screen shows actually changed."""
 
     key = "login_screen"
     label = "Login screen"
-    description = "The display manager's background, cursor and accent color (GDM, SDDM, LightDM or greetd with ReGreet), written with administrator rights."
+    description = "The display manager's background, cursor, accent color, interface font and icons, written with administrator rights."
 
     def __init__(
         self,
@@ -40,13 +42,19 @@ class LoginScreen:
         icon_themes: IconThemes,
         color_math: ColorMath,
         scheme_composer: ColorSchemeComposer,
+        font_formatter: FontFormatter,
+        command_runner: CommandRunner,
     ) -> None:
         self.display_manager = display_manager
         self.helper = helper
         self.preferences = preferences
         self.color_math = color_math
         self.scheme_composer = scheme_composer
-        self.cursor_theme = SystemCursorTheme(configuration, icon_themes)
+        self.icon_themes = icon_themes
+        self.system_icon_theme = SystemIconTheme(configuration, icon_themes)
+        self.system_font = SystemFont(configuration, command_runner)
+        self.font_formatter = font_formatter
+        self.system_root = configuration.system_root
         self.state_file = configuration.application_data / "login-screen.sha256"
 
     def is_available(self) -> bool:
@@ -105,14 +113,32 @@ class LoginScreen:
             if not Path(image).is_file():
                 raise SafeError(f"The login screen image {Path(image).name} no longer exists.")
             arguments += ["--image", image]
-            if self.display_manager.key == "sddm":
-                arguments += ["--sddm-theme", self.display_manager.greeter]
         if appearance.cursors.theme:
             arguments += ["--cursor-theme", appearance.cursors.theme, "--cursor-size", str(appearance.cursors.size)]
-            for folder in self.cursor_theme.folders_to_copy(appearance.cursors.theme):
-                arguments += ["--copy-cursor-theme", str(folder)]
+        # The generated theme only changes folder icons. Using the base also keeps the request identical when the
+        # switcher calls us before those folders are generated for the desktop.
+        icons = appearance.icons.theme
+        if icons:
+            icons = self.icon_themes.generated_base(icons) or icons
+            arguments += ["--icon-theme", icons]
+        for folder in self.system_icon_theme.folders_to_copy(icons, appearance.cursors.theme):
+            arguments += ["--copy-icon-theme", str(folder)]
+
+        font = appearance.fonts.interface
+        if font.family:
+            if self.display_manager.key == "sddm":
+                # Qt 6 reads the Qt 5 representation too, so this also works with older SDDM greeters.
+                arguments += ["--sddm-font", self.font_formatter.qt5(font)]
+            else:
+                arguments += ["--font-name", self.font_formatter.gtk(font)]
+            for source in self.system_font.files_to_copy(font.family):
+                arguments += ["--copy-font", str(source)]
+
         colors = ""
         if self.display_manager.key == "sddm":
+            theme = self.display_manager.greeter
+            if theme and (self.system_root / "usr/share/sddm/themes" / theme).is_dir():
+                arguments += ["--sddm-theme", theme]
             arguments.append("--sddm-colors")
             colors = self.sddm_colors(accent)
         return arguments, colors
@@ -132,8 +158,12 @@ class LoginScreen:
 
     def fingerprint(self, arguments: list[str], colors: str) -> str:
         digest = hashlib.sha256("\0".join([*arguments, colors, self.helper.version(self.helper.script())]).encode())
-        if "--image" in arguments:
-            digest.update(Path(arguments[arguments.index("--image") + 1]).read_bytes())
+        for index, option in enumerate(arguments):
+            if option == "--image":
+                digest.update(Path(arguments[index + 1]).read_bytes())
+            if option == "--copy-font":
+                info = Path(arguments[index + 1]).stat()
+                digest.update(f"{info.st_size}:{info.st_mtime_ns}\0".encode())
         return digest.hexdigest()
 
     def is_current(self, fingerprint: str) -> bool:

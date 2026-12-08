@@ -58,7 +58,7 @@ class DisplayManagerDetector:
         return self.root / "var/lib" / user
 
     def with_appearance(self, manager: DisplayManager, user: str) -> DisplayManager:
-        """The cursor and accent color reach the login screen whatever its background support."""
+        """Other appearance settings can apply even when the background is fixed."""
         return replace(manager, supports_appearance=True, greeter_user=user, greeter_home=self.home_of(user))
 
     def read_ini(self, *paths: Path) -> configparser.ConfigParser:
@@ -79,13 +79,18 @@ class DisplayManagerDetector:
         if not theme:
             return self.with_appearance(DisplayManager("sddm", "SDDM", "", False, "SDDM is using its built-in theme, which has no background setting."), "sddm")
         theme_directory = self.root / "usr/share/sddm/themes" / theme
-        if not (theme_directory / "theme.conf").is_file():
-            return self.with_appearance(DisplayManager("sddm", "SDDM", theme, False, f"The SDDM theme “{theme}” has no theme.conf with a background setting."), "sddm")
-        return self.with_appearance(DisplayManager("sddm", "SDDM", theme, True, config_path=theme_directory / "theme.conf.user"), "sddm")
+        metadata = self.read_ini(theme_directory / "metadata.desktop")
+        config_name = metadata.get("SddmGreeterTheme", "ConfigFile", fallback="theme.conf") or "theme.conf"
+        if Path(config_name).name != config_name or not (theme_directory / config_name).is_file():
+            return self.with_appearance(DisplayManager("sddm", "SDDM", theme, False, f"The SDDM theme “{theme}” has no theme configuration with a background setting."), "sddm")
+        return self.with_appearance(DisplayManager("sddm", "SDDM", theme, True, config_path=theme_directory / f"{config_name}.user"), "sddm")
 
     def lightdm(self) -> DisplayManager:
-        parser = self.read_ini(self.root / "etc/lightdm/lightdm.conf")
-        greeter = parser.get("Seat:*", "greeter-session", fallback="").strip() or "lightdm-gtk-greeter"
+        roots = ("usr/share", "usr/local/share", "etc/xdg", "etc")
+        files = [path for root in roots for path in sorted((self.root / root / "lightdm/lightdm.conf.d").glob("*.conf"))]
+        parser = self.read_ini(*files, self.root / "etc/lightdm/lightdm.conf")
+        greeter = next((value for seat in ("Seat:seat0", "Seat:*", "SeatDefaults")
+                        if (value := parser.get(seat, "greeter-session", fallback="").strip())), "lightdm-gtk-greeter")
         if greeter == "lightdm-gtk-greeter":
             return self.with_appearance(DisplayManager("lightdm", "LightDM (GTK greeter)", greeter, True, config_path=self.root / "etc/lightdm/lightdm-gtk-greeter.conf"), "lightdm")
         if greeter == "lightdm-slick-greeter":
