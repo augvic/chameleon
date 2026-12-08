@@ -20,7 +20,7 @@ from ...models import Appearance, ApplyReport, Desktop, ProfileEntry
 from ...preferences import Preferences
 from ...synchronization import Synchronization
 from ..thumbnailer import Thumbnailer
-from .screen_fade import ScreenFade
+from ..screen_fade import ScreenFade
 from .switcher_keys import SwitcherKeys
 from .switcher_service import ACTIVATION_TOKEN, SwitcherService
 from .switcher_tray import SwitcherTray

@@ -3,8 +3,8 @@ import logging
 import re
 import time
 
-from ....configuration import Configuration
-from ....environment import CommandRunner
+from ...configuration import Configuration
+from ...environment import CommandRunner
 
 logger = logging.getLogger(__name__)
 DISPLAY_CONFIG = "org.gnome.Mutter.DisplayConfig"

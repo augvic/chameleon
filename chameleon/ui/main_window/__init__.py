@@ -1,3 +1,6 @@
+import copy
+from concurrent.futures import Future
+
 from PySide6.QtCore import QSize, Qt
 from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import (
@@ -14,10 +17,12 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from ...models import ApplyReport
+from ...models import Appearance, ApplyReport, BackendResult
 from ..context import UiContext
 from ..widgets import PageScaffold
+from ..screen_fade import ScreenFade
 from .apply_report_dialog import ApplyReportDialog
+from .apply_transition import ApplyTransition
 from .pages import AccentColorPage, BackupsPage, ColorSchemesPage, CursorsPage, FontsPage, IconsPage, PortalsPage, ProfilesPage, WallpaperPage, WindowBordersPage
 from .preview_window import PreviewWindow
 
@@ -25,6 +30,12 @@ from .preview_window import PreviewWindow
 SIDEBAR_MARGIN = 10
 MINIMUM_WIDTH = 860
 MINIMUM_HEIGHT = 600
+# The desktop shell and open apps redraw in their new colors shortly after the settings change.
+DESKTOP_SETTLE_SECONDS = 0.5
+# GNOME Shell cross-fades a new wallpaper for about a second; it finishes behind the dark screen.
+WALLPAPER_SETTLE_SECONDS = 1.1
+# Applied apart, before the screen darkens, when it needs the administrator password.
+LOGIN_SCREEN = frozenset({"login_screen"})
 
 
 class MainWindow(QMainWindow):
@@ -32,6 +43,11 @@ class MainWindow(QMainWindow):
         super().__init__()
         self.context = context
         self.preview_window: PreviewWindow | None = None
+        self.transition: ApplyTransition[ApplyReport] = ApplyTransition(ScreenFade(context.configuration, context.command_runner))
+        self.applied_wallpaper = context.draft.appearance.wallpaper.desktop
+        application = QApplication.instance()
+        if application is not None:
+            application.aboutToQuit.connect(self.transition.restore_screen)
         self.setWindowTitle(context.configuration.application_name)
         self.resize(1080, 800)
         self.build_pages()
@@ -118,11 +134,11 @@ class MainWindow(QMainWindow):
         capture.setToolTip("Discard the draft and load what the system uses right now")
         capture.clicked.connect(self.capture)
         layout.addWidget(capture)
-        apply = QPushButton("Apply")
-        apply.setObjectName("applyButton")
-        apply.setDefault(True)
-        apply.clicked.connect(self.apply)
-        layout.addWidget(apply)
+        self.apply_button = QPushButton("Apply")
+        self.apply_button.setObjectName("applyButton")
+        self.apply_button.setDefault(True)
+        self.apply_button.clicked.connect(self.apply)
+        layout.addWidget(self.apply_button)
         return bar
 
     def open_preview(self) -> None:
@@ -143,16 +159,44 @@ class MainWindow(QMainWindow):
             self.status.setText("Loaded the current system appearance")
 
     def apply(self) -> None:
-        draft = self.context.draft.appearance
-        report = self.context.error_reporter.run(self, lambda: self.context.actions.apply_appearance.execute(draft), busy=True)
-        if report is None:
+        """Applies behind a dark screen, like switching profiles, so panels and apps change their look unseen. A login
+        screen that needs the administrator password is updated first, while the password dialog can be seen."""
+        if self.transition.busy:
             return
-        self.backups_page.refresh()
+        draft = copy.deepcopy(self.context.draft.appearance)
+        skipping: frozenset[str] = frozenset()
+        login_result: BackendResult | None = None
+        if self.context.actions.update_login_screen.needs_password(draft):
+            login_result = self.context.error_reporter.run(self, lambda: self.context.actions.update_login_screen.execute(draft), busy=True)
+            skipping = LOGIN_SCREEN
+        settle = max(DESKTOP_SETTLE_SECONDS, WALLPAPER_SETTLE_SECONDS if draft.wallpaper.desktop != self.applied_wallpaper else 0.0)
+        self.apply_button.setEnabled(False)
+        self.status.setText("Applying…")
+        self.transition.run(
+            lambda: self.context.actions.apply_appearance.execute(draft, skipping),
+            settle,
+            lambda: self.restyle(draft),
+            lambda future: self.applied(future, draft, login_result),
+        )
+
+    def restyle(self, draft: Appearance) -> None:
+        """Chameleon takes the new look too, while the screen is still dark."""
         application = QApplication.instance()
         if isinstance(application, QApplication):
             self.context.application_theme.apply(application, draft)
             self.fit_sidebar()
             self.fit_minimum_size()
+
+    def applied(self, future: Future[ApplyReport], draft: Appearance, login_result: BackendResult | None) -> None:
+        self.apply_button.setEnabled(True)
+        report = self.context.error_reporter.run(self, future.result)
+        if report is None:
+            self.status.setText("Not applied")
+            return
+        self.applied_wallpaper = draft.wallpaper.desktop
+        if login_result is not None:
+            report.results.append(login_result)
+        self.backups_page.refresh()
         self.show_report(report)
 
     def restart_notice(self) -> str:
