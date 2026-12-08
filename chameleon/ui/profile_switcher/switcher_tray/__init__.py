@@ -2,9 +2,11 @@ from collections.abc import Callable
 from pathlib import Path
 
 from PySide6.QtCore import QByteArray, QRectF, Qt
-from PySide6.QtGui import QIcon, QPainter, QPixmap
+from PySide6.QtGui import QCursor, QIcon, QPainter, QPixmap
 from PySide6.QtSvg import QSvgRenderer
 from PySide6.QtWidgets import QMenu, QSystemTrayIcon
+
+from .status_notifier import StatusNotifier
 
 SYMBOL_PATH = Path(__file__).with_name("tray-icon.svg")
 SYMBOL_SIZES = (16, 22, 24, 32, 48)
@@ -13,8 +15,7 @@ DARK_INK = "#2e3436"
 
 
 class SwitcherTray(QSystemTrayIcon):
-    """The resident switcher's icon in the system tray: a click opens Chameleon, and the menu also shows
-    the profile switcher."""
+    """The resident switcher's menu, available from either mouse button."""
 
     def __init__(
         self,
@@ -31,7 +32,16 @@ class SwitcherTray(QSystemTrayIcon):
         self.menu.addSeparator()
         self.menu.addAction("Quit").triggered.connect(quit_switcher)
         self.setContextMenu(self.menu)
-        self.activated.connect(lambda reason: open_chameleon() if reason == QSystemTrayIcon.ActivationReason.Trigger else None)
+        self.activated.connect(self.on_activated)
+        self.notifier = StatusNotifier(self.menu, self)
+
+    def show(self) -> None:
+        if not self.notifier.register():
+            super().show()
+
+    def on_activated(self, reason: QSystemTrayIcon.ActivationReason) -> None:
+        if reason == QSystemTrayIcon.ActivationReason.Trigger:
+            self.menu.popup(QCursor.pos())
 
     def set_panel_dark(self, dark: bool) -> None:
         """A single-color chameleon, like the other symbolic icons in the panel: light ink on dark panels."""
@@ -45,3 +55,4 @@ class SwitcherTray(QSystemTrayIcon):
             painter.end()
             icon.addPixmap(pixmap)
         self.setIcon(icon)
+        self.notifier.set_icon(icon)
