@@ -39,7 +39,7 @@ class KdePlasma:
 
     def managed_files(self) -> list[Path]:
         files = [self.configuration.config_home / name for name in ("kdeglobals", "kcminputrc", "kcmfonts", "kwinrc", "plasmarc")]
-        return files + self.scheme_writer.generated_files()
+        return [*files, *self.scheme_writer.active_files(files[0])]
 
     def snapshot_settings(self) -> dict[str, str]:
         return {}

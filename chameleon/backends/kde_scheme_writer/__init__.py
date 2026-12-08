@@ -17,19 +17,23 @@ class KdeSchemeWriter:
 
     def __init__(self, configuration: Configuration, kde_color_schemes: KdeColorSchemes, ini_editor: IniEditor, color_math: ColorMath) -> None:
         self.directory = configuration.data_home / "color-schemes"
+        self.ini_editor = ini_editor
         self.composer = ColorSchemeComposer(kde_color_schemes, ini_editor, color_math)
 
-    def generated_files(self) -> list[Path]:
-        return sorted(self.directory.glob(f"{GENERATED_PREFIX}*.colors")) if self.directory.is_dir() else []
+    def active_files(self, kdeglobals: Path) -> list[Path]:
+        name = self.ini_editor.read(kdeglobals).get("General", {}).get("ColorScheme", "")
+        if name.startswith(f"{GENERATED_PREFIX}-") and Path(name).name == name:
+            return [self.directory / f"{name}.colors"]
+        return []
 
     def write(self, base: str, accent: str) -> tuple[str, Sections]:
         sections = self.composer.compose(base, accent)
         digest = hashlib.sha1(self.composer.render(sections).encode("utf-8")).hexdigest()[:8]
         name = f"{GENERATED_PREFIX}-{digest}"
         sections["General"].update({"Name": name, "ColorScheme": name})
-        for stale in self.generated_files():
-            if stale.stem != name:
-                stale.unlink()
-        self.directory.mkdir(parents=True, exist_ok=True)
-        (self.directory / f"{name}.colors").write_text(self.composer.render(sections), encoding="utf-8")
+        # Apps may still have the previous kdeglobals loaded when another profile is applied.
+        path = self.directory / f"{name}.colors"
+        text = self.composer.render(sections)
+        if not path.is_file() or path.read_text(encoding="utf-8", errors="replace") != text:
+            self.ini_editor.write_atomically(path, text)
         return name, sections

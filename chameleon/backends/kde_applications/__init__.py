@@ -8,6 +8,7 @@ from ..kde_scheme_writer import KdeSchemeWriter
 
 
 KDE_PORTAL_SERVICE = "plasma-xdg-desktop-portal-kde.service"
+AUTOMATIC_LOOK_AND_FEEL = "AutomaticLookAndFeel"
 
 
 class KdeApplications:
@@ -39,12 +40,13 @@ class KdeApplications:
         return not self.desktop.is_any("kde")
 
     def managed_files(self) -> list[Path]:
-        return [self.path, *self.scheme_writer.generated_files()]
+        return [self.path, *self.scheme_writer.active_files(self.path)]
 
     def snapshot_settings(self) -> dict[str, str]:
         return {}
 
     def restore_settings(self, values: dict[str, str]) -> None:
+        self.notify_look_and_feel()
         self.icon_cache.unlink(missing_ok=True)
         self.restart_kde_dialogs()
 
@@ -54,12 +56,27 @@ class KdeApplications:
         self.merge(sections, "General", self.general_values(appearance))
         if appearance.icons.theme:
             self.merge(sections, "Icons", {"Theme": appearance.icons.theme})
-        self.merge(sections, "KDE", {"widgetStyle": toolkits.qt_style})
+        kde = self.ini_editor.read(self.path).get("KDE", {})
+        automatic_look_and_feel = kde.get(AUTOMATIC_LOOK_AND_FEEL, "").lower() in ("true", "on", "yes", "1")
+        settings: dict[str, str | None] = {"widgetStyle": toolkits.qt_style}
+        if automatic_look_and_feel:
+            # KDED also starts outside Plasma and can replace the profile with its scheduled global theme.
+            settings[AUTOMATIC_LOOK_AND_FEEL] = "false"
+        self.merge(sections, "KDE", settings)
         self.merge(sections, "WM", {"activeFont": self.font_formatter.qt6(appearance.fonts.window_title)})
-        for section, values in sections.items():
-            self.ini_editor.update(self.path, section, values)
+        self.ini_editor.update_sections(self.path, sections)
+        if automatic_look_and_feel:
+            self.notify_look_and_feel()
         self.icon_cache.unlink(missing_ok=True)
         self.restart_kde_dialogs()
+
+    def notify_look_and_feel(self) -> None:
+        # KConfigWatcher expects the changed keys as byte arrays and reloads kdeglobals on this signal.
+        key_bytes = ", ".join(str(byte) for byte in AUTOMATIC_LOOK_AND_FEEL.encode("ascii"))
+        self.command_runner.run([
+            "gdbus", "emit", "--session", "--object-path", "/kdeglobals",
+            "--signal", "org.kde.kconfig.notify.ConfigChanged", f"@a{{saay}} {{'KDE': [[{key_bytes}]]}}",
+        ])
 
     def restart_kde_dialogs(self) -> None:
         """Outside Plasma nothing tells running KDE processes that the scheme changed, and the KDE portal that draws

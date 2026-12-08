@@ -17,7 +17,11 @@ class IconThemes:
                     continue
                 capabilities: set[str] = set()
                 index = self.read_index(candidate)
-                if index is not None and index.get("Icon Theme", "Directories", fallback="").strip():
+                if (
+                    index is not None
+                    and not index.has_option("Icon Theme", "X-Chameleon-Base")
+                    and index.get("Icon Theme", "Directories", fallback="").strip()
+                ):
                     capabilities.add("icons")
                 if (candidate / "cursors").is_dir():
                     capabilities.add("cursors")
@@ -33,6 +37,13 @@ class IconThemes:
 
     def locations(self, name: str) -> list[Path]:
         return [root / name for root in self.theme_directories.icon_roots() if (root / name).is_dir()]
+
+    def generated_base(self, name: str) -> str:
+        for location in self.locations(name):
+            index = self.read_index(location)
+            if index is not None:
+                return index.get("Icon Theme", "X-Chameleon-Base", fallback="")
+        return ""
 
     def read_index(self, theme_path: Path) -> configparser.ConfigParser | None:
         index_path = theme_path / "index.theme"

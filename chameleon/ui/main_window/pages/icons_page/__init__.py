@@ -33,8 +33,6 @@ class IconsPage(PageScaffold):
         self.themes.clear()
         lookup = self.context.catalog.icon_lookup
         for entry in self.context.catalog.icon_themes.available():
-            if entry.name == self.context.configuration.derived_icon_theme_name:
-                continue
             item = QListWidgetItem(entry.name)
             item.setData(Qt.ItemDataRole.UserRole, entry.name)
             path = lookup.find(entry.name, ("folder",), 32)

@@ -49,10 +49,15 @@ def build(configuration: Configuration, runner: FakeCommandRunner) -> Actions:
     )
 
 
-def generated_scheme(configuration: Configuration) -> dict[str, dict[str, str]]:
-    files = list((configuration.data_home / "color-schemes").glob("Chameleon-*.colors"))
-    assert len(files) == 1, files
-    return IniEditor().read(files[0])
+def generated_scheme(configuration: Configuration, name: str = "") -> dict[str, dict[str, str]]:
+    if not name:
+        name = IniEditor().read(configuration.config_home / "kdeglobals")["General"]["ColorScheme"]
+    return IniEditor().read(configuration.data_home / "color-schemes" / f"{name}.colors")
+
+
+def active_icon_theme(configuration: Configuration, runner: FakeCommandRunner) -> Path:
+    name = runner.gsettings_values[f"{INTERFACE}/icon-theme"].strip("'")
+    return configuration.data_home / "icons" / name
 
 
 def write_breeze_schemes(configuration: Configuration) -> None:
@@ -116,14 +121,31 @@ def test_folder_colors_build_a_derived_theme(configuration: Configuration, comma
     appearance = Appearance()
     appearance.icons.theme = "Base"
     appearance.colors.accent = "#16a085"
+    legacy = configuration.data_home / "icons" / configuration.derived_icon_theme_name
+    legacy.mkdir(parents=True)
+    (legacy / "index.theme").write_text("[Icon Theme]\nDirectories=48x48/places\nX-Chameleon-Base=Base\n")
+    command_runner.gsettings_values[f"{INTERFACE}/icon-theme"] = f"'{legacy.name}'"
+    assert actions.capture_appearance.execute().icons.theme == "Base"
     report = actions.apply_appearance.execute(appearance)
 
-    derived = configuration.data_home / "icons" / configuration.derived_icon_theme_name
+    derived = active_icon_theme(configuration, command_runner)
+    assert derived.name.startswith(f"{configuration.derived_icon_theme_name}-")
     assert (derived / "48x48" / "places" / "folder.svg").read_text() == '<svg><path fill="#16a085"/></svg>'
     assert not (derived / "48x48" / "places" / "folder-red.svg").exists()
     assert "Inherits=Base,hicolor" in (derived / "index.theme").read_text()
     assert any(result.target == "folder_colors" and result.succeeded for result in report.results)
-    assert command_runner.gsettings_values["org.gnome.desktop.interface/icon-theme"] == f"'{configuration.derived_icon_theme_name}'"
+    assert actions.capture_appearance.execute().icons.theme == "Base"
+    assert derived.name not in {entry.name for entry in make_catalog(configuration, command_runner).icon_themes.available()}
+    assert (legacy / "index.theme").is_file()
+
+    appearance.colors.accent = "#ff0000"
+    switched = actions.apply_appearance.execute(appearance)
+    new_theme = active_icon_theme(configuration, command_runner)
+    assert new_theme != derived
+    assert (new_theme / "48x48" / "places" / "folder.svg").read_text() == '<svg><path fill="#ff0000"/></svg>'
+    assert (derived / "48x48" / "places" / "folder.svg").read_text() == '<svg><path fill="#16a085"/></svg>'
+    actions.restore_backup.execute(switched.backup_identifier)
+    assert active_icon_theme(configuration, command_runner) == derived
 
 
 def test_folder_colors_ignore_parent_theme_layouts(configuration: Configuration, command_runner: FakeCommandRunner) -> None:
@@ -138,7 +160,7 @@ def test_folder_colors_ignore_parent_theme_layouts(configuration: Configuration,
     appearance.icons.theme = "Child"
     appearance.colors.accent = "#16a085"
     build(configuration, command_runner).apply_appearance.execute(appearance)
-    derived = configuration.data_home / "icons" / configuration.derived_icon_theme_name
+    derived = active_icon_theme(configuration, command_runner)
     assert (derived / "48x48" / "places" / "folder.svg").exists()
     assert not (derived / "places").exists()
 
@@ -147,25 +169,32 @@ def test_qt_color_scheme_builds_a_complete_breeze_scheme_with_the_accent(configu
     write_breeze_schemes(configuration)
     kdeglobals = configuration.config_home / "kdeglobals"
     kdeglobals.parent.mkdir(parents=True, exist_ok=True)
-    kdeglobals.write_text("[Icons]\nTheme=breeze\n\n[KDE]\nSingleClick=false\n")
+    kdeglobals.write_text("[Icons]\nTheme=breeze\n\n[KDE]\nSingleClick=false\nAutomaticLookAndFeel=true\n")
     actions = build(configuration, command_runner)
     appearance = Appearance()
     appearance.icons.theme = "Papirus-Dark"
     appearance.colors.accent = "#16a085"
+    applied_names = []
     for base, window in (("BreezeDark", "32,35,38"), ("BreezeLight", "239,240,241")):
         appearance.themes.qt_color_scheme = base
         actions.apply_appearance.execute(appearance)
         scheme = generated_scheme(configuration)
+        applied_names.append(scheme["General"]["Name"])
         assert scheme["General"]["X-Chameleon-Base"] == base
         assert scheme["Colors:Header"]["BackgroundNormal"] == window
         assert scheme["Colors:Header][Inactive"]["BackgroundNormal"] == window
         assert scheme["Colors:Selection"]["BackgroundNormal"] == "22,160,133"
     sections = IniEditor().read(kdeglobals)
+    assert sections["KDE"]["AutomaticLookAndFeel"] == "false"
+    assert len([call for call in command_runner.calls if call[:2] == ["gdbus", "emit"]]) == 1
+    assert generated_scheme(configuration, applied_names[0])["General"]["X-Chameleon-Base"] == "BreezeDark"
     assert sections["General"]["ColorScheme"] == scheme["General"]["Name"]
     assert sections["General"]["ColorScheme"].startswith("Chameleon-")
     assert sections["Icons"]["Theme"] == "Papirus-Dark"
     assert sections["KDE"]["SingleClick"] == "false"
     assert not any(name.startswith("Chameleon") for name in make_catalog(configuration, command_runner).kde_color_schemes.available())
+    actions.restore_backup.execute("original")
+    assert IniEditor().read(kdeglobals)["KDE"]["AutomaticLookAndFeel"] == "true"
 
 
 def test_gtk_and_qt_schemes_are_independent(configuration: Configuration, command_runner: FakeCommandRunner) -> None:
@@ -244,7 +273,7 @@ def test_plasma_applies_the_generated_scheme_to_the_whole_desktop(tmp_path: Path
     applied = [call for call in command_runner.calls if call[0] == "plasma-apply-colorscheme"]
     assert len(applied) == 1 and applied[0][1].startswith("Chameleon-")
     assert ["plasma-apply-desktoptheme", "default"] in command_runner.calls
-    assert generated_scheme(configuration)["General"]["X-Chameleon-Base"] == "BreezeLight"
+    assert generated_scheme(configuration, applied[0][1])["General"]["X-Chameleon-Base"] == "BreezeLight"
 
 
 def test_icon_theme_without_svg_folders_is_used_as_is(configuration: Configuration, command_runner: FakeCommandRunner) -> None:

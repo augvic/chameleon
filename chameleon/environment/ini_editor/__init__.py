@@ -1,4 +1,5 @@
 from pathlib import Path
+from tempfile import NamedTemporaryFile
 
 
 class IniEditor:
@@ -21,6 +22,34 @@ class IniEditor:
 
     def update(self, path: Path, section: str, values: dict[str, str | None]) -> None:
         lines = path.read_text(encoding="utf-8", errors="replace").splitlines() if path.is_file() else []
+        output = self.update_lines(lines, section, values)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("\n".join(output).rstrip("\n") + "\n", encoding="utf-8")
+
+    def update_sections(self, path: Path, sections: dict[str, dict[str, str | None]]) -> None:
+        path = path.resolve()
+        text = path.read_text(encoding="utf-8", errors="replace") if path.is_file() else ""
+        lines = text.splitlines()
+        for section, values in sections.items():
+            lines = self.update_lines(lines, section, values)
+        output = "\n".join(lines).rstrip("\n") + "\n"
+        if output != text:
+            self.write_atomically(path, output)
+
+    def write_atomically(self, path: Path, text: str) -> None:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with NamedTemporaryFile(mode="w", encoding="utf-8", dir=path.parent, delete=False) as handle:
+            temporary = Path(handle.name)
+            try:
+                handle.write(text)
+                handle.close()
+                if path.is_file():
+                    temporary.chmod(path.stat().st_mode & 0o777)
+                temporary.replace(path)
+            finally:
+                temporary.unlink(missing_ok=True)
+
+    def update_lines(self, lines: list[str], section: str, values: dict[str, str | None]) -> list[str]:
         pending = dict(values)
         output: list[str] = []
         current = ""
@@ -45,8 +74,7 @@ class IniEditor:
                 output.append("")
             output.append(f"[{section}]")
             self.append_pending(output, pending)
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text("\n".join(output).rstrip("\n") + "\n", encoding="utf-8")
+        return output
 
     def is_header(self, stripped: str) -> bool:
         return stripped.startswith("[") and stripped.endswith("]")

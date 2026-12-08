@@ -146,13 +146,8 @@ class CaptureAppearance:
             appearance.colors.accent = self.color_math.from_rgb(tuple(float(channel) for channel in channels[:3]))  # type: ignore[arg-type]
 
     def capture_icons(self, appearance: Appearance) -> None:
-        if appearance.icons.theme != self.configuration.derived_icon_theme_name:
-            return
-        for location in self.icon_themes.locations(appearance.icons.theme):
-            index = self.icon_themes.read_index(location)
-            if index is not None and index.has_option("Icon Theme", "X-Chameleon-Base"):
-                appearance.icons.theme = index.get("Icon Theme", "X-Chameleon-Base")
-                return
+        if appearance.icons.theme:
+            appearance.icons.theme = self.icon_themes.generated_base(appearance.icons.theme) or appearance.icons.theme
 
     def capture_portals(self, appearance: Appearance) -> None:
         preferred = self.environment.ini_editor.read(self.configuration.config_home / "xdg-desktop-portal" / "portals.conf").get("preferred", {})
