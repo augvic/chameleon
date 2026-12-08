@@ -3,7 +3,7 @@ from ..configuration import Configuration
 from ..environment import Environment
 from ..formatting import FontFormatter
 from ..preferences import Preferences
-from ..palette import AccentStylesheet, ColorMath, CustomSchemeBuilder, QtPaletteBuilder
+from ..palette import AccentStylesheet, BorderGradient, ColorMath, CustomSchemeBuilder, QtPaletteBuilder
 from .app_fonts import AppFonts
 from .backend import Backend
 from .cursor_fallback import CursorFallback
@@ -21,6 +21,7 @@ from .login_screen import LoginScreen
 from .qt_ct import QtCt
 from .session_environment import SessionEnvironment
 from .sway import Sway
+from .tiling_my_gnome import TilingMyGnome
 from .wallpaper import Wallpaper
 from .xdg_portal import XdgPortal
 from .xsettings import Xsettings
@@ -53,6 +54,7 @@ class Backends:
             font_formatter,
             environment.command_runner,
         )
+        self.tiling_my_gnome = TilingMyGnome(environment.tiling_settings, BorderGradient())
         self.app_fonts = AppFonts(configuration, environment.managed_block, font_formatter)
         self.all: list[Backend] = [
             GnomeSettings(environment.gsettings, font_formatter, color_math),
@@ -73,6 +75,7 @@ class Backends:
             XdgPortal(configuration, environment.desktop, environment.command_runner, catalog.portal_backends),
             self.app_fonts,
             Wallpaper(configuration, environment.desktop, environment.command_runner, environment.gsettings, environment.managed_block),
+            self.tiling_my_gnome,
             self.login_screen,
         ]
 
@@ -105,6 +108,7 @@ __all__ = [
     "QtCt",
     "SessionEnvironment",
     "Sway",
+    "TilingMyGnome",
     "Wallpaper",
     "XdgPortal",
     "Xsettings",

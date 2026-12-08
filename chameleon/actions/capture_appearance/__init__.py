@@ -7,7 +7,7 @@ from ...configuration import Configuration
 from ...environment import Environment
 from ...formatting import FontFormatter
 from ...models import Appearance, FontSpec
-from ...palette import ColorMath
+from ...palette import BorderGradient, ColorMath
 from ...palette.color_math import GNOME_ACCENTS
 
 INTERFACE = "org.gnome.desktop.interface"
@@ -32,6 +32,7 @@ class CaptureAppearance:
         self.icon_themes = icon_themes
         self.font_formatter = font_formatter
         self.color_math = color_math
+        self.border_gradient = BorderGradient()
 
     def execute(self) -> Appearance:
         appearance = Appearance(name="Current system")
@@ -42,7 +43,17 @@ class CaptureAppearance:
         self.capture_portals(appearance)
         self.capture_exact_accent(appearance)
         self.capture_wallpaper(appearance)
+        self.capture_window_borders(appearance)
         return appearance
+
+    def capture_window_borders(self, appearance: Appearance) -> None:
+        tiling_settings = self.environment.tiling_settings
+        if not tiling_settings.is_available():
+            return
+        focused = self.border_gradient.parse(tiling_settings.get_string("active-border") or "")
+        unfocused = self.border_gradient.parse(tiling_settings.get_string("inactive-border") or "")
+        appearance.window_borders.focused = focused.colors if focused is not None else []
+        appearance.window_borders.unfocused = unfocused.colors if unfocused is not None else []
 
     def capture_wallpaper(self, appearance: Appearance) -> None:
         gsettings = self.environment.gsettings

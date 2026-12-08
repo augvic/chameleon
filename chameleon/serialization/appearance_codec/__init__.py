@@ -13,8 +13,9 @@ from ...models import (
     PortalSettings,
     ThemeSettings,
     WallpaperSettings,
+    WindowBorderSettings,
 )
-from ...palette import ColorMath
+from ...palette import BorderGradient, ColorMath
 
 FORMAT_NAME = "chameleon-profile"
 FORMAT_VERSION = 1
@@ -24,6 +25,7 @@ Mapping = dict[str, object]
 class AppearanceCodec:
     def __init__(self, color_math: ColorMath) -> None:
         self.color_math = color_math
+        self.border_gradient = BorderGradient()
 
     def dumps(self, appearance: Appearance) -> str:
         document = {"format": FORMAT_NAME, "version": FORMAT_VERSION, "appearance": dataclasses.asdict(appearance)}
@@ -53,7 +55,19 @@ class AppearanceCodec:
             fonts=self.fonts(self.section(data, "fonts")),
             portals=self.portals(self.section(data, "portals")),
             wallpaper=self.wallpaper(self.section(data, "wallpaper")),
+            window_borders=self.window_borders(self.section(data, "window_borders")),
         )
+
+    def window_borders(self, data: Mapping) -> WindowBorderSettings:
+        return WindowBorderSettings(focused=self.border_colors(data, "focused"), unfocused=self.border_colors(data, "unfocused"))
+
+    def border_colors(self, data: Mapping, key: str) -> list[str]:
+        raw = data.get(key, [])
+        if not isinstance(raw, list) or len(raw) > 10:
+            raise ProfileFormatError(f"window_borders.{key} must be a list of up to 10 colors.")
+        if not all(isinstance(color, str) and self.border_gradient.is_valid(color) for color in raw):
+            raise ProfileFormatError(f"window_borders.{key} has a color that is not valid.")
+        return [self.border_gradient.normalize(color) for color in raw]
 
     def themes(self, data: Mapping) -> ThemeSettings:
         legacy = "dark" if self.text(data, "color_scheme", "") == "prefer-dark" else "light"

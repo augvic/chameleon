@@ -9,6 +9,7 @@ from .appearance import (
     PortalSettings,
     ThemeSettings,
     WallpaperSettings,
+    WindowBorderSettings,
 )
 from .apply_report import ApplyReport, BackendResult
 from .backup_entry import BackupEntry
@@ -47,4 +48,5 @@ __all__ = [
     "ThemeSettings",
     "ToolkitChoices",
     "WallpaperSettings",
+    "WindowBorderSettings",
 ]

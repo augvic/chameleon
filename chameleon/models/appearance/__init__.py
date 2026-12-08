@@ -62,6 +62,15 @@ class WallpaperSettings:
 
 
 @dataclass
+class WindowBorderSettings:
+    """Border colors for the Tiling My Gnome extension. Several colors make a gradient; an empty list leaves the
+    extension's own setting untouched, so profiles made before this existed change nothing."""
+
+    focused: list[str] = field(default_factory=list)
+    unfocused: list[str] = field(default_factory=list)
+
+
+@dataclass
 class Appearance:
     name: str = "Untitled"
     themes: ThemeSettings = field(default_factory=ThemeSettings)
@@ -71,3 +80,4 @@ class Appearance:
     fonts: FontSettings = field(default_factory=FontSettings)
     portals: PortalSettings = field(default_factory=PortalSettings)
     wallpaper: WallpaperSettings = field(default_factory=WallpaperSettings)
+    window_borders: WindowBorderSettings = field(default_factory=WindowBorderSettings)

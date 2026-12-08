@@ -7,6 +7,7 @@ from .icons_page import IconsPage
 from .portals_page import PortalsPage
 from .profiles_page import ProfilesPage
 from .wallpaper_page import WallpaperPage
+from .window_borders_page import WindowBordersPage
 
 __all__ = [
     "BackupsPage",
@@ -18,4 +19,5 @@ __all__ = [
     "PortalsPage",
     "ProfilesPage",
     "WallpaperPage",
+    "WindowBordersPage",
 ]
