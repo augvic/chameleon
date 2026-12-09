@@ -1,11 +1,14 @@
 from pathlib import Path
 
-from chameleon.backends import BlurMyShell, TilingMyGnome
+from chameleon.backends import BlurMyShell, GnomeShellTheme, TilingMyGnome
+from chameleon.backends.gnome_shell_theme import THEME_NAME, USER_THEME_UUID
 from chameleon.backends.blur_my_shell import LIGHT_PIPELINE, SCHEMA as BLUR_SCHEMA, STYLED_COMPONENTS
 from chameleon.backends.blur_my_shell.variant_dictionary import VariantDictionary
 from chameleon.configuration import Configuration
-from chameleon.environment import ExtensionSettings
-from chameleon.models import Appearance, CommandResult
+from chameleon.environment import ExtensionSettings, GSettings
+from chameleon.models import Appearance, CommandResult, ToolkitChoices
+
+from .conftest import FakeCommandRunner
 from chameleon.palette import BorderGradient
 from chameleon.serialization import AppearanceCodec
 from chameleon.palette import ColorMath
@@ -161,3 +164,58 @@ def test_blur_restores_backups_made_before_the_light_pipeline(configuration: Con
 def test_blur_not_available_without_the_extension(configuration: Configuration) -> None:
     assert not BlurMyShell(ExtensionSettings(BlurRunner({}), [configuration.data_home], "blur-my-shell@aunetx", BLUR_SCHEMA), VariantDictionary()).is_available()
 
+
+class ShellRunner(FakeCommandRunner):
+    """gsettings with the User Themes schema installed globally and GNOME Shell's extension lists."""
+
+    def __init__(self) -> None:
+        super().__init__({"gsettings"})
+        self.gsettings_values["org.gnome.shell.extensions.user-theme/name"] = "''"
+        self.gsettings_values["org.gnome.shell/enabled-extensions"] = "['dash-to-dock@micxgx.gmail.com']"
+        self.gsettings_values["org.gnome.shell/disabled-extensions"] = f"['{USER_THEME_UUID}', 'other@x']"
+
+    def run(self, arguments: list[str], extra_environment: dict[str, str] | None = None, timeout: float | None = None, input_text: str | None = None) -> CommandResult:
+        if arguments[:2] == ["gsettings", "list-keys"]:
+            return CommandResult(0, "name enabled-extensions disabled-extensions", "")
+        return super().run(arguments, extra_environment, timeout, input_text)
+
+
+def shell_theme(configuration: Configuration, runner: ShellRunner) -> GnomeShellTheme:
+    settings = ExtensionSettings(runner, [configuration.data_home], USER_THEME_UUID, "org.gnome.shell.extensions.user-theme")
+    return GnomeShellTheme(configuration, settings, GSettings(runner))
+
+
+def light_and_dark() -> tuple[ToolkitChoices, ToolkitChoices]:
+    common = {"gtk_theme": "Adwaita", "qt_dark": False, "qt_style": "Breeze", "qt_platform_theme": "kde", "kde_color_scheme": "BreezeLight", "kvantum_theme": ""}
+    return ToolkitChoices(gtk_dark=False, desktop_color_scheme="prefer-light", **common), ToolkitChoices(gtk_dark=True, desktop_color_scheme="prefer-dark", **common)  # type: ignore[arg-type]
+
+
+def test_light_style_gets_a_light_overview_and_dark_goes_back_to_gnome(configuration: Configuration) -> None:
+    runner = ShellRunner()
+    backend = shell_theme(configuration, runner)
+    light, dark = light_and_dark()
+    snapshot = backend.snapshot_settings()
+    backend.apply(Appearance(), light)
+    assert runner.gsettings_values["org.gnome.shell.extensions.user-theme/name"] == f"'{THEME_NAME}'"
+    stylesheet = configuration.data_home / "themes" / THEME_NAME / "gnome-shell" / "gnome-shell.css"
+    text = stylesheet.read_text()
+    assert text.startswith('@import url("resource:///org/gnome/shell/theme/gnome-shell-light.css");')
+    assert "#overviewGroup" in text and "#dash .dash-background" in text
+    assert USER_THEME_UUID in runner.gsettings_values["org.gnome.shell/enabled-extensions"]
+    assert runner.gsettings_values["org.gnome.shell/disabled-extensions"] == "['other@x']"
+    backend.apply(Appearance(), dark)
+    assert runner.gsettings_values["org.gnome.shell.extensions.user-theme/name"] == "''"
+    backend.apply(Appearance(), light)
+    backend.restore_settings(snapshot)
+    assert runner.gsettings_values["org.gnome.shell.extensions.user-theme/name"] == "''"
+
+
+def test_a_shell_theme_the_user_chose_is_kept(configuration: Configuration) -> None:
+    runner = ShellRunner()
+    runner.gsettings_values["org.gnome.shell.extensions.user-theme/name"] = "'Orchis'"
+    backend = shell_theme(configuration, runner)
+    light, dark = light_and_dark()
+    backend.apply(Appearance(), light)
+    backend.apply(Appearance(), dark)
+    assert runner.gsettings_values["org.gnome.shell.extensions.user-theme/name"] == "'Orchis'"
+    assert not (configuration.data_home / "themes" / THEME_NAME).exists()

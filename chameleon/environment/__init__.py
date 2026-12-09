@@ -23,6 +23,9 @@ class Environment:
         self.xcursor_reader = XcursorReader()
         data_directories = [configuration.data_home, *configuration.data_dirs]
         self.tiling_settings = ExtensionSettings(self.command_runner, data_directories, "tiling-my-gnome@augvic", "org.gnome.shell.extensions.tiling-my-gnome")
+        self.user_theme_settings = ExtensionSettings(
+            self.command_runner, data_directories, "user-theme@gnome-shell-extensions.gcampax.github.com", "org.gnome.shell.extensions.user-theme"
+        )
         self.blur_settings = ExtensionSettings(self.command_runner, data_directories, "blur-my-shell@aunetx", "org.gnome.shell.extensions.blur-my-shell")
         self.display_manager: DisplayManager = DisplayManagerDetector(configuration.system_root).detect()
         self.login_screen_helper = LoginScreenHelper(self.command_runner, configuration.system_root)

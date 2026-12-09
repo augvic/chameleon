@@ -11,6 +11,7 @@ from .blur_my_shell.variant_dictionary import VariantDictionary
 from .cursor_fallback import CursorFallback
 from .fontconfig import Fontconfig
 from .gnome_settings import GnomeSettings
+from .gnome_shell_theme import GnomeShellTheme
 from .gtk2 import Gtk2
 from .gtk3 import Gtk3
 from .gtk4 import Gtk4
@@ -60,6 +61,7 @@ class Backends:
         self.app_fonts = AppFonts(configuration, environment.managed_block, font_formatter)
         self.all: list[Backend] = [
             GnomeSettings(environment.gsettings, font_formatter, color_math),
+            GnomeShellTheme(configuration, environment.user_theme_settings, environment.gsettings),
             Gtk2(configuration, catalog.gtk_themes, font_formatter),
             Gtk3(configuration, environment.ini_editor, environment.managed_block, font_formatter, accent_stylesheet, custom_scheme_builder),
             Gtk4(configuration, catalog.gtk_themes, environment.ini_editor, environment.managed_block, font_formatter, accent_stylesheet, custom_scheme_builder),
@@ -100,6 +102,7 @@ __all__ = [
     "CursorFallback",
     "Fontconfig",
     "GnomeSettings",
+    "GnomeShellTheme",
     "Gtk2",
     "Gtk3",
     "Gtk4",
