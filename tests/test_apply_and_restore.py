@@ -186,7 +186,7 @@ def test_qt_color_scheme_builds_a_complete_breeze_scheme_with_the_accent(configu
         assert scheme["Colors:Selection"]["BackgroundNormal"] == "22,160,133"
     sections = IniEditor().read(kdeglobals)
     assert sections["KDE"]["AutomaticLookAndFeel"] == "false"
-    assert len([call for call in command_runner.calls if call[:2] == ["gdbus", "emit"]]) == 1
+    assert len([call for call in command_runner.calls if "org.kde.kconfig.notify.ConfigChanged" in call]) == 1
     assert generated_scheme(configuration, applied_names[0])["General"]["X-Chameleon-Base"] == "BreezeDark"
     assert sections["General"]["ColorScheme"] == scheme["General"]["Name"]
     assert sections["General"]["ColorScheme"].startswith("Chameleon-")
@@ -301,6 +301,31 @@ def test_kde_dialogs_are_restarted_to_pick_up_new_colors(configuration: Configur
     write_breeze_schemes(configuration)
     build(configuration, command_runner).apply_appearance.execute(Appearance())
     assert ["systemctl", "--user", "--no-block", "try-restart", "plasma-xdg-desktop-portal-kde.service"] in command_runner.calls
+
+
+def test_open_kde_apps_reload_palette_and_icons_twice(configuration: Configuration, command_runner: FakeCommandRunner) -> None:
+    """Running KDE apps recolor icons with the palette they had a moment before; a second round lines them up."""
+    write_breeze_schemes(configuration)
+    build(configuration, command_runner).apply_appearance.execute(Appearance())
+    signals = [call[call.index("--signal") + 1 :] for call in command_runner.calls if call[:2] == ["gdbus", "emit"] and "--signal" in call]
+    round_of_signals = [
+        ["org.kde.KGlobalSettings.notifyChange", "0", "0"],
+        ["org.kde.KGlobalSettings.notifyChange", "4", "0"],
+        ["org.kde.KIconLoader.iconChanged", "0"],
+    ]
+    assert signals[-6:] == round_of_signals * 2
+
+
+def test_generated_scheme_drops_the_base_translated_names(configuration: Configuration, command_runner: FakeCommandRunner) -> None:
+    write_breeze_schemes(configuration)
+    light = configuration.data_dirs[0] / "color-schemes" / "BreezeLight.colors"
+    light.write_text(light.read_text() + "\n[General]\nName=Breeze Light\nName[pt_BR]=Breeze Light\n")
+    appearance = Appearance()
+    appearance.themes.qt_color_scheme = "BreezeLight"
+    build(configuration, command_runner).apply_appearance.execute(appearance)
+    general = generated_scheme(configuration)["General"]
+    assert general["Name"].startswith("Chameleon-")
+    assert not any(key.startswith("Name[") for key in general)
 
 
 def test_custom_scheme_is_saved_for_qt_and_applied_to_gtk(configuration: Configuration, command_runner: FakeCommandRunner) -> None:

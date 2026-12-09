@@ -9,6 +9,9 @@ from ..kde_scheme_writer import KdeSchemeWriter
 
 KDE_PORTAL_SERVICE = "plasma-xdg-desktop-portal-kde.service"
 AUTOMATIC_LOOK_AND_FEEL = "AutomaticLookAndFeel"
+# KGlobalSettings::ChangeType values.
+PALETTE_CHANGED = 0
+ICON_CHANGED = 4
 
 
 class KdeApplications:
@@ -48,6 +51,7 @@ class KdeApplications:
     def restore_settings(self, values: dict[str, str]) -> None:
         self.notify_look_and_feel()
         self.icon_cache.unlink(missing_ok=True)
+        self.notify_running_applications()
         self.restart_kde_dialogs()
 
     def apply(self, appearance: Appearance, toolkits: ToolkitChoices) -> None:
@@ -68,7 +72,20 @@ class KdeApplications:
         if automatic_look_and_feel:
             self.notify_look_and_feel()
         self.icon_cache.unlink(missing_ok=True)
+        self.notify_running_applications()
         self.restart_kde_dialogs()
+
+    def notify_running_applications(self) -> None:
+        """Outside Plasma nothing else tells open KDE apps that kdeglobals changed, so they keep the old look, or
+        mix it with the new one. Icons are recolored with the palette the app had when they reload, which lags one
+        step behind on the first round: the second round brings palette and icons in line."""
+        for _round in range(2):
+            self.emit_global_change(PALETTE_CHANGED)
+            self.emit_global_change(ICON_CHANGED)
+            self.command_runner.run(["gdbus", "emit", "--session", "--object-path", "/KIconLoader", "--signal", "org.kde.KIconLoader.iconChanged", "0"])
+
+    def emit_global_change(self, change: int) -> None:
+        self.command_runner.run(["gdbus", "emit", "--session", "--object-path", "/KGlobalSettings", "--signal", "org.kde.KGlobalSettings.notifyChange", str(change), "0"])
 
     def notify_look_and_feel(self) -> None:
         # KConfigWatcher expects the changed keys as byte arrays and reloads kdeglobals on this signal.

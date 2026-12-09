@@ -24,7 +24,11 @@ class ColorSchemeComposer:
         sections = self.scheme_sections(path) if path is not None else {}
         self.fill_missing_groups(sections)
         self.apply_accent(sections, accent)
-        sections.setdefault("General", {})["X-Chameleon-Base"] = base
+        general = sections.setdefault("General", {})
+        # The base's translated names would list the generated scheme as a second "Breeze Light" in KDE apps' menus.
+        for key in [key for key in general if key.startswith("Name[")]:
+            del general[key]
+        general["X-Chameleon-Base"] = base
         return sections
 
     def scheme_sections(self, path: Path) -> Sections:
