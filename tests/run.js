@@ -5,7 +5,7 @@ import GLib from 'gi://GLib';
 
 const project = System.programPath.replace(/\/tests\/run\.js$/, '');
 const root = `${project}/build/theme_my_gnome`;
-const { ColorMath, BorderGradient } = await import(`file://${root}/palette/index.js`);
+const { AccentStylesheet, BorderGradient, ColorMath, CustomSchemeBuilder, QtPaletteBuilder, SvgRecolorer } = await import(`file://${root}/palette/index.js`);
 const { Appearances, CustomScheme } = await import(`file://${root}/models/index.js`);
 const { AppearanceCodec, CustomSchemeCodec } = await import(`file://${root}/serialization/index.js`);
 const { ProfileFormatError } = await import(`file://${root}/errors/index.js`);
@@ -81,6 +81,30 @@ const old = schemes.loads(chameleonScheme, 'old');
 check('Chameleon schemes stay opaque', old.opacity === 100 && old.blur === 0 && !old.translucent && old.background === '#ffffff');
 const wild = schemes.loads(schemes.dumps(glass).replace('"opacity": 80', '"opacity": 5').replace('"blur": 50', '"blur": 300'), 'glass');
 check('scheme limits', wild.opacity === 40 && wild.blur === 100);
+
+// ── Palette ──────────────────────────────────────────────────────────────
+const builder = new CustomSchemeBuilder(math);
+for (const [slug, expected] of Object.entries(parity.schemes)) {
+    const scheme = new CustomScheme(...expected.fields);
+    check(`${slug} is dark`, builder.isDark(scheme) === expected.dark);
+    check(`${slug} header text`, builder.headerText(scheme) === expected.header_text);
+    check(`${slug} gtk3 rules`, eq(builder.gtk3Rules(scheme), expected.gtk3), `\n${builder.gtk3Rules(scheme).join('\n')}`);
+    check(`${slug} gtk4 rules`, eq(builder.gtk4Rules(scheme), expected.gtk4), `\n${builder.gtk4Rules(scheme).join('\n')}`);
+    check(`${slug} kde scheme`, builder.renderKde(builder.kdeSections(scheme)) === expected.kde, `\n${builder.renderKde(builder.kdeSections(scheme))}`);
+}
+const accents = new AccentStylesheet(math);
+for (const [accent, expected] of Object.entries(parity.accents)) {
+    check(`accent gtk3 ${accent}`, eq(accents.gtk3Rules(accent), expected.gtk3));
+    check(`accent gtk4 ${accent}`, eq(accents.gtk4Rules(accent), expected.gtk4));
+}
+const qtPalettes = new QtPaletteBuilder(math);
+for (const [key, expected] of Object.entries(parity.qt_palettes)) {
+    const [dark, accent] = key.split(':');
+    check(`qt palette ${key}`, qtPalettes.qtCtScheme(dark === 'True', accent) === expected, qtPalettes.qtCtScheme(dark === 'True', accent));
+}
+const recolorer = new SvgRecolorer(math);
+for (const [target, expected] of Object.entries(parity.recolored))
+    check(`recolor ${target}`, recolorer.recolor(parity.svg, target) === expected, recolorer.recolor(parity.svg, target));
 
 print(`${passed} passed, ${failures} failed`);
 if (failures > 0)
