@@ -10,16 +10,17 @@ import { WALLPAPER_FITS } from '../../../models/index.js';
 import type { WallpaperFit } from '../../../models/index.js';
 import { choiceRow, draftPage } from '../../page_kit/index.js';
 import type { PageContext } from '../../page_kit/index.js';
+import { _, N_ } from '../../../translation/index.js';
 
 const THUMBNAIL_WIDTH = 160;
 const THUMBNAIL_HEIGHT = 90;
-const FIT_LABELS: Record<WallpaperFit, string> = { zoom: 'Fill the screen', scaled: 'Fit inside', stretched: 'Stretch', centered: 'Center', wallpaper: 'Tile', spanned: 'Span all screens' };
+const FIT_LABELS: Record<WallpaperFit, string> = { zoom: N_('Fill the screen'), scaled: N_('Fit inside'), stretched: N_('Stretch'), centered: N_('Center'), wallpaper: N_('Tile'), spanned: N_('Span all screens') };
 
 /** The desktop's picture and the lock screen's, from the pictures installed and the user's own. */
 export function wallpaperPage(context: PageContext, root: Composition): Adw.PreferencesPage {
-    const page = draftPage(context, 'Wallpaper', 'theme-my-gnome-wallpaper-symbolic');
-    const gallery = new Adw.PreferencesGroup({ title: 'Desktop', description: 'Pictures you add are kept with Theme My GNOME, so moving the original changes nothing.' });
-    const add = new Gtk.Button({ icon_name: 'list-add-symbolic', tooltip_text: 'Add a picture', css_classes: ['flat'], valign: Gtk.Align.CENTER });
+    const page = draftPage(context, _('Wallpaper'), 'theme-my-gnome-wallpaper-symbolic');
+    const gallery = new Adw.PreferencesGroup({ title: _('Desktop'), description: _('Pictures you add are kept with Theme My GNOME, so moving the original changes nothing.') });
+    const add = new Gtk.Button({ icon_name: 'list-add-symbolic', tooltip_text: _('Add a picture'), css_classes: ['flat'], valign: Gtk.Align.CENTER });
     gallery.header_suffix = add;
     const flow = new Gtk.FlowBox({ selection_mode: Gtk.SelectionMode.SINGLE, max_children_per_line: 4, min_children_per_line: 2, column_spacing: 8, row_spacing: 8, homogeneous: true });
     gallery.add(flow);
@@ -57,11 +58,11 @@ export function wallpaperPage(context: PageContext, root: Composition): Adw.Pref
         });
     };
     add.connect('clicked', () => {
-        const filter = new Gtk.FileFilter({ name: 'Pictures' });
+        const filter = new Gtk.FileFilter({ name: _('Pictures') });
         filter.add_pixbuf_formats();
         const filters = new Gio.ListStore({ item_type: Gtk.FileFilter.$gtype });
         filters.append(filter);
-        new Gtk.FileDialog({ title: 'Add a Picture', filters }).open(context.window, null, (dialog, result) => {
+        new Gtk.FileDialog({ title: _('Add a Picture'), filters }).open(context.window, null, (dialog, result) => {
             let file: Gio.File | null = null;
             try {
                 file = dialog!.open_finish(result);
@@ -77,12 +78,12 @@ export function wallpaperPage(context: PageContext, root: Composition): Adw.Pref
     });
 
     const options = new Adw.PreferencesGroup();
-    options.add(choiceRow('Picture fit', WALLPAPER_FITS.map(fit => [fit, FIT_LABELS[fit]] as const), context.draft.appearance.wallpaper.fit, fit => context.draft.edit(appearance => {
+    options.add(choiceRow(_('Picture fit'), WALLPAPER_FITS.map(fit => [fit, _(FIT_LABELS[fit])] as const), context.draft.appearance.wallpaper.fit, fit => context.draft.edit(appearance => {
         appearance.wallpaper.fit = fit as WallpaperFit;
     })));
-    const same = new Adw.SwitchRow({ title: 'Lock screen uses the same picture', active: !context.draft.appearance.wallpaper.lockScreen });
-    const lock = new Adw.ActionRow({ title: 'Lock screen picture', subtitle: GLib.path_get_basename(context.draft.appearance.wallpaper.lockScreen || '') });
-    const pick = new Gtk.Button({ label: 'Choose…', valign: Gtk.Align.CENTER });
+    const same = new Adw.SwitchRow({ title: _('Lock screen uses the same picture'), active: !context.draft.appearance.wallpaper.lockScreen });
+    const lock = new Adw.ActionRow({ title: _('Lock screen picture'), subtitle: GLib.path_get_basename(context.draft.appearance.wallpaper.lockScreen || '') });
+    const pick = new Gtk.Button({ label: _('Choose…'), valign: Gtk.Align.CENTER });
     lock.add_suffix(pick);
     lock.visible = !same.active;
     same.connect('notify::active', () => {
@@ -93,7 +94,7 @@ export function wallpaperPage(context: PageContext, root: Composition): Adw.Pref
             });
     });
     pick.connect('clicked', () => {
-        new Gtk.FileDialog({ title: 'Lock Screen Picture' }).open(context.window, null, (dialog, result) => {
+        new Gtk.FileDialog({ title: _('Lock Screen Picture') }).open(context.window, null, (dialog, result) => {
             try {
                 const path = dialog!.open_finish(result)?.get_path();
                 const stored = path ? context.attempt(() => root.actions.storeWallpaper.execute(path)) : undefined;

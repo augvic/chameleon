@@ -3,6 +3,7 @@ import Gdk from 'gi://Gdk';
 import Gtk from 'gi://Gtk';
 
 import type { Draft } from '../draft/index.js';
+import { _ } from '../../translation/index.js';
 
 /** What every page shares: the draft, applying it, and telling the user about problems. */
 export interface PageContext {
@@ -16,7 +17,7 @@ export interface PageContext {
 
 /** A page with a banner that offers to apply the draft whenever it holds changes. */
 export function draftPage(context: PageContext, title: string, iconName: string): Adw.PreferencesPage {
-    const banner = new Adw.Banner({ title: 'Changes not applied yet', button_label: 'Apply', revealed: context.draft.pending });
+    const banner = new Adw.Banner({ title: _('Changes not applied yet'), button_label: _('Apply'), revealed: context.draft.pending });
     banner.connect('button-clicked', () => context.apply());
     context.draft.connect('changed', () => {
         banner.revealed = context.draft.pending;

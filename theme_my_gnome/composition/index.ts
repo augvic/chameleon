@@ -63,8 +63,11 @@ export function compose(directory: string, settings: Gio.Settings, logger: Logge
     const colorSchemes = new catalogs.ColorSchemes(kdeSchemes, kvantumThemes, customSchemes, math, schemeBuilder);
     const wallpapers = new catalogs.Wallpapers(configuration, files, sorting);
     const portalBackends = new catalogs.PortalBackends(configuration, files, sorting);
-    const synchronization = new Synchronization(
-        new catalogs.QtStyles(files), new catalogs.QtPlatformThemes(files, new environment.Programs()), kvantumThemes, colorSchemes, schemeBuilder, iconFamilies, gtkThemes);
+    const qtStyles = new catalogs.QtStyles(files);
+    const qtPlatformThemes = new catalogs.QtPlatformThemes(files, new environment.Programs());
+    const synchronization = new Synchronization(qtStyles, qtPlatformThemes, kvantumThemes, colorSchemes, schemeBuilder, iconFamilies, gtkThemes);
+    const asyncRunner = new environment.AsyncRunner();
+    const packageInstaller = new environment.PackageInstaller(asyncRunner, files, configuration.systemRoot);
 
     const shellStyles = new RecordedShellStyles();
     const loginHelper = new environment.LoginScreenHelper(runner, files, configuration.systemRoot, `${directory}/environment/login_screen_helper/theme-my-gnome-login-screen.sh`);
@@ -101,6 +104,7 @@ export function compose(directory: string, settings: Gio.Settings, logger: Logge
             colorSchemes, customSchemes, iconFamilies, wallpapers, portalBackends,
             cursorThemes: new catalogs.CursorThemes(iconThemes, new environment.XcursorReader(files), files),
             fontFamilies: new catalogs.FontFamilies(sorting),
+            addOns: new catalogs.AddOns(packageInstaller, gtkThemes, kvantumThemes, qtPlatformThemes, qtStyles, tilingSettings),
         },
         actions: {
             applyAppearance: new actions.ApplyAppearance(all, synchronization,
@@ -120,6 +124,9 @@ export function compose(directory: string, settings: Gio.Settings, logger: Logge
             saveCustomScheme: new actions.SaveCustomScheme(configuration, customSchemes, schemeCodec, schemeBuilder, math, files),
             deleteCustomScheme: new actions.DeleteCustomScheme(configuration, customSchemes, files),
             storeWallpaper: new actions.StoreWallpaper(configuration, wallpapers, files),
+            installAddOns: new actions.InstallAddOns(packageInstaller,
+                new environment.ExtensionInstaller(asyncRunner, files, configuration.join(configuration.cacheHome, 'theme-my-gnome', 'downloads'))),
+            migrateFromChameleon: new actions.MigrateFromChameleon(configuration, preferences, gsettings, files),
         },
     };
 }

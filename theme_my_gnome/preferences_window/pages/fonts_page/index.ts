@@ -6,14 +6,15 @@ import { ANTIALIASING, HINTING } from '../../../models/index.js';
 import type { Antialiasing, Appearance, FontSpec, Hinting } from '../../../models/index.js';
 import { choiceRow, draftPage } from '../../page_kit/index.js';
 import type { PageContext } from '../../page_kit/index.js';
+import { _, N_ } from '../../../translation/index.js';
 
 type SystemFont = 'interface' | 'document' | 'monospace' | 'windowTitle';
 const SYSTEM_FONTS: readonly (readonly [SystemFont, string, boolean])[] = [
-    ['interface', 'Interface', false], ['document', 'Documents', false], ['monospace', 'Monospace', true], ['windowTitle', 'Window titles', false],
+    ['interface', N_('Interface'), false], ['document', N_('Documents'), false], ['monospace', N_('Monospace'), true], ['windowTitle', N_('Window titles'), false],
 ];
 const TERMINALS = [['kitty', 'kitty'], ['foot', 'foot'], ['ghostty', 'Ghostty']] as const;
-const ANTIALIASING_LABELS: Record<Antialiasing, string> = { none: 'None', grayscale: 'Standard (grayscale)', rgba: 'Subpixel (for LCD screens)' };
-const HINTING_LABELS: Record<Hinting, string> = { none: 'None', slight: 'Slight', medium: 'Medium', full: 'Full' };
+const ANTIALIASING_LABELS: Record<Antialiasing, string> = { none: N_('None'), grayscale: N_('Standard (grayscale)'), rgba: N_('Subpixel (for LCD screens)') };
+const HINTING_LABELS: Record<Hinting, string> = { none: N_('None'), slight: N_('Slight'), medium: N_('Medium'), full: N_('Full') };
 
 function fontButton(font: FontSpec, monospace: boolean, picked: (font: FontSpec) => void): Gtk.FontDialogButton {
     const dialog = new Gtk.FontDialog();
@@ -34,38 +35,38 @@ function fontButton(font: FontSpec, monospace: boolean, picked: (font: FontSpec)
 
 /** The desktop's fonts, how they are drawn, and the fonts of terminals that keep their own. */
 export function fontsPage(context: PageContext): Adw.PreferencesPage {
-    const page = draftPage(context, 'Fonts', 'theme-my-gnome-fonts-symbolic');
+    const page = draftPage(context, _('Fonts'), 'theme-my-gnome-fonts-symbolic');
     const groups: Adw.PreferencesGroup[] = [];
     const edit = (change: (appearance: Appearance) => void) => context.draft.edit(change);
     const build = () => {
         for (const group of groups.splice(0))
             page.remove(group);
         const fonts = context.draft.appearance.fonts;
-        const system = new Adw.PreferencesGroup({ title: 'Fonts', description: 'GTK, Qt and GNOME Shell use them alike.' });
+        const system = new Adw.PreferencesGroup({ title: _('Fonts'), description: _('GTK, Qt and GNOME Shell use them alike.') });
         for (const [field, title, monospace] of SYSTEM_FONTS) {
-            const row = new Adw.ActionRow({ title });
+            const row = new Adw.ActionRow({ title: _(title) });
             row.add_suffix(fontButton(fonts[field], monospace, font => edit(appearance => {
                 appearance.fonts[field] = font;
             })));
             system.add(row);
         }
-        const scaling = new Adw.SpinRow({ title: 'Text scaling', digits: 2, adjustment: new Gtk.Adjustment({ lower: 0.5, upper: 3, step_increment: 0.05, page_increment: 0.25, value: fonts.scaling }) });
+        const scaling = new Adw.SpinRow({ title: _('Text scaling'), digits: 2, adjustment: new Gtk.Adjustment({ lower: 0.5, upper: 3, step_increment: 0.05, page_increment: 0.25, value: fonts.scaling }) });
         scaling.connect('notify::value', () => edit(appearance => {
             appearance.fonts.scaling = Math.round(scaling.value * 100) / 100;
         }));
         system.add(scaling);
-        const rendering = new Adw.PreferencesGroup({ title: 'Rendering' });
-        rendering.add(choiceRow('Smoothing', ANTIALIASING.map(value => [value, ANTIALIASING_LABELS[value]] as const), fonts.antialiasing, value => edit(appearance => {
+        const rendering = new Adw.PreferencesGroup({ title: _('Rendering') });
+        rendering.add(choiceRow(_('Smoothing'), ANTIALIASING.map(value => [value, _(ANTIALIASING_LABELS[value])] as const), fonts.antialiasing, value => edit(appearance => {
             appearance.fonts.antialiasing = value as Antialiasing;
         })));
-        rendering.add(choiceRow('Hinting', HINTING.map(value => [value, HINTING_LABELS[value]] as const), fonts.hinting, value => edit(appearance => {
+        rendering.add(choiceRow(_('Hinting'), HINTING.map(value => [value, _(HINTING_LABELS[value])] as const), fonts.hinting, value => edit(appearance => {
             appearance.fonts.hinting = value as Hinting;
         })));
-        const terminals = new Adw.PreferencesGroup({ title: 'Terminals', description: 'Terminals that keep their own font settings. Off leaves a terminal as it is.' });
+        const terminals = new Adw.PreferencesGroup({ title: _('Terminals'), description: _('Terminals that keep their own font settings. Off leaves a terminal as it is.') });
         for (const [application, title] of TERMINALS) {
             const current = fonts.appFonts.find(entry => entry.application === application);
             const row = new Adw.ExpanderRow({ title, show_enable_switch: true, enable_expansion: current !== undefined });
-            const font = new Adw.ActionRow({ title: 'Font' });
+            const font = new Adw.ActionRow({ title: _('Font') });
             let chosen = current?.font ?? { ...fonts.monospace };
             const store = () => edit(appearance => {
                 appearance.fonts.appFonts = appearance.fonts.appFonts.filter(entry => entry.application !== application);

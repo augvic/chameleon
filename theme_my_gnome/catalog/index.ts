@@ -15,3 +15,4 @@ export { Sorting } from './sorting/index.js';
 export { ThemeDirectories } from './theme_directories/index.js';
 export { Wallpapers } from './wallpapers/index.js';
 export { DesktopEntries } from './desktop_entries/index.js';
+export { AddOns, TILING_MY_GNOME, TILING_MY_GNOME_RELEASE } from './add_ons/index.js';

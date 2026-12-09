@@ -40,7 +40,7 @@ below is what to install. Progress:
   the Shell stylesheet, the D-Bus service for the preferences window
 - [x] Blur, in place of Blur my Shell: top bar, menus and Dash to Dock tinted with the scheme, and translucent windows
 - [x] Preferences: schemes and their editor, accent, wallpaper, borders, icons, cursors, fonts, dialogs, profiles, backups
-- [ ] Migration from Chameleon, add-ons, translations
+- [x] Migration from Chameleon (profiles, schemes, backups, settings, its switcher shortcut), add-ons, translations (pt_BR)
 
 The extension is built with `make` and needs `node` and `npm`, `glib-compile-schemas`, `gjs` (tests), `msgfmt`
 (translations) and `zip` (`make pack`). The test suite compares its results with Chameleon's (`tests/fixtures/`).

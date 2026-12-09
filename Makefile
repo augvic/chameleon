@@ -42,7 +42,7 @@ build: node_modules
 # Extract every _('…') string from the sources into the translation template.
 pot:
 	mkdir -p $(PO_DIR)
-	xgettext --no-wrap --from-code=UTF-8 --language=JavaScript --keyword=_ --add-comments=Translators: \
+	xgettext --no-wrap --from-code=UTF-8 --language=JavaScript --keyword=_ --keyword=N_ --keyword=ngettext:1,2 --add-comments=Translators: \
 		--package-name="Theme My GNOME" --msgid-bugs-address="https://github.com/augvic/theme-my-gnome/issues" \
 		--output=$(POT) $$(find $(SRC) -name '*.ts' | sort)
 

@@ -5,17 +5,18 @@ import type { Composition } from '../../../composition/index.js';
 import { MAX_BORDER_COLORS } from '../../../palette/index.js';
 import { colorButton, draftPage } from '../../page_kit/index.js';
 import type { PageContext } from '../../page_kit/index.js';
+import { _ } from '../../../translation/index.js';
 
 type Field = 'focused' | 'unfocused';
 
 /** The borders Tiling My GNOME draws around windows: one color, or a gradient of several. */
 export function windowBordersPage(context: PageContext, root: Composition): Adw.PreferencesPage {
-    const page = draftPage(context, 'Window Borders', 'theme-my-gnome-borders-symbolic');
+    const page = draftPage(context, _('Window Borders'), 'theme-my-gnome-borders-symbolic');
     if (!root.tilingSettings.isAvailable()) {
-        page.add(new Adw.PreferencesGroup({ title: 'Window Borders', description: 'Install Tiling My GNOME to draw colored borders around windows.' }));
+        page.add(new Adw.PreferencesGroup({ title: _('Window Borders'), description: _('Install Tiling My GNOME to draw colored borders around windows.') }));
         return page;
     }
-    const sections = ([['focused', 'Focused window', 'The window you are typing in.'], ['unfocused', 'Other windows', 'Every window that is not focused.']] as const)
+    const sections = ([['focused', _('Focused window'), _('The window you are typing in.')], ['unfocused', _('Other windows'), _('Every window that is not focused.')]] as const)
         .map(([field, title, description]) => section(context, field, title, description));
     for (const group of sections)
         page.add(group.group);
@@ -25,9 +26,9 @@ export function windowBordersPage(context: PageContext, root: Composition): Adw.
 
 function section(context: PageContext, field: Field, title: string, description: string) {
     const group = new Adw.PreferencesGroup({ title, description });
-    const accent = new Gtk.Button({ label: 'Use the accent color', css_classes: ['flat'], valign: Gtk.Align.CENTER });
+    const accent = new Gtk.Button({ label: _('Use the accent color'), css_classes: ['flat'], valign: Gtk.Align.CENTER });
     group.header_suffix = accent;
-    const row = new Adw.ActionRow({ title: 'Colors', subtitle: 'Several colors make a gradient' });
+    const row = new Adw.ActionRow({ title: _('Colors'), subtitle: _('Several colors make a gradient') });
     const box = new Gtk.Box({ spacing: 6, valign: Gtk.Align.CENTER });
     row.add_suffix(box);
     group.add(row);
@@ -49,12 +50,12 @@ function section(context: PageContext, field: Field, title: string, description:
             });
         })));
         if (colors.length > 0) {
-            const remove = new Gtk.Button({ icon_name: 'list-remove-symbolic', tooltip_text: 'Remove the last color', css_classes: ['flat'] });
+            const remove = new Gtk.Button({ icon_name: 'list-remove-symbolic', tooltip_text: _('Remove the last color'), css_classes: ['flat'] });
             remove.connect('clicked', () => set(colors.slice(0, -1)));
             box.append(remove);
         }
         if (colors.length < MAX_BORDER_COLORS) {
-            const add = new Gtk.Button({ icon_name: 'list-add-symbolic', tooltip_text: 'Add a color', css_classes: ['flat'] });
+            const add = new Gtk.Button({ icon_name: 'list-add-symbolic', tooltip_text: _('Add a color'), css_classes: ['flat'] });
             add.connect('clicked', () => set([...colors, colors[colors.length - 1] ?? context.draft.appearance.colors.accent]));
             box.append(add);
         }

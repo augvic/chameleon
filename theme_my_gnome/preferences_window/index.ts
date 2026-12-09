@@ -5,10 +5,12 @@ import type { Composition } from '../composition/index.js';
 import { SafeError } from '../errors/index.js';
 import type { Logger } from '../logger/index.js';
 import type { Appearance } from '../models/index.js';
+import { offerAddOns } from './add_on_prompt/index.js';
 import { Draft } from './draft/index.js';
 import type { PageContext } from './page_kit/index.js';
 import * as pages from './pages/index.js';
 import { ShellClient } from './shell_client/index.js';
+import { _ } from '../translation/index.js';
 
 /**
  * Theme My GNOME's window: one page per part of the look, all editing one draft that reaches the desktop only when
@@ -43,21 +45,21 @@ export function fillWindow(window: Adw.PreferencesWindow, root: Composition, log
             const applied = root.appearances.copy(draft.appearance);
             shell.apply(codec.dumps(applied)).then(reply => {
                 if ('cancelled' in reply) {
-                    context.toast('Nothing was applied');
+                    context.toast(_('Nothing was applied'));
                     return;
                 }
                 draft.markApplied();
                 refreshBackups();
                 const failures = reply.results.filter(result => !result.succeeded);
                 if (failures.length === 0) {
-                    context.toast('Applied. Apps not reopened show it once they start again.');
+                    context.toast(_('Applied. Apps not reopened show it once they start again.'));
                     return;
                 }
                 const dialog = new Adw.AlertDialog({
-                    heading: 'Applied, with problems',
+                    heading: _('Applied, with problems'),
                     body: failures.map(failure => `${failure.label}: ${failure.message}`).join('\n\n'),
                 });
-                dialog.add_response('close', 'Close');
+                dialog.add_response('close', _('Close'));
                 dialog.present(window);
             }).catch(error => {
                 logger.error('Applying failed', error);
@@ -78,6 +80,11 @@ export function fillWindow(window: Adw.PreferencesWindow, root: Composition, log
         window.add(page);
     window.set_default_size(1040, 780);
     window.search_enabled = false;
+    // Once the window is up, so the question is not lost behind it.
+    const shown = window.connect('map', () => {
+        window.disconnect(shown);
+        offerAddOns(context, root);
+    });
 
     // The quick switcher applied a profile: the window shows it, unless the user is in the middle of changes.
     preferences.connectCurrentProfile(() => {

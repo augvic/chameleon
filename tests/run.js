@@ -825,6 +825,90 @@ const { AppProcesses } = await import(`file://${root}/environment/index.js`);
     same('listeners hear each change', heard, ['changed', 'changed', 'replaced', 'changed', 'replaced', 'changed']);
 }
 
+// ── Taking over from Chameleon ───────────────────────────────────────────
+{
+    const home = GLib.dir_make_tmp('theme-my-gnome-XXXXXX');
+    const legacy = `${home}/.local/share/chameleon`;
+    files.writeText(`${legacy}/profiles/red.json`, codec.dumps(appearances.create()));
+    files.writeText(`${legacy}/profiles/blue.json`, 'chameleon blue\n');
+    files.writeText(`${home}/.local/share/theme-my-gnome/profiles/blue.json`, 'already here\n');
+    files.writeText(`${legacy}/schemes/glass.json`, '{"format": "chameleon-color-scheme"}\n');
+    files.writeText(`${legacy}/backups/original/manifest.json`, '{}\n');
+    files.writeText(`${legacy}/backups/original/files/0000`, 'kept\n');
+    files.writeText(`${legacy}/login-screen.sha256`, 'abc\n');
+    files.writeText(`${legacy}/chameleon.log`, 'log\n');
+    files.writeText(`${legacy}/preferences.json`, JSON.stringify({
+        quick_switch: { enabled: true, shortcut: 'Meta+Alt+P' }, current_profile: `${legacy}/profiles/red.json`,
+        login_screen_unattended: true, reopen_apps: 'always', declined_add_ons: ['kvantum'],
+    }));
+    files.writeText(`${home}/.config/autostart/io.github.chameleon.switcher.desktop`, '[Desktop Entry]\n');
+    const settingsStore = new MemorySettings();
+    settingsStore.values['org.gnome.settings-daemon.plugins.media-keys/custom-keybindings'] =
+        "['/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/custom0/', '/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/chameleon-switcher/']";
+    settingsStore.values['org.gnome.shell.extensions.user-theme/name'] = "'Chameleon-Shell-1a2b'";
+    const remembered = { migrated: false };
+    const fakePreferences = {
+        migratedFromChameleon: () => remembered.migrated, setMigratedFromChameleon: () => { remembered.migrated = true; },
+        setCurrentProfile: path => { remembered.current = path; }, setReopenApps: choice => { remembered.reopen = choice; },
+        setLoginScreenUnattended: allowed => { remembered.unattended = allowed; }, declineAddOns: keys => { remembered.declined = keys; },
+        setQuickSwitch: (enabled, shortcut) => { remembered.quick = [enabled, shortcut]; },
+    };
+    const migration = new actions.MigrateFromChameleon(new Configuration({ HOME: home }), fakePreferences, settingsStore, files);
+    const done = migration.execute();
+    same('what is taken over is told', done, ['1 profile', '1 color scheme', '1 backup', 'settings', "Chameleon's switcher shortcut", "Chameleon's switcher at login", "Chameleon's Shell theme"]);
+    const data = `${home}/.local/share/theme-my-gnome`;
+    check('profiles are copied, never over newer ones', files.isFile(`${data}/profiles/red.json`) && files.readText(`${data}/profiles/blue.json`) === 'already here\n' && files.isFile(`${legacy}/profiles/red.json`));
+    check('schemes, backups and the login screen state come too', files.isFile(`${data}/schemes/glass.json`) && files.readText(`${data}/backups/original/files/0000`) === 'kept\n'
+        && files.readText(`${data}/login-screen.sha256`) === 'abc\n' && !files.exists(`${data}/chameleon.log`));
+    same('settings are taken over', [remembered.current, remembered.reopen, remembered.unattended, remembered.declined, remembered.quick],
+        [`${data}/profiles/red.json`, 'always', true, ['kvantum'], [true, '<Super><Alt>p']]);
+    check("Chameleon's shortcut is removed, others kept", settingsStore.values['org.gnome.settings-daemon.plugins.media-keys/custom-keybindings'] === "['/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/custom0/']");
+    check("Chameleon's switcher no longer starts at login", !files.exists(`${home}/.config/autostart/io.github.chameleon.switcher.desktop`));
+    check("Chameleon's Shell theme is let go", settingsStore.values['org.gnome.shell.extensions.user-theme/name'] === "''");
+    check('it runs once', remembered.migrated && migration.execute().length === 0);
+    same('shortcuts in Qt notation', ['Meta+Alt+P', 'Ctrl+Shift+F5', 'Alt+Space', 'Hyper+X'].map(shortcut => migration.accelerator(shortcut)), ['<Super><Alt>p', '<Control><Shift>F5', '<Alt>space', '']);
+    files.removeTree(home);
+}
+
+// ── Add-ons ──────────────────────────────────────────────────────────────
+{
+    const { PackageInstaller, ExtensionInstaller } = await import(`file://${root}/environment/index.js`);
+    const { AddOns } = await import(`file://${root}/catalog/index.js`);
+    const { CommandResult: Result } = await import(`file://${root}/models/index.js`);
+    const rootDirectory = GLib.dir_make_tmp('theme-my-gnome-XXXXXX');
+    class FakeRunner {
+        constructor(exitCode = 0, stderr = '') { this.calls = []; this.exitCode = exitCode; this.stderr = stderr; }
+        exists() { return true; }
+        async run(argv) { this.calls.push([...argv]); return new Result(this.exitCode, '', this.stderr); }
+    }
+    const installerFor = (osRelease, runner = new FakeRunner()) => {
+        files.writeText(`${rootDirectory}/etc/os-release`, osRelease);
+        return new PackageInstaller(runner, files, rootDirectory);
+    };
+    same('distribution families, derivatives included', ['ID=arch\n', 'ID=manjaro\nID_LIKE=arch\n', 'ID=linuxmint\nID_LIKE="ubuntu debian"\n', 'ID="opensuse-tumbleweed"\n', 'ID=gentoo\n']
+        .map(text => installerFor(text).family()), ['arch', 'arch', 'debian', 'suse', '']);
+    check('adw-gtk3 is not offered where the distribution has none', !installerFor('ID=debian\n').canInstall('adw-gtk3') && installerFor('ID=fedora\n').canInstall('adw-gtk3'));
+    const runner = new FakeRunner();
+    await installerFor('ID=arch\n', runner).install(['kvantum', 'qt6ct']);
+    same('packages install at once through pkexec', runner.calls, [['pkexec', 'pacman', '-S', '--needed', '--noconfirm', 'kvantum', 'qt6ct']]);
+
+    const missingTiling = { isAvailable: () => false };
+    const addOns = new AddOns(installerFor('ID=arch\n'), { find: () => null }, { styleInstalled: () => false }, { recommended: () => '' }, { preferred: () => 'Fusion' }, missingTiling);
+    same('every missing add-on is offered', addOns.missing().map(addOn => addOn.key), ['kvantum', 'adw-gtk3', 'qt6ct', 'breeze', 'tiling-my-gnome@augvic']);
+    const nothingMissing = new AddOns(installerFor('ID=arch\n'), { find: () => ({}) }, { styleInstalled: () => true }, { recommended: () => 'qt6ct' }, { preferred: () => 'Breeze' }, { isAvailable: () => true });
+    same('nothing is offered when all is there', nothingMissing.missing(), []);
+
+    const refused = new FakeRunner(126);
+    const install = new actions.InstallAddOns(installerFor('ID=arch\n', refused), new ExtensionInstaller(refused, files, `${rootDirectory}/downloads`));
+    const results = await install.execute([{ key: 'kvantum', name: 'Kvantum', description: '', kind: 'package' }, { key: 'tiling-my-gnome@augvic', name: 'Tiling My GNOME', description: '', kind: 'release' }]);
+    same('each add-on gets its own result', results.map(result => [result.label, result.succeeded, result.message]),
+        [['Kvantum', false, 'The administrator password was not given.'], ['Tiling My GNOME', false, 'Could not download it: no release found.']]);
+    const fetched = new FakeRunner();
+    await new ExtensionInstaller(fetched, files, `${rootDirectory}/downloads`).installRelease('tiling-my-gnome@augvic', 'https://example.invalid/x.zip');
+    same('a release is downloaded, installed and enabled', fetched.calls.map(call => call.slice(0, 2)), [['curl', '--fail'], ['gnome-extensions', 'install'], ['gnome-extensions', 'enable']]);
+    files.removeTree(rootDirectory);
+}
+
 const canRebuild = GLib.find_program_in_path('glib-compile-resources') !== null
     && GLib.spawn_command_line_sync("python3 -c 'from gi.repository import Gio'")[3] === 0;
 if (canRebuild) {

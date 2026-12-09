@@ -2,6 +2,7 @@ import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 
 import type { WorkerReplies } from '../../environment/index.js';
+import { _ } from '../../translation/index.js';
 
 export type ApplyReply = WorkerReplies['apply'] | { cancelled: true };
 
@@ -19,7 +20,7 @@ export class ShellClient {
                         resolve(JSON.parse(report) as ApplyReply);
                     } catch (error) {
                         reject(error instanceof Error && error.message.includes('UnknownMethod')
-                            ? new Error('Theme My GNOME is not running in GNOME Shell. Log out and back in after installing it.')
+                            ? new Error(_('Theme My GNOME is not running in GNOME Shell. Log out and back in after installing it.'))
                             : error);
                     }
                 });

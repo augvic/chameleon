@@ -53,6 +53,14 @@ export class Preferences {
         this.settings.set_string('shell-blur', look);
     }
 
+    migratedFromChameleon(): boolean {
+        return this.settings.get_boolean('migrated-from-chameleon');
+    }
+
+    setMigratedFromChameleon(): void {
+        this.settings.set_boolean('migrated-from-chameleon', true);
+    }
+
     declinedAddOns(): Set<string> {
         return new Set(this.settings.get_strv('declined-add-ons'));
     }

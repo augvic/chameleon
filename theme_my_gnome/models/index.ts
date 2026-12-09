@@ -20,3 +20,4 @@ export type { AppProcess } from './app_process/index.js';
 export type { AppRelaunch } from './app_relaunch/index.js';
 export type { DesktopEntry } from './desktop_entry/index.js';
 export type { OpenWindow } from './open_window/index.js';
+export type { AddOn } from './add_on/index.js';

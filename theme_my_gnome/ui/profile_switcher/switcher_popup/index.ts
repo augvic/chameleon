@@ -5,6 +5,7 @@ import St from 'gi://St';
 import * as SwitcherPopup from 'resource:///org/gnome/shell/ui/switcherPopup.js';
 
 import type { ProfileSummary } from '../../../environment/index.js';
+import { _ } from '../../../translation/index.js';
 
 const THUMBNAIL_WIDTH = 192;
 const THUMBNAIL_HEIGHT = 108;
@@ -26,7 +27,7 @@ function card(profile: ProfileSummary): { actor: St.Widget; label: St.Label } {
     box.add_child(label);
     const details = new St.BoxLayout({ style_class: 'theme-my-gnome-card-details', x_align: Clutter.ActorAlign.CENTER });
     details.add_child(new St.Widget({ style_class: 'theme-my-gnome-accent', style: `background-color: ${profile.accent};`, y_align: Clutter.ActorAlign.CENTER }));
-    details.add_child(new St.Label({ text: `${profile.scheme} · ${profile.dark ? 'Dark' : 'Light'}`, y_align: Clutter.ActorAlign.CENTER }));
+    details.add_child(new St.Label({ text: `${profile.scheme} · ${profile.dark ? _('Dark') : _('Light')}`, y_align: Clutter.ActorAlign.CENTER }));
     box.add_child(details);
     return { actor: box, label };
 }

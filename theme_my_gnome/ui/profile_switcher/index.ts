@@ -11,6 +11,7 @@ import type { Preferences } from '../../preferences/index.js';
 import type { StShellStyles } from '../../shell_environment/index.js';
 import type { ReopenPrompt } from '../reopen_prompt/index.js';
 import type { ScreenFade } from '../screen_fade/index.js';
+import { _, format } from '../../translation/index.js';
 import { ProfileSwitcherPopup } from './switcher_popup/index.js';
 
 const SHORTCUT_KEY = 'quick-switch';
@@ -68,6 +69,23 @@ export class ProfileSwitcher {
         this.monitor.connect('changed', () => {
             this.profiles = null;
         });
+        void this.migrate();
+    }
+
+    /** Takes over Chameleon's profiles and settings the first time, then reads the profiles. */
+    private async migrate(): Promise<void> {
+        if (!this.preferences.migratedFromChameleon()) {
+            try {
+                const { done } = await this.worker.run({ command: 'migrate' });
+                if (done.length > 0) {
+                    this.logger.info(`Taken over from Chameleon: ${done.join(', ')}`);
+                    Main.notify('Theme My GNOME', format(_('Taken over from Chameleon: %s.'), done.join(', ')));
+                }
+            } catch (error) {
+                this.logger.error("Could not take over Chameleon's profiles and settings", error);
+            }
+            this.profiles = null;
+        }
         void this.summaries();
     }
 
@@ -137,7 +155,7 @@ export class ProfileSwitcher {
             return;
         const profiles = await this.summaries();
         if (profiles.length < 2) {
-            Main.notify('Theme My GNOME', 'Save at least two profiles to switch between them.');
+            Main.notify('Theme My GNOME', _('Save at least two profiles to switch between them.'));
             return;
         }
         const current = Math.max(0, profiles.findIndex(profile => profile.path === this.preferences.currentProfile()));
@@ -182,7 +200,7 @@ export class ProfileSwitcher {
         }
         const text = draft ?? this.fileSystem.readText(profile.path);
         if (text === null) {
-            Main.notifyError('Theme My GNOME', `Could not read the profile ${profile.name}.`);
+            Main.notifyError('Theme My GNOME', format(_('Could not read the profile %s.'), profile.name));
             return null;
         }
         const skipping = await this.updateLoginScreenFirst(text);

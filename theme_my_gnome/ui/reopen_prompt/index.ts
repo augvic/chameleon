@@ -8,6 +8,7 @@ import * as ModalDialog from 'resource:///org/gnome/shell/ui/modalDialog.js';
 import type { ReopenApps } from '../../actions/index.js';
 import type { AppRelaunch } from '../../models/index.js';
 import type { Preferences } from '../../preferences/index.js';
+import { _ } from '../../translation/index.js';
 
 /**
  * Asks before a new look ends and reopens the apps that only show it once they start again, unless the user already
@@ -46,15 +47,15 @@ export class ReopenPrompt {
             const dialog = new ModalDialog.ModalDialog({ styleClass: 'theme-my-gnome-reopen' });
             const names = [...new Set(relaunches.map(relaunch => relaunch.name))].sort((a, b) => a.localeCompare(b));
             dialog.contentLayout.add_child(new Dialog.MessageDialogContent({
-                title: 'Reopen apps',
-                description: 'These open apps show the new look only once they start again. Theme My GNOME can close them and open them again where they were:',
+                title: _('Reopen apps'),
+                description: _('These open apps show the new look only once they start again. Theme My GNOME can close them and open them again where they were:'),
             }));
             dialog.contentLayout.add_child(new St.Label({ text: names.map(name => `•  ${name}`).join('\n'), style_class: 'theme-my-gnome-reopen-apps' }));
             dialog.contentLayout.add_child(new St.Label({
-                text: 'They are closed at once, so save any unsaved work in them first. Apps that do not restore what they showed open on their start page.',
+                text: _('They are closed at once, so save any unsaved work in them first. Apps that do not restore what they showed open on their start page.'),
                 style_class: 'theme-my-gnome-reopen-note',
             }));
-            const remember = new CheckBox("Don't ask again");
+            const remember = new CheckBox(_("Don't ask again"));
             dialog.contentLayout.add_child(remember);
             let answered = false;
             const finish = (choice: 'reopen' | 'not-now' | 'cancel') => {
@@ -66,9 +67,9 @@ export class ReopenPrompt {
                 resolve({ choice, remember: remembered });
             };
             dialog.setButtons([
-                { label: 'Cancel', action: () => finish('cancel'), key: Clutter.KEY_Escape },
-                { label: 'Not now', action: () => finish('not-now') },
-                { label: 'Reopen apps', action: () => finish('reopen'), default: true },
+                { label: _('Cancel'), action: () => finish('cancel'), key: Clutter.KEY_Escape },
+                { label: _('Not now'), action: () => finish('not-now') },
+                { label: _('Reopen apps'), action: () => finish('reopen'), default: true },
             ]);
             // @ts-expect-error ModalDialog's own 'closed' signal is missing from its type declarations.
             dialog.connect('closed', () => {

@@ -1,3 +1,4 @@
+import Gettext from 'gettext';
 import GLib from 'gi://GLib';
 import System from 'system';
 
@@ -31,6 +32,8 @@ function answer(root: Composition, request: WorkerRequest): WorkerReplies[Worker
                 }
             }),
         };
+    case 'migrate':
+        return { done: root.actions.migrateFromChameleon.execute() };
     case 'summarize': {
         const appearance = root.codec.loads(request.profile);
         return { profile: summary(root, '', appearance.name, appearance) };
@@ -56,6 +59,8 @@ function answer(root: Composition, request: WorkerRequest): WorkerReplies[Worker
  */
 try {
     const directory = GLib.path_get_dirname(GLib.filename_from_uri(import.meta.url)[0]);
+    // What the worker reports is shown to the user, so it speaks their language too.
+    Gettext.bindtextdomain('theme-my-gnome', `${directory}/locale`);
     const request = JSON.parse(System.programArgs[0] ?? '') as WorkerRequest;
     const root = compose(directory, extensionSettings(directory), new Logger('theme-my-gnome-worker'));
     print(JSON.stringify({ ok: true, value: answer(root, request) }));

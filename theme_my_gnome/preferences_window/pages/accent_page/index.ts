@@ -4,11 +4,12 @@ import Gtk from 'gi://Gtk';
 import { GNOME_ACCENTS } from '../../../palette/index.js';
 import { colorButton, draftPage, swatch } from '../../page_kit/index.js';
 import type { PageContext } from '../../page_kit/index.js';
+import { _ } from '../../../translation/index.js';
 
 /** The accent color: GNOME's own, or any color; folders take it too. */
 export function accentPage(context: PageContext): Adw.PreferencesPage {
-    const page = draftPage(context, 'Accent Color', 'theme-my-gnome-accent-symbolic');
-    const group = new Adw.PreferencesGroup({ title: 'Accent Color', description: 'Buttons, selections and folder icons take it, in GTK and Qt apps.' });
+    const page = draftPage(context, _('Accent Color'), 'theme-my-gnome-accent-symbolic');
+    const group = new Adw.PreferencesGroup({ title: _('Accent Color'), description: _('Buttons, selections and folder icons take it, in GTK and Qt apps.') });
     const choose = (color: string) => context.draft.edit(appearance => {
         appearance.colors.accent = color;
     });
@@ -22,7 +23,7 @@ export function accentPage(context: PageContext): Adw.PreferencesPage {
         presets.append(button);
     }
     group.add(presets);
-    const custom = new Adw.ActionRow({ title: 'Any color', subtitle: 'GNOME Shell uses the nearest of its own' });
+    const custom = new Adw.ActionRow({ title: _('Any color'), subtitle: _('GNOME Shell uses the nearest of its own') });
     let picker = colorButton(context.draft.appearance.colors.accent, choose);
     custom.add_suffix(picker);
     group.add(custom);

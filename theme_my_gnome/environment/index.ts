@@ -22,3 +22,6 @@ export { WorkerClient } from './worker_client/index.js';
 export type { ProfileSummary, TargetOutcome, WorkerReplies, WorkerRequest } from './worker_client/index.js';
 export { MainLoopClock } from './main_loop_clock/index.js';
 export { SystemProcessControl } from './process_control/index.js';
+export { AsyncRunner } from './async_runner/index.js';
+export { ExtensionInstaller } from './extension_installer/index.js';
+export { PackageInstaller } from './package_installer/index.js';
