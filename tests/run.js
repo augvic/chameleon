@@ -16,7 +16,9 @@ const { Synchronization } = await import(`file://${root}/synchronization/index.j
 const backends = await import(`file://${root}/backends/index.js`);
 const { ManagedBlock } = await import(`file://${root}/environment/index.js`);
 const { FontFormatter } = await import(`file://${root}/formatting/index.js`);
-const { ToolkitChoices } = await import(`file://${root}/models/index.js`);
+const { ToolkitChoices, DisplayManager } = await import(`file://${root}/models/index.js`);
+const { LoginScreenHelper, DisplayManagerDetector } = await import(`file://${root}/environment/index.js`);
+const { CommandResult } = await import(`file://${root}/models/index.js`);
 
 let failures = 0;
 let passed = 0;
@@ -374,6 +376,134 @@ shellTheme.apply(appearances.create(), glassChoices);
 shellTheme.apply(appearances.create(), synchronization.toolkits(appearances.create()));
 check('shell stylesheet loaded, then replaced', loaded.length === 2 && loaded[0] !== loaded[1] && files.isFile(loaded[1]) && !files.exists(loaded[0]), JSON.stringify(loaded));
 files.removeTree(shellScratch);
+
+// ── Login screen (GDM), with the real root helper run unprivileged on a scratch system ──
+/** Runs what pkexec would run, as the user, against the scratch system. */
+class HelperRunner {
+    constructor(systemRoot) { this.systemRoot = systemRoot; this.prompts = []; }
+    exists() { return true; }
+    run(argv, input) {
+        if (argv[0] !== 'pkexec')
+            return new CommandResult(127, '', 'not found');
+        this.prompts.push(argv);
+        const command = argv[1] === '/bin/sh' ? argv.slice(1) : ['/bin/sh', ...argv.slice(1)];
+        const launcher = new Gio.SubprocessLauncher({ flags: Gio.SubprocessFlags.STDOUT_PIPE | Gio.SubprocessFlags.STDERR_PIPE });
+        launcher.setenv('THEME_MY_GNOME_SYSTEM_ROOT', this.systemRoot, true);
+        const process = launcher.spawnv(command);
+        const [, stdout, stderr] = process.communicate_utf8(input ?? null, null);
+        return new CommandResult(process.get_exit_status(), stdout ?? '', stderr ?? '');
+    }
+}
+const scriptPath = `${root}/environment/login_screen_helper/theme-my-gnome-login-screen.sh`;
+const runHelper = (systemRoot, ...argv) => new HelperRunner(systemRoot).run(['pkexec', '/bin/sh', scriptPath, ...argv]);
+const gdm = new DisplayManager('gdm', 'GDM (GNOME)', true, false, '');
+const loginSetup = () => {
+    const loginRoot = GLib.dir_make_tmp('theme-my-gnome-XXXXXX');
+    files.makeDirectories(`${loginRoot}/etc/systemd/system`);
+    GLib.spawn_command_line_sync(`ln -s /usr/lib/systemd/system/gdm.service ${loginRoot}/etc/systemd/system/display-manager.service`);
+    const configuration = new Configuration({ HOME: `${loginRoot}/home`, XDG_DATA_DIRS: `${system}/usr-share`, THEME_MY_GNOME_SYSTEM_ROOT: loginRoot });
+    const runner = new HelperRunner(loginRoot);
+    const permission = { allowed: false, loginScreenUnattended() { return this.allowed; } };
+    const helper = new LoginScreenHelper(runner, files, loginRoot, scriptPath, 'tester');
+    const login = new backends.LoginScreen(configuration, gdm, helper, permission, iconThemes, math, fonts, { exists: () => false, run: () => new CommandResult(1, '', '') }, files);
+    return { loginRoot, runner, permission, helper, login };
+};
+check('GDM is detected', (() => { const { loginRoot } = loginSetup(); const found = new DisplayManagerDetector(loginRoot, files).detect(); files.removeTree(loginRoot); return found.key === 'gdm' && found.supportsAppearance && !found.supportsBackground; })());
+
+for (const { scheme, accent, icons, cursor, arguments: wanted } of parity.login_requests) {
+    const { loginRoot, login } = loginSetup();
+    const appearance = appearances.create();
+    appearance.themes.colorScheme = scheme;
+    appearance.colors.accent = accent;
+    appearance.icons.theme = icons;
+    appearance.cursors.theme = cursor;
+    appearance.fonts.interface = { family: 'NoSuchFamilyAnywhere', size: 10.5 };
+    same(`login request for ${scheme}`, login.request(appearance, synchronization.toolkits(appearance)), wanted);
+    files.removeTree(loginRoot);
+}
+
+{
+    const { loginRoot, runner, login } = loginSetup();
+    files.writeText(`${loginRoot}/etc/dconf/db/gdm.d/90-chameleon`, "[org/gnome/desktop/interface]\naccent-color='red'\n");
+    const appearance = appearances.create();
+    appearance.themes.colorScheme = 'adwaita:dark';
+    appearance.colors.accent = '#e66100';
+    appearance.cursors.theme = 'Bibata';
+    appearance.cursors.size = 32;
+    appearance.icons.theme = 'Papirus';
+    const choices = synchronization.toolkits(appearance);
+    login.apply(appearance, choices);
+    const dconf = files.readText(`${loginRoot}/etc/dconf/db/gdm.d/90-theme-my-gnome`) ?? '';
+    check('GDM gets accent, style, cursor, icons and font', ["accent-color='orange'", "color-scheme='prefer-dark'", "cursor-theme='Bibata'", 'cursor-size=32', "icon-theme='Papirus-Dark'", "font-name='Cantarell 11'"].every(line => dconf.includes(line)), dconf);
+    check("Chameleon's GDM settings are taken away", !files.exists(`${loginRoot}/etc/dconf/db/gdm.d/90-chameleon`));
+    check('GDM gets a system database', (files.readText(`${loginRoot}/etc/dconf/profile/gdm`) ?? '').includes('system-db:gdm'));
+    check('asked with the password', runner.prompts.length === 1 && runner.prompts[0][1] === '/bin/sh' && runner.prompts[0][4] === 'theme-my-gnome-login-screen');
+    login.apply(appearance, choices);
+    check('nothing asked again when nothing changed', runner.prompts.length === 1 && !login.hasChanges(appearance, choices));
+    files.removeTree(loginRoot);
+}
+
+{
+    const { loginRoot, runner, permission, helper, login } = loginSetup();
+    for (const legacy of ['usr/local/libexec/chameleon-login-screen', 'etc/polkit-1/rules.d/50-chameleon-login-screen.rules'])
+        files.writeText(`${loginRoot}/${legacy}`, 'legacy\n');
+    helper.authorize();
+    permission.allowed = true;
+    const rule = files.readText(`${loginRoot}/etc/polkit-1/rules.d/50-theme-my-gnome-login-screen.rules`) ?? '';
+    check('the rule lets this user run only the installed helper', rule.includes('"/usr/local/libexec/theme-my-gnome-login-screen"') && rule.includes('subject.user == "tester"') && rule.includes('subject.active'), rule);
+    check('the installed helper is this one', files.readText(`${loginRoot}/usr/local/libexec/theme-my-gnome-login-screen`) === files.readText(scriptPath));
+    check("Chameleon's helper and rule are gone with the permission given", !files.exists(`${loginRoot}/usr/local/libexec/chameleon-login-screen`) && !files.exists(`${loginRoot}/etc/polkit-1/rules.d/50-chameleon-login-screen.rules`));
+    check('no password needed once allowed', !login.needsPassword());
+    login.apply(appearances.create(), synchronization.toolkits(appearances.create()));
+    check('runs the installed helper', runner.prompts[runner.prompts.length - 1][1] === `${loginRoot}/usr/local/libexec/theme-my-gnome-login-screen`);
+    files.writeText(`${loginRoot}/usr/local/libexec/chameleon-login-screen`, 'legacy\n');
+    helper.revoke();
+    check('taking the permission back removes every helper and rule',
+        ['usr/local/libexec/theme-my-gnome-login-screen', 'etc/polkit-1/rules.d/50-theme-my-gnome-login-screen.rules', 'usr/local/libexec/chameleon-login-screen'].every(path => !files.exists(`${loginRoot}/${path}`)));
+    files.removeTree(loginRoot);
+}
+
+{
+    const refusalRoot = GLib.dir_make_tmp('theme-my-gnome-XXXXXX');
+    const base = ['apply', '--manager', 'gdm', '--accent', '#3584e4', '--accent-foreground', '#ffffff', '--gnome-accent', 'blue'];
+    for (const extra of [['--manager', 'sddm'], ['--image', '/tmp/beach.png'], ['--cursor-theme', '../../etc'], ['--font-name', 'Inter 12\n[Extra]'], ['--accent', 'red'],
+        ['--gdm-colors', '#10202a,#162c38,#22394a,#2b4557,#e6f2f5,red/g;s/x/y'], ['--color-scheme', 'light; rm -rf /']]) {
+        const done = runHelper(refusalRoot, ...base, ...extra);
+        check(`helper refuses ${extra.join(' ')}`, done.exitCode !== 0 && !files.exists(`${refusalRoot}/etc`), done.stderr);
+    }
+    files.removeTree(refusalRoot);
+}
+
+const canRebuild = GLib.find_program_in_path('glib-compile-resources') !== null
+    && GLib.spawn_command_line_sync("python3 -c 'from gi.repository import Gio'")[3] === 0;
+if (canRebuild) {
+    // The state Chameleon left: GNOME Shell's theme rebuilt with its login rules, the original and the stamp beside it.
+    const themeRoot = GLib.dir_make_tmp('theme-my-gnome-XXXXXX');
+    const resourcePath = `${themeRoot}/usr/share/gnome-shell/gnome-shell-theme.gresource`;
+    const compile = (darkCss, target) => {
+        const source = `${themeRoot}/source`;
+        files.writeText(`${source}/gnome-shell-dark.css`, darkCss);
+        files.writeText(`${source}/gnome-shell-light.css`, '#lockDialogGroup { background-color: #222226; }\n');
+        files.writeText(`${source}/theme.xml`, '<?xml version="1.0"?><gresources><gresource prefix="/org/gnome/shell/theme"><file>gnome-shell-dark.css</file><file>gnome-shell-light.css</file></gresource></gresources>');
+        files.makeDirectories(GLib.path_get_dirname(target));
+        GLib.spawn_command_line_sync(`glib-compile-resources --sourcedir=${source} --target=${target} ${source}/theme.xml`);
+        files.removeTree(source);
+    };
+    const original = '#lockDialogGroup { background-color: #222226; }\n';
+    compile(original, `${resourcePath}.chameleon-original`);
+    compile(`${original}\n/* >>> chameleon login >>> */\n.login-dialog { color: #ff0000; }\n`, resourcePath);
+    const [, digest] = GLib.spawn_command_line_sync(`sha256sum ${resourcePath}`);
+    files.writeText(`${themeRoot}/var/lib/chameleon/gdm-theme.sha256`, `${new TextDecoder().decode(digest).split(' ')[0]}\n`);
+    const done = runHelper(themeRoot, 'apply', '--manager', 'gdm', '--accent', '#3584e4', '--accent-foreground', '#ffffff', '--gnome-accent', 'blue',
+        '--color-scheme', 'dark', '--gdm-colors', '#10202a,#162c38,#22394a,#2b4557,#e6f2f5,#a6b3b8');
+    const css = new TextDecoder().decode(Gio.Resource.load(resourcePath).lookup_data('/org/gnome/shell/theme/gnome-shell-dark.css', 0).toArray());
+    check('GDM theme rebuilt from what Chameleon left', done.exitCode === 0, done.stderr);
+    check("Chameleon's original is adopted as GNOME's own", files.isFile(`${resourcePath}.theme-my-gnome-original`) && !files.exists(`${resourcePath}.chameleon-original`));
+    check('one set of login rules, in the scheme', !css.includes('chameleon login') && !css.includes('#ff0000') && css.split('/* >>> theme-my-gnome login >>> */').length === 2 && css.includes('#10202a'), css.slice(-400));
+    files.removeTree(themeRoot);
+} else {
+    print('skip GDM theme rebuild: glib-compile-resources or PyGObject missing');
+}
 
 print(`${passed} passed, ${failures} failed`);
 if (failures > 0)

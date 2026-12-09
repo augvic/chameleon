@@ -1,0 +1,49 @@
+import type Gio from 'gi://Gio';
+
+/** Theme My GNOME's own settings, as opposed to the looks it applies, kept in the extension's GSettings schema. */
+export class Preferences {
+    constructor(private readonly settings: Gio.Settings) {}
+
+    currentProfile(): string {
+        return this.settings.get_string('current-profile');
+    }
+
+    setCurrentProfile(path: string): void {
+        this.settings.set_string('current-profile', path);
+    }
+
+    reopenApps(): 'ask' | 'always' | 'never' {
+        const value = this.settings.get_string('reopen-apps');
+        return value === 'always' || value === 'never' ? value : 'ask';
+    }
+
+    setReopenApps(choice: 'ask' | 'always' | 'never'): void {
+        this.settings.set_string('reopen-apps', choice);
+    }
+
+    /** Whether the user allowed the login screen to be updated without asking for the password. */
+    loginScreenUnattended(): boolean {
+        return this.settings.get_boolean('login-screen-unattended');
+    }
+
+    setLoginScreenUnattended(allowed: boolean): void {
+        this.settings.set_boolean('login-screen-unattended', allowed);
+    }
+
+    declinedAddOns(): Set<string> {
+        return new Set(this.settings.get_strv('declined-add-ons'));
+    }
+
+    declineAddOns(keys: readonly string[]): void {
+        this.settings.set_strv('declined-add-ons', [...new Set([...this.declinedAddOns(), ...keys])].sort());
+    }
+
+    quickSwitch(): { enabled: boolean; shortcut: string } {
+        return { enabled: this.settings.get_boolean('quick-switch-enabled'), shortcut: this.settings.get_strv('quick-switch')[0] ?? '' };
+    }
+
+    setQuickSwitch(enabled: boolean, shortcut: string): void {
+        this.settings.set_boolean('quick-switch-enabled', enabled);
+        this.settings.set_strv('quick-switch', shortcut ? [shortcut] : []);
+    }
+}

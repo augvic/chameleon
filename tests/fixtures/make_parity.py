@@ -489,6 +489,25 @@ out["shell_styles"] = {
     for slug, scheme in schemes.items()
 }
 
+# ── Login screen: what is asked of the root helper ─────────────────────
+from chameleon.backends import LoginScreen
+from chameleon.environment import LoginScreenHelper
+from chameleon.models import DisplayManager
+from chameleon.preferences import Preferences
+
+with tempfile.TemporaryDirectory() as scratch:
+    login_configuration = Configuration({"HOME": scratch, "XDG_DATA_DIRS": f"{root}/{share}", "CHAMELEON_SYSTEM_ROOT": scratch})
+    gdm = DisplayManager("gdm", "GDM (GNOME)", "gnome-shell", False, "", supports_appearance=True, greeter_user="gdm")
+    login = LoginScreen(login_configuration, gdm, LoginScreenHelper(Settings(), Path(scratch)), Preferences(login_configuration),  # type: ignore[arg-type]
+                        catalog.icon_themes, math, FontFormatter(), Settings())  # type: ignore[arg-type]
+    requests = []
+    for scheme, accent, icons, cursor in (("adwaita:dark", "#e66100", "Papirus", "Bibata"), ("custom:glass", "#9141AC", "Chameleon-Folders", ""), ("BreezeLight", "#3584e4", "", "")):
+        appearance = Appearance()
+        appearance.themes.color_scheme, appearance.colors.accent, appearance.icons.theme, appearance.cursors.theme = scheme, accent, icons, cursor
+        appearance.fonts.interface = FontSpec("NoSuchFamilyAnywhere", 10.5)
+        requests.append({"scheme": scheme, "accent": accent, "icons": icons, "cursor": cursor, "arguments": login.request(appearance, synchronization.toolkits(appearance))})
+    out["login_requests"] = requests
+
 target = Path(__file__).with_name("parity.json")
 target.write_text(json.dumps(out, indent=1) + "\n", encoding="utf-8")
 print(f"Wrote {target}")
