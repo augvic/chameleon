@@ -803,6 +803,28 @@ const { AppProcesses } = await import(`file://${root}/environment/index.js`);
     check('a light tint gets dark text in the top bar', light.includes(`#panel .panel-button {\n  color: ${math.readableForeground('#f4efe6')}; }`) && math.readableForeground('#f4efe6') !== '#ffffff', light);
 }
 
+// ── The preferences window's draft ───────────────────────────────────────
+{
+    const { Draft } = await import(`file://${root}/preferences_window/draft/index.js`);
+    const start = appearances.create();
+    const draft = new Draft(appearances, start);
+    const heard = [];
+    draft.connect('changed', () => heard.push('changed'));
+    draft.connect('replaced', () => heard.push('replaced'));
+    check('a new draft has nothing to apply', !draft.pending);
+    draft.edit(appearance => { appearance.colors.accent = '#e66100'; });
+    check('editing leaves changes to apply', draft.pending && start.colors.accent === '#3584e4');
+    draft.markApplied();
+    check('applying clears them', !draft.pending);
+    const loaded = appearances.create();
+    loaded.name = 'Loaded';
+    draft.replace(loaded);
+    check('a loaded profile is not applied yet', draft.pending && draft.appearance.name === 'Loaded' && draft.appearance !== loaded);
+    draft.replace(appearances.create(), true);
+    check('what the system wears is', !draft.pending);
+    same('listeners hear each change', heard, ['changed', 'changed', 'replaced', 'changed', 'replaced', 'changed']);
+}
+
 const canRebuild = GLib.find_program_in_path('glib-compile-resources') !== null
     && GLib.spawn_command_line_sync("python3 -c 'from gi.repository import Gio'")[3] === 0;
 if (canRebuild) {

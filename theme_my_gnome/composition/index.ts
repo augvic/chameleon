@@ -1,0 +1,133 @@
+import Gio from 'gi://Gio';
+import GLib from 'gi://GLib';
+
+import * as actions from '../actions/index.js';
+import * as backends from '../backends/index.js';
+import type { Backend, ShellStyles } from '../backends/index.js';
+import * as catalogs from '../catalog/index.js';
+import { Configuration } from '../configuration/index.js';
+import * as environment from '../environment/index.js';
+import { FontFormatter } from '../formatting/index.js';
+import type { Logger } from '../logger/index.js';
+import { Appearances } from '../models/index.js';
+import { AccentStylesheet, BorderGradient, ColorMath, CustomSchemeBuilder, QtPaletteBuilder, ShellBlurStyle, SvgRecolorer } from '../palette/index.js';
+import { Preferences } from '../preferences/index.js';
+import { AppearanceCodec, CustomSchemeCodec } from '../serialization/index.js';
+import { Synchronization } from '../synchronization/index.js';
+
+/** Where the Shell is told to load the stylesheet: outside GNOME Shell its theme cannot be reached. */
+export class RecordedShellStyles implements ShellStyles {
+    requested: string | null = null;
+
+    load(path: string): void {
+        this.requested = path;
+    }
+
+    clear(): void {
+        this.requested = '';
+    }
+}
+
+/**
+ * Builds every catalog, target and action once, in dependency order: what the worker and the preferences window
+ * (both outside GNOME Shell) work with. `directory` is the extension's own folder, `settings` its settings.
+ */
+export function compose(directory: string, settings: Gio.Settings, logger: Logger) {
+    const configuration = new Configuration(Object.fromEntries(GLib.listenv().map(key => [key, GLib.getenv(key) ?? ''])));
+    const files = new environment.FileSystem();
+    const ini = new environment.IniEditor(files);
+    const block = new environment.ManagedBlock(files);
+    const runner = new environment.SubprocessRunner();
+    const bus = new environment.SessionBus();
+    const gsettings = new environment.GSettings();
+    const preferences = new Preferences(settings);
+    const tilingSettings = new environment.ExtensionSettings([configuration.dataHome, ...configuration.dataDirs], 'tiling-my-gnome@augvic', 'org.gnome.shell.extensions.tiling-my-gnome', files);
+
+    const math = new ColorMath();
+    const gradient = new BorderGradient();
+    const appearances = new Appearances();
+    const codec = new AppearanceCodec(math, gradient, appearances);
+    const schemeCodec = new CustomSchemeCodec(math);
+    const schemeBuilder = new CustomSchemeBuilder(math);
+    const accents = new AccentStylesheet(math);
+    const fonts = new FontFormatter();
+
+    const sorting = new catalogs.Sorting();
+    const directories = new catalogs.ThemeDirectories(configuration, files);
+    const iconThemes = new catalogs.IconThemes(directories, files, ini, sorting);
+    const iconFamilies = new catalogs.IconFamilies(iconThemes, directories, files, sorting);
+    const gtkThemes = new catalogs.GtkThemes(directories, files, sorting);
+    const kvantumThemes = new catalogs.KvantumThemes(configuration, files, sorting);
+    const kdeSchemes = new catalogs.KdeColorSchemes(configuration, files, sorting);
+    const customSchemes = new catalogs.CustomSchemes(configuration, files, schemeCodec, sorting);
+    const colorSchemes = new catalogs.ColorSchemes(kdeSchemes, kvantumThemes, customSchemes, math, schemeBuilder);
+    const wallpapers = new catalogs.Wallpapers(configuration, files, sorting);
+    const portalBackends = new catalogs.PortalBackends(configuration, files, sorting);
+    const synchronization = new Synchronization(
+        new catalogs.QtStyles(files), new catalogs.QtPlatformThemes(files, new environment.Programs()), kvantumThemes, colorSchemes, schemeBuilder, iconFamilies, gtkThemes);
+
+    const shellStyles = new RecordedShellStyles();
+    const loginHelper = new environment.LoginScreenHelper(runner, files, configuration.systemRoot, `${directory}/environment/login_screen_helper/theme-my-gnome-login-screen.sh`);
+    const displayManager = new environment.DisplayManagerDetector(configuration.systemRoot, files).detect();
+    const loginScreen = new backends.LoginScreen(configuration, displayManager, loginHelper, preferences, iconThemes, math, fonts, runner, files);
+    const all: Backend[] = [
+        new backends.GtkSchemeTheme(configuration, gtkThemes, schemeBuilder, accents, files),
+        new backends.GnomeSettings(gsettings, fonts, math),
+        new backends.GnomeShellTheme(configuration, `${directory}/backends/gnome_shell_theme/overview.css.in`, math, files, shellStyles),
+        new backends.Gtk2(configuration, gtkThemes, fonts, files),
+        new backends.Gtk3(configuration, ini, block, fonts, accents, schemeBuilder),
+        new backends.Gtk4(configuration, gtkThemes, ini, block, fonts, accents, schemeBuilder, files),
+        new backends.QtCt(5, configuration, ini, fonts, new QtPaletteBuilder(math), files),
+        new backends.QtCt(6, configuration, ini, fonts, new QtPaletteBuilder(math), files),
+        new backends.KvantumSchemeTheme(configuration, kvantumThemes, schemeBuilder, math, files),
+        new backends.Kvantum(configuration, ini),
+        new backends.KdeApplications(configuration, ini, fonts, new backends.KdeSchemeWriter(configuration, kdeSchemes, ini, math, files), bus, files),
+        new backends.CursorFallback(configuration, ini),
+        new backends.SessionEnvironment(configuration, files, bus),
+        new backends.Fontconfig(configuration, fonts, files, new environment.ProcessLauncher()),
+        new backends.XdgPortal(configuration, portalBackends, files, bus),
+        new backends.Wallpaper(gsettings),
+        new backends.AppFonts(configuration, block, fonts),
+        new backends.TilingMyGnome(tilingSettings, gradient),
+        loginScreen,
+    ];
+    const createBackup = new actions.CreateBackup(configuration, all, files);
+    const listBackups = new actions.ListBackups(configuration, files);
+    const saveProfile = new actions.SaveProfile(configuration, codec, files);
+    return {
+        configuration, files, preferences, appearances, codec, math, gradient, synchronization, shellStyles, displayManager, tilingSettings,
+        blurStyle: new ShellBlurStyle(math),
+        catalogs: {
+            colorSchemes, customSchemes, iconFamilies, wallpapers, portalBackends,
+            cursorThemes: new catalogs.CursorThemes(iconThemes, new environment.XcursorReader(files), files),
+            fontFamilies: new catalogs.FontFamilies(sorting),
+        },
+        actions: {
+            applyAppearance: new actions.ApplyAppearance(all, synchronization,
+                new actions.FolderThemeBuilder(configuration, iconThemes, new SvgRecolorer(math), runner, files), createBackup, listBackups, appearances, logger),
+            updateLoginScreen: new actions.UpdateLoginScreen(loginScreen, synchronization, logger),
+            allowUnattendedLoginScreen: new actions.AllowUnattendedLoginScreen(loginHelper, preferences),
+            captureAppearance: new actions.CaptureAppearance(configuration, gsettings, tilingSettings, ini, iconThemes, iconFamilies, fonts, gradient, appearances, files),
+            createBackup, listBackups,
+            restoreBackup: new actions.RestoreBackup(configuration, all, files, logger),
+            deleteBackup: new actions.DeleteBackup(configuration, files),
+            saveProfile,
+            loadProfile: new actions.LoadProfile(codec, files),
+            listProfiles: new actions.ListProfiles(configuration, files),
+            deleteProfile: new actions.DeleteProfile(files),
+            importProfile: new actions.ImportProfile(codec, saveProfile, files),
+            exportProfile: new actions.ExportProfile(codec, files),
+            saveCustomScheme: new actions.SaveCustomScheme(configuration, customSchemes, schemeCodec, schemeBuilder, math, files),
+            deleteCustomScheme: new actions.DeleteCustomScheme(configuration, customSchemes, files),
+            storeWallpaper: new actions.StoreWallpaper(configuration, wallpapers, files),
+        },
+    };
+}
+
+export type Composition = ReturnType<typeof compose>;
+
+/** The extension's settings, read from its own schema folder, as a process outside GNOME Shell must. */
+export function extensionSettings(directory: string): Gio.Settings {
+    const source = Gio.SettingsSchemaSource.new_from_directory(`${directory}/schemas`, Gio.SettingsSchemaSource.get_default(), false);
+    return new Gio.Settings({ settings_schema: source.lookup('org.gnome.shell.extensions.theme-my-gnome', false)! });
+}

@@ -25,12 +25,14 @@ export interface ProfileSummary {
 
 export type WorkerRequest =
     | { readonly command: 'describe' }
+    | { readonly command: 'summarize'; readonly profile: string }
     | { readonly command: 'apply'; readonly profile: string; readonly skipping: readonly string[] }
     | { readonly command: 'login-screen-needs-password'; readonly profile: string }
     | { readonly command: 'update-login-screen'; readonly profile: string };
 
 export interface WorkerReplies {
     describe: { profiles: ProfileSummary[] };
+    summarize: { profile: ProfileSummary };
     apply: { results: TargetOutcome[]; backupIdentifier: string; shellStylesheet: string | null; shellBlur: BlurLook | null };
     'login-screen-needs-password': { needsPassword: boolean };
     'update-login-screen': { result: TargetOutcome };

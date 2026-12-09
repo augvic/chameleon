@@ -1,12 +1,15 @@
-import Adw from 'gi://Adw';
+import type Adw from 'gi://Adw';
 
 import { ExtensionPreferences } from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
+
+import { compose } from './composition/index.js';
+import { Logger } from './logger/index.js';
+import { fillWindow } from './preferences_window/index.js';
 
 /** Composition root of the preferences runtime (a separate GTK process). */
 export default class ThemeMyGnomePreferences extends ExtensionPreferences {
     override async fillPreferencesWindow(window: Adw.PreferencesWindow): Promise<void> {
-        const page = new Adw.PreferencesPage({ title: 'Theme My GNOME', icon_name: 'preferences-desktop-theme-symbolic' });
-        page.add(new Adw.PreferencesGroup({ title: 'Theme My GNOME', description: 'Being built.' }));
-        window.add(page);
+        const logger = new Logger('theme-my-gnome-prefs');
+        fillWindow(window, compose(this.path, this.getSettings(), logger), logger, this.path);
     }
 }

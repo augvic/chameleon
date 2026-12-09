@@ -86,11 +86,20 @@ export class ProfileSwitcher {
     }
 
     /** Switches to the profile saved at this path, as the quick switcher would. */
-    async switchTo(path: string): Promise<void> {
+    async switchTo(path: string): Promise<Applied | null> {
         const profile = (await this.summaries()).find(candidate => candidate.path === path);
         if (profile === undefined)
             throw new Error(`No profile is saved at ${path}.`);
-        await this.apply(profile);
+        return this.apply(profile);
+    }
+
+    /**
+     * Applies a look that is not a saved profile (the preferences window's draft) the same way: it does not become
+     * the current profile. null when the user cancelled it.
+     */
+    async applyDraft(text: string): Promise<Applied | null> {
+        const { profile } = await this.worker.run({ command: 'summarize', profile: text });
+        return this.apply(profile, text);
     }
 
     private bindShortcut(): void {
@@ -135,7 +144,7 @@ export class ProfileSwitcher {
         const popup = new ProfileSwitcherPopup(profiles, current, action, {
             chosen: index => {
                 this.popup = null;
-                void this.apply(profiles[index]!).catch(error => this.logger.error('Switching profiles failed', error));
+                this.apply(profiles[index]!).catch(error => this.logger.error('Switching profiles failed', error));
             },
             cancelled: () => {
                 this.popup = null;
@@ -151,39 +160,41 @@ export class ProfileSwitcher {
         return current === undefined || current.path === profile.path || current.look !== profile.look;
     }
 
-    private async apply(profile: ProfileSummary): Promise<void> {
+    private async apply(profile: ProfileSummary, draft: string | null = null): Promise<Applied | null> {
         if (this.busy)
-            return;
+            throw new Error('Another look is being applied.');
         this.busy = true;
         try {
-            await this.switchProfile(profile);
+            return await this.switchProfile(profile, draft);
         } finally {
             this.busy = false;
             this.profiles = null;
         }
     }
 
-    private async switchProfile(profile: ProfileSummary): Promise<void> {
-        const current = (this.profiles ?? []).find(candidate => candidate.path === this.preferences.currentProfile());
+    private async switchProfile(profile: ProfileSummary, draft: string | null): Promise<Applied | null> {
+        const current = (this.profiles ?? (await this.summaries())).find(candidate => candidate.path === this.preferences.currentProfile());
         this.logger.info(`${current?.path === profile.path ? 'Reapplying' : 'Switching to'} ${profile.name}`);
         const relaunches = this.lookChanges(profile, current) ? await this.prompt.choose() : [];
         if (relaunches === null) {
             this.logger.info('Switching cancelled');
-            return;
+            return null;
         }
-        const text = this.fileSystem.readText(profile.path);
+        const text = draft ?? this.fileSystem.readText(profile.path);
         if (text === null) {
             Main.notifyError('Theme My GNOME', `Could not read the profile ${profile.name}.`);
-            return;
+            return null;
         }
         const skipping = await this.updateLoginScreenFirst(text);
         await this.fade.down(VEIL_IN_MILLISECONDS);
         const blackAt = this.clock.now();
         const settle = Math.max(DESKTOP_SETTLE_MILLISECONDS, current?.wallpaper !== profile.wallpaper ? WALLPAPER_SETTLE_MILLISECONDS : 0);
         let appliedAt = 0;
+        let applied: Applied | null = null;
         const work = this.reopenApps.around(relaunches, () => this.worker.run({ command: 'apply', profile: text, skipping })).then(reply => {
             appliedAt = this.clock.now();
-            this.finish(profile, reply);
+            this.finish(profile, reply, draft === null);
+            applied = reply;
             return reply;
         });
         work.catch(error => {
@@ -198,6 +209,9 @@ export class ProfileSwitcher {
         if (wait > 0)
             await this.clock.sleep(wait);
         await this.fade.up(VEIL_OUT_MILLISECONDS);
+        if (applied === null)
+            throw new Error('Applying did not finish.');
+        return applied;
     }
 
     /**
@@ -217,8 +231,9 @@ export class ProfileSwitcher {
         return ['login_screen'];
     }
 
-    private finish(profile: ProfileSummary, reply: Applied): void {
-        this.preferences.setCurrentProfile(profile.path);
+    private finish(profile: ProfileSummary, reply: Applied, isProfile: boolean): void {
+        if (isProfile)
+            this.preferences.setCurrentProfile(profile.path);
         if (reply.shellStylesheet !== null) {
             if (reply.shellStylesheet)
                 this.shellStyles.load(reply.shellStylesheet);

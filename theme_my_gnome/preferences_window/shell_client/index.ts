@@ -1,0 +1,28 @@
+import Gio from 'gi://Gio';
+import GLib from 'gi://GLib';
+
+import type { WorkerReplies } from '../../environment/index.js';
+
+export type ApplyReply = WorkerReplies['apply'] | { cancelled: true };
+
+/**
+ * Asks GNOME Shell, where Theme My GNOME runs, to apply a look: the screen goes dark, apps reopen where they were, and
+ * the report comes back once the screen is shown again.
+ */
+export class ShellClient {
+    apply(profile: string): Promise<ApplyReply> {
+        return new Promise((resolve, reject) => {
+            Gio.DBus.session.call('org.gnome.Shell', '/io/github/augvic/ThemeMyGnome', 'io.github.augvic.ThemeMyGnome', 'ApplyAppearance',
+                new GLib.Variant('(s)', [profile]), new GLib.VariantType('(s)'), Gio.DBusCallFlags.NONE, 10 * 60 * 1000, null, (connection, result) => {
+                    try {
+                        const [report] = connection!.call_finish(result).deepUnpack() as [string];
+                        resolve(JSON.parse(report) as ApplyReply);
+                    } catch (error) {
+                        reject(error instanceof Error && error.message.includes('UnknownMethod')
+                            ? new Error('Theme My GNOME is not running in GNOME Shell. Log out and back in after installing it.')
+                            : error);
+                    }
+                });
+        });
+    }
+}

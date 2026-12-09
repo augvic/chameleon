@@ -39,7 +39,7 @@ below is what to install. Progress:
 - [x] Shell: the worker process for the heavy work, the dark transition, the quick switcher, reopening apps where they were,
   the Shell stylesheet, the D-Bus service for the preferences window
 - [x] Blur, in place of Blur my Shell: top bar, menus and Dash to Dock tinted with the scheme, and translucent windows
-- [ ] Preferences: schemes and their editor, accent, wallpaper, borders, icons, cursors, fonts, dialogs, profiles, backups
+- [x] Preferences: schemes and their editor, accent, wallpaper, borders, icons, cursors, fonts, dialogs, profiles, backups
 - [ ] Migration from Chameleon, add-ons, translations
 
 The extension is built with `make` and needs `node` and `npm`, `glib-compile-schemas`, `gjs` (tests), `msgfmt`

@@ -12,6 +12,11 @@ export class Preferences {
         this.settings.set_string('current-profile', path);
     }
 
+    /** Calls back whenever another profile becomes the one in use. */
+    connectCurrentProfile(changed: () => void): number {
+        return this.settings.connect('changed::current-profile', () => changed());
+    }
+
     reopenApps(): 'ask' | 'always' | 'never' {
         const value = this.settings.get_string('reopen-apps');
         return value === 'always' || value === 'never' ? value : 'ask';
