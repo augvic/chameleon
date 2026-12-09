@@ -1,5 +1,5 @@
-/* Generated from GNOME Shell 51's light stylesheet: the overview, app grid, folders, search and dash, which GNOME
-   keeps dark even in the light style, recolored light. Imported after GNOME's own light stylesheet. */
+/* GNOME Shell 51's overview, app grid, folders, search and dash rules, which GNOME keeps dark in both styles,
+   with their colors replaced by placeholders that Chameleon fills with the color scheme. */
 
 #dash .dash-item-container .show-apps,
 #dash .dash-item-container .overview-tile,
@@ -9,123 +9,123 @@
 
 .app-folder-dialog .folder-name-container .folder-name-entry,
 .search-entry {
-  background-color: #ffffff;
-  color: rgba(34, 34, 38, 0.7); }
+  background-color: @ENTRY@;
+  color: rgba(@INK_RGB@, 0.7); }
 
 .app-folder-dialog .folder-name-container .folder-name-entry:hover,
 .search-entry:hover {
-  background-color: #f4f4f5;
-  color: #222226; }
+  background-color: @ENTRY_HOVER@;
+  color: @INK@; }
 
 .app-folder-dialog .folder-name-container .folder-name-entry:focus,
 .search-entry:focus {
   box-shadow: inset 0 0 0 2px st-transparentize(-st-accent-color, 0.2) !important;
-  background-color: st-mix(-st-accent-color, #ffffff, 5%);
-  color: #222226; }
+  background-color: st-mix(-st-accent-color, @ENTRY@, 5%);
+  color: @INK@; }
 
 .app-folder-dialog .folder-name-container .folder-name-entry:insensitive,
 .search-entry:insensitive {
-  background-color: #e6e6e8;
-  color: rgba(34, 34, 38, 0.5); }
+  background-color: @ENTRY_DISABLED@;
+  color: rgba(@INK_RGB@, 0.5); }
 
 .app-folder-dialog .folder-name-container .folder-name-entry StLabel.hint-text,
 .search-entry StLabel.hint-text {
-  color: rgba(34, 34, 38, 0.7); }
+  color: rgba(@INK_RGB@, 0.7); }
 
 #panel:overview {
   background-color: transparent; }
 
 #panel:overview .panel-button {
   background-color: transparent;
-  color: #222226;
+  color: @INK@;
   box-shadow: inset 0 0 0 100px transparent; }
 
 #panel:overview .panel-button:focus,
 #panel:overview .panel-button:hover {
-  box-shadow: inset 0 0 0 100px rgba(34, 34, 38, 0.17); }
+  box-shadow: inset 0 0 0 100px rgba(@INK_RGB@, 0.17); }
 
 #panel:overview .panel-button:active,
 #panel:overview .panel-button:checked {
-  box-shadow: inset 0 0 0 100px rgba(34, 34, 38, 0.28); }
+  box-shadow: inset 0 0 0 100px rgba(@INK_RGB@, 0.28); }
 
 #panel:overview .panel-button:active:hover,
 #panel:overview .panel-button:checked:hover {
-  box-shadow: inset 0 0 0 100px rgba(34, 34, 38, 0.32); }
+  box-shadow: inset 0 0 0 100px rgba(@INK_RGB@, 0.32); }
 
 #panel:overview .panel-button#panelActivities .workspace-dot {
-  background-color: #222226; }
+  background-color: @INK@; }
 
 #panel:overview .panel-button.clock-display {
   background-color: transparent;
-  color: #222226;
+  color: @INK@;
   box-shadow: inset 0 0 0 100px transparent;
   background: none !important;
   box-shadow: none !important; }
 
 #panel:overview .panel-button.clock-display:focus,
 #panel:overview .panel-button.clock-display:hover {
-  box-shadow: inset 0 0 0 100px rgba(34, 34, 38, 0.17); }
+  box-shadow: inset 0 0 0 100px rgba(@INK_RGB@, 0.17); }
 
 #panel:overview .panel-button.clock-display:active,
 #panel:overview .panel-button.clock-display:checked {
-  box-shadow: inset 0 0 0 100px rgba(34, 34, 38, 0.28); }
+  box-shadow: inset 0 0 0 100px rgba(@INK_RGB@, 0.28); }
 
 #panel:overview .panel-button.clock-display:active:hover,
 #panel:overview .panel-button.clock-display:checked:hover {
-  box-shadow: inset 0 0 0 100px rgba(34, 34, 38, 0.32); }
+  box-shadow: inset 0 0 0 100px rgba(@INK_RGB@, 0.32); }
 
 #panel:overview .panel-button.clock-display:focus .clock,
 #panel:overview .panel-button.clock-display:hover .clock {
-  box-shadow: inset 0 0 0 100px rgba(34, 34, 38, 0.17); }
+  box-shadow: inset 0 0 0 100px rgba(@INK_RGB@, 0.17); }
 
 #panel:overview .panel-button.clock-display:active .clock,
 #panel:overview .panel-button.clock-display:checked .clock {
-  box-shadow: inset 0 0 0 100px rgba(34, 34, 38, 0.28); }
+  box-shadow: inset 0 0 0 100px rgba(@INK_RGB@, 0.28); }
 
 #panel:overview .panel-button.clock-display:active .clock:hover,
 #panel:overview .panel-button.clock-display:checked .clock:hover {
-  box-shadow: inset 0 0 0 100px rgba(34, 34, 38, 0.32); }
+  box-shadow: inset 0 0 0 100px rgba(@INK_RGB@, 0.32); }
 
 #overviewGroup {
-  background-color: #ebebed; }
+  background-color: @OVERVIEW@; }
 
 .search-section-content {
-  background-color: #fafafb;
-  color: #222226; }
+  background-color: @SURFACE@;
+  color: @INK@; }
 
 .list-search-result,
 .search-provider-icon {
-  color: #222226;
-  background-color: #fafafb;
+  color: @INK@;
+  background-color: @SURFACE@;
   background-color: transparent; }
 
 .list-search-result:focus,
 .search-provider-icon:focus {
-  color: #222226;
+  color: @INK@;
   box-shadow: inset 0 0 0 2px st-transparentize(-st-accent-color, 0.2) !important;
-  background-color: st-mix(-st-accent-color, rgba(255, 255, 255, 0.25), 5%); }
+  background-color: st-mix(-st-accent-color, rgba(@SURFACE_RGB@, 0.25), 5%); }
 
 .list-search-result:focus:hover,
 .search-provider-icon:focus:hover {
-  background-color: st-mix(-st-accent-color, st-darken(#fafafb, 7%), 5%); }
+  background-color: st-mix(-st-accent-color, @SHADE@(@SURFACE@, 7%), 5%); }
 
 .list-search-result:hover,
 .search-provider-icon:hover {
-  color: #222226;
-  background-color: st-darken(#fafafb, 7%); }
+  color: @INK@;
+  background-color: @SHADE@(@SURFACE@, 7%); }
 
 .list-search-result:active,
 .search-provider-icon:active {
-  color: #222226;
-  background-color: st-darken(#fafafb, 9%); }
+  color: @INK@;
+  background-color: @SHADE@(@SURFACE@, 9%); }
 
 .list-search-result:active:hover,
 .search-provider-icon:active:hover {
-  background-color: st-darken(st-darken(#fafafb, 9%), 7%); }
+  background-color: @SHADE@(@SHADE@(@SURFACE@, 9%), 7%); }
 
 .list-search-result:active:focus,
 .search-provider-icon:active:focus {
-  background-color: st-mix(-st-accent-color, st-darken(#fafafb, 9%), 5%); }
+  background-color: st-mix(-st-accent-color, @SHADE@(@SURFACE@, 9%), 5%); }
 
 .list-search-result:highlighted,
 .search-provider-icon:highlighted,
@@ -133,8 +133,8 @@
 .search-provider-icon:selected,
 .list-search-result:checked,
 .search-provider-icon:checked {
-  color: #222226;
-  background-color: st-darken(#fafafb, 8%); }
+  color: @INK@;
+  background-color: @SHADE@(@SURFACE@, 8%); }
 
 .list-search-result:highlighted:hover,
 .search-provider-icon:highlighted:hover,
@@ -142,7 +142,7 @@
 .search-provider-icon:selected:hover,
 .list-search-result:checked:hover,
 .search-provider-icon:checked:hover {
-  background-color: st-darken(st-darken(#fafafb, 8%), 7%); }
+  background-color: @SHADE@(@SHADE@(@SURFACE@, 8%), 7%); }
 
 .list-search-result:highlighted:active,
 .search-provider-icon:highlighted:active,
@@ -150,12 +150,12 @@
 .search-provider-icon:selected:active,
 .list-search-result:checked:active,
 .search-provider-icon:checked:active {
-  background-color: st-darken(st-darken(#fafafb, 8%), 9%); }
+  background-color: @SHADE@(@SHADE@(@SURFACE@, 8%), 9%); }
 
 .list-search-result:insensitive,
 .search-provider-icon:insensitive {
-  color: st-transparentize(#222226, 0.6);
-  background-color: #fafafb; }
+  color: st-transparentize(@INK@, 0.6);
+  background-color: @SURFACE@; }
 
 .list-search-result:drop,
 .search-provider-icon:drop {
@@ -163,109 +163,109 @@
   box-shadow: inset 0 0 0 2px st-transparentize(-st-accent-color, 0.2); }
 
 .search-statustext {
-  color: rgba(34, 34, 38, 0.8); }
+  color: rgba(@INK_RGB@, 0.8); }
 
 .search-provider-icon .list-search-provider-content .list-search-provider-details {
-  color: #222226; }
+  color: @INK@; }
 
 .list-search-result .list-search-result-description {
-  color: #6d6d72; }
+  color: @DIM@; }
 
 #dash .dash-background {
-  background-color: #fafafb; }
+  background-color: @SURFACE@; }
 
 #dash .dash-item-container .show-apps .overview-icon,
 #dash .dash-item-container .overview-tile .overview-icon,
 #dash .dash-item-container .grid-search-result .overview-icon {
-  color: #222226;
-  background-color: #fafafb; }
+  color: @INK@;
+  background-color: @SURFACE@; }
 
 #dash .dash-item-container .show-apps:focus .overview-icon,
 #dash .dash-item-container .overview-tile:focus .overview-icon,
 #dash .dash-item-container .grid-search-result:focus .overview-icon {
-  color: #222226;
+  color: @INK@;
   box-shadow: inset 0 0 0 2px st-transparentize(-st-accent-color, 0.2) !important;
-  background-color: st-mix(-st-accent-color, rgba(255, 255, 255, 0.25), 5%); }
+  background-color: st-mix(-st-accent-color, rgba(@SURFACE_RGB@, 0.25), 5%); }
 
 #dash .dash-item-container .show-apps:focus .overview-icon:hover,
 #dash .dash-item-container .overview-tile:focus .overview-icon:hover,
 #dash .dash-item-container .grid-search-result:focus .overview-icon:hover {
-  background-color: st-mix(-st-accent-color, st-darken(#fafafb, 7%), 5%); }
+  background-color: st-mix(-st-accent-color, @SHADE@(@SURFACE@, 7%), 5%); }
 
 #dash .dash-item-container .show-apps:hover .overview-icon,
 #dash .dash-item-container .overview-tile:hover .overview-icon,
 #dash .dash-item-container .grid-search-result:hover .overview-icon {
-  color: #222226;
-  background-color: st-darken(#fafafb, 7%); }
+  color: @INK@;
+  background-color: @SHADE@(@SURFACE@, 7%); }
 
 #dash .dash-item-container .show-apps:active .overview-icon,
 #dash .dash-item-container .overview-tile:active .overview-icon,
 #dash .dash-item-container .grid-search-result:active .overview-icon {
-  color: #222226;
-  background-color: st-darken(#fafafb, 9%); }
+  color: @INK@;
+  background-color: @SHADE@(@SURFACE@, 9%); }
 
 #dash .dash-item-container .show-apps:active .overview-icon:hover,
 #dash .dash-item-container .overview-tile:active .overview-icon:hover,
 #dash .dash-item-container .grid-search-result:active .overview-icon:hover {
-  background-color: st-darken(st-darken(#fafafb, 9%), 7%); }
+  background-color: @SHADE@(@SHADE@(@SURFACE@, 9%), 7%); }
 
 #dash .dash-item-container .show-apps:active .overview-icon:focus,
 #dash .dash-item-container .overview-tile:active .overview-icon:focus,
 #dash .dash-item-container .grid-search-result:active .overview-icon:focus {
-  background-color: st-mix(-st-accent-color, st-darken(#fafafb, 9%), 5%); }
+  background-color: st-mix(-st-accent-color, @SHADE@(@SURFACE@, 9%), 5%); }
 
 #dash .dash-item-container .show-apps:checked .overview-icon,
 #dash .dash-item-container .overview-tile:checked .overview-icon,
 #dash .dash-item-container .grid-search-result:checked .overview-icon {
-  color: #222226;
-  background-color: st-darken(#fafafb, 8%); }
+  color: @INK@;
+  background-color: @SHADE@(@SURFACE@, 8%); }
 
 #dash .dash-item-container .show-apps:checked .overview-icon:hover,
 #dash .dash-item-container .overview-tile:checked .overview-icon:hover,
 #dash .dash-item-container .grid-search-result:checked .overview-icon:hover {
-  background-color: st-darken(st-darken(#fafafb, 8%), 7%); }
+  background-color: @SHADE@(@SHADE@(@SURFACE@, 8%), 7%); }
 
 #dash .dash-item-container .show-apps:checked .overview-icon:active,
 #dash .dash-item-container .overview-tile:checked .overview-icon:active,
 #dash .dash-item-container .grid-search-result:checked .overview-icon:active {
-  background-color: st-darken(st-darken(#fafafb, 8%), 9%); }
+  background-color: @SHADE@(@SHADE@(@SURFACE@, 8%), 9%); }
 
 #dash .dash-separator {
-  background-color: rgba(34, 34, 38, 0.1); }
+  background-color: rgba(@INK_RGB@, 0.1); }
 
 .overview-tile,
 .grid-search-result {
-  color: #222226;
-  background-color: #ebebed;
+  color: @INK@;
+  background-color: @OVERVIEW@;
   background-color: transparent; }
 
 .overview-tile:focus,
 .grid-search-result:focus {
-  color: #222226;
+  color: @INK@;
   box-shadow: inset 0 0 0 2px st-transparentize(-st-accent-color, 0.2) !important;
-  background-color: st-mix(-st-accent-color, rgba(235, 235, 237, 0.25), 5%); }
+  background-color: st-mix(-st-accent-color, rgba(@OVERVIEW_RGB@, 0.25), 5%); }
 
 .overview-tile:focus:hover,
 .grid-search-result:focus:hover {
-  background-color: st-mix(-st-accent-color, st-darken(#ebebed, 7%), 5%); }
+  background-color: st-mix(-st-accent-color, @SHADE@(@OVERVIEW@, 7%), 5%); }
 
 .overview-tile:hover,
 .grid-search-result:hover {
-  color: #222226;
-  background-color: st-darken(#ebebed, 7%); }
+  color: @INK@;
+  background-color: @SHADE@(@OVERVIEW@, 7%); }
 
 .overview-tile:active,
 .grid-search-result:active {
-  color: #222226;
-  background-color: st-darken(#ebebed, 9%); }
+  color: @INK@;
+  background-color: @SHADE@(@OVERVIEW@, 9%); }
 
 .overview-tile:active:hover,
 .grid-search-result:active:hover {
-  background-color: st-darken(st-darken(#ebebed, 9%), 7%); }
+  background-color: @SHADE@(@SHADE@(@OVERVIEW@, 9%), 7%); }
 
 .overview-tile:active:focus,
 .grid-search-result:active:focus {
-  background-color: st-mix(-st-accent-color, st-darken(#ebebed, 9%), 5%); }
+  background-color: st-mix(-st-accent-color, @SHADE@(@OVERVIEW@, 9%), 5%); }
 
 .overview-tile:highlighted,
 .grid-search-result:highlighted,
@@ -273,8 +273,8 @@
 .grid-search-result:selected,
 .overview-tile:checked,
 .grid-search-result:checked {
-  color: #222226;
-  background-color: st-darken(#ebebed, 8%); }
+  color: @INK@;
+  background-color: @SHADE@(@OVERVIEW@, 8%); }
 
 .overview-tile:highlighted:hover,
 .grid-search-result:highlighted:hover,
@@ -282,7 +282,7 @@
 .grid-search-result:selected:hover,
 .overview-tile:checked:hover,
 .grid-search-result:checked:hover {
-  background-color: st-darken(st-darken(#ebebed, 8%), 7%); }
+  background-color: @SHADE@(@SHADE@(@OVERVIEW@, 8%), 7%); }
 
 .overview-tile:highlighted:active,
 .grid-search-result:highlighted:active,
@@ -290,12 +290,12 @@
 .grid-search-result:selected:active,
 .overview-tile:checked:active,
 .grid-search-result:checked:active {
-  background-color: st-darken(st-darken(#ebebed, 8%), 9%); }
+  background-color: @SHADE@(@SHADE@(@OVERVIEW@, 8%), 9%); }
 
 .overview-tile:insensitive,
 .grid-search-result:insensitive {
-  color: st-transparentize(#222226, 0.6);
-  background-color: #ebebed; }
+  color: st-transparentize(@INK@, 0.6);
+  background-color: @OVERVIEW@; }
 
 .overview-tile:drop,
 .grid-search-result:drop {
@@ -303,62 +303,62 @@
   box-shadow: inset 0 0 0 2px st-transparentize(-st-accent-color, 0.2); }
 
 .app-folder {
-  color: #222226;
-  background-color: st-mix(#222226, #ebebed, 12%); }
+  color: @INK@;
+  background-color: st-mix(@INK@, @OVERVIEW@, 12%); }
 
 .app-folder:focus {
-  color: #222226;
+  color: @INK@;
   box-shadow: inset 0 0 0 2px st-transparentize(-st-accent-color, 0.2) !important;
-  background-color: st-mix(-st-accent-color, st-mix(#222226, #ebebed, 12%), 5%); }
+  background-color: st-mix(-st-accent-color, st-mix(@INK@, @OVERVIEW@, 12%), 5%); }
 
 .app-folder:focus:hover {
-  background-color: st-mix(-st-accent-color, st-darken(st-mix(#222226, #ebebed, 12%), 4%), 5%); }
+  background-color: st-mix(-st-accent-color, @SHADE@(st-mix(@INK@, @OVERVIEW@, 12%), 4%), 5%); }
 
 .app-folder:hover {
-  color: #222226;
-  background-color: st-darken(st-mix(#222226, #ebebed, 12%), 4%); }
+  color: @INK@;
+  background-color: @SHADE@(st-mix(@INK@, @OVERVIEW@, 12%), 4%); }
 
 .app-folder:active {
-  color: #222226;
-  background-color: st-darken(st-mix(#222226, #ebebed, 12%), 9%); }
+  color: @INK@;
+  background-color: @SHADE@(st-mix(@INK@, @OVERVIEW@, 12%), 9%); }
 
 .app-folder:active:hover {
-  background-color: st-darken(st-darken(st-mix(#222226, #ebebed, 12%), 9%), 4%); }
+  background-color: @SHADE@(@SHADE@(st-mix(@INK@, @OVERVIEW@, 12%), 9%), 4%); }
 
 .app-folder:active:focus {
-  background-color: st-mix(-st-accent-color, st-darken(st-mix(#222226, #ebebed, 12%), 9%), 5%); }
+  background-color: st-mix(-st-accent-color, @SHADE@(st-mix(@INK@, @OVERVIEW@, 12%), 9%), 5%); }
 
 .app-folder:highlighted,
 .app-folder:selected,
 .app-folder:checked {
-  color: #222226;
-  background-color: st-darken(st-mix(#222226, #ebebed, 12%), 8%); }
+  color: @INK@;
+  background-color: @SHADE@(st-mix(@INK@, @OVERVIEW@, 12%), 8%); }
 
 .app-folder:highlighted:hover,
 .app-folder:selected:hover,
 .app-folder:checked:hover {
-  background-color: st-darken(st-darken(st-mix(#222226, #ebebed, 12%), 8%), 4%); }
+  background-color: @SHADE@(@SHADE@(st-mix(@INK@, @OVERVIEW@, 12%), 8%), 4%); }
 
 .app-folder:highlighted:active,
 .app-folder:selected:active,
 .app-folder:checked:active {
-  background-color: st-darken(st-darken(st-mix(#222226, #ebebed, 12%), 8%), 9%); }
+  background-color: @SHADE@(@SHADE@(st-mix(@INK@, @OVERVIEW@, 12%), 8%), 9%); }
 
 .app-folder:insensitive {
-  color: st-transparentize(#222226, 0.6);
-  background-color: st-darken(st-mix(#222226, #ebebed, 12%), 3%); }
+  color: st-transparentize(@INK@, 0.6);
+  background-color: st-darken(st-mix(@INK@, @OVERVIEW@, 12%), 3%); }
 
 .app-folder:drop {
   background-color: st-transparentize(-st-accent-color, 0.8);
   box-shadow: inset 0 0 0 2px st-transparentize(-st-accent-color, 0.2); }
 
 .app-grid-running-dot {
-  background-color: #222226; }
+  background-color: @INK@; }
 
 .app-folder-dialog {
-  background-color: #fafafb;
-  color: #222226;
-  box-shadow: inset 0 0 0 1px rgba(34, 34, 38, 0.1); }
+  background-color: @SURFACE@;
+  color: @INK@;
+  box-shadow: inset 0 0 0 1px rgba(@INK_RGB@, 0.1); }
 
 .app-folder-dialog .icon-button,
 .app-folder-dialog .calendar .calendar-month-header .pager-button,
@@ -370,8 +370,8 @@
 .app-folder-dialog .message .message-header .message-close-button,
 .message .message-header .app-folder-dialog .message-close-button,
 .app-folder-dialog .screenshot-ui-show-pointer-button {
-  color: #222226;
-  background-color: st-mix(#222226, #fafafb, 12%); }
+  color: @INK@;
+  background-color: st-mix(@INK@, @SURFACE@, 12%); }
 
 .app-folder-dialog .icon-button:hover,
 .app-folder-dialog .calendar .calendar-month-header .pager-button:hover,
@@ -383,8 +383,8 @@
 .app-folder-dialog .message .message-header .message-close-button:hover,
 .message .message-header .app-folder-dialog .message-close-button:hover,
 .app-folder-dialog .screenshot-ui-show-pointer-button:hover {
-  color: #222226;
-  background-color: st-darken(st-mix(#222226, #fafafb, 12%), 4%); }
+  color: @INK@;
+  background-color: @SHADE@(st-mix(@INK@, @SURFACE@, 12%), 4%); }
 
 .app-folder-dialog .icon-button:active,
 .app-folder-dialog .calendar .calendar-month-header .pager-button:active,
@@ -396,8 +396,8 @@
 .app-folder-dialog .message .message-header .message-close-button:active,
 .message .message-header .app-folder-dialog .message-close-button:active,
 .app-folder-dialog .screenshot-ui-show-pointer-button:active {
-  color: #222226;
-  background-color: st-darken(st-mix(#222226, #fafafb, 12%), 9%); }
+  color: @INK@;
+  background-color: @SHADE@(st-mix(@INK@, @SURFACE@, 12%), 9%); }
 
 .app-folder-dialog .icon-button:active:hover,
 .app-folder-dialog .calendar .calendar-month-header .pager-button:active:hover,
@@ -409,7 +409,7 @@
 .app-folder-dialog .message .message-header .message-close-button:active:hover,
 .message .message-header .app-folder-dialog .message-close-button:active:hover,
 .app-folder-dialog .screenshot-ui-show-pointer-button:active:hover {
-  background-color: st-darken(st-darken(st-mix(#222226, #fafafb, 12%), 9%), 4%); }
+  background-color: @SHADE@(@SHADE@(st-mix(@INK@, @SURFACE@, 12%), 9%), 4%); }
 
 .app-folder-dialog .icon-button:active:focus,
 .app-folder-dialog .calendar .calendar-month-header .pager-button:active:focus,
@@ -421,59 +421,59 @@
 .app-folder-dialog .message .message-header .message-close-button:active:focus,
 .message .message-header .app-folder-dialog .message-close-button:active:focus,
 .app-folder-dialog .screenshot-ui-show-pointer-button:active:focus {
-  background-color: st-mix(-st-accent-color, st-darken(st-mix(#222226, #fafafb, 12%), 9%), 5%); }
+  background-color: st-mix(-st-accent-color, @SHADE@(st-mix(@INK@, @SURFACE@, 12%), 9%), 5%); }
 
 .app-folder-dialog .page-navigation-arrow {
-  color: #222226;
-  background-color: #fafafb; }
+  color: @INK@;
+  background-color: @SURFACE@; }
 
 .app-folder-dialog .page-navigation-arrow:hover {
-  color: #222226;
-  background-color: st-darken(#fafafb, 7%); }
+  color: @INK@;
+  background-color: @SHADE@(@SURFACE@, 7%); }
 
 .app-folder-dialog .page-navigation-arrow:active {
-  color: #222226;
-  background-color: st-darken(#fafafb, 9%); }
+  color: @INK@;
+  background-color: @SHADE@(@SURFACE@, 9%); }
 
 .app-folder-dialog .page-navigation-arrow:active:hover {
-  background-color: st-darken(st-darken(#fafafb, 9%), 7%); }
+  background-color: @SHADE@(@SHADE@(@SURFACE@, 9%), 7%); }
 
 .app-folder-dialog .page-navigation-arrow:active:focus {
-  background-color: st-mix(-st-accent-color, st-darken(#fafafb, 9%), 5%); }
+  background-color: st-mix(-st-accent-color, @SHADE@(@SURFACE@, 9%), 5%); }
 
 .app-folder-dialog .overview-tile,
 .app-folder-dialog .grid-search-result {
-  color: #222226;
-  background-color: #fafafb;
+  color: @INK@;
+  background-color: @SURFACE@;
   background-color: transparent; }
 
 .app-folder-dialog .overview-tile:focus,
 .app-folder-dialog .grid-search-result:focus {
-  color: #222226;
+  color: @INK@;
   box-shadow: inset 0 0 0 2px st-transparentize(-st-accent-color, 0.2) !important;
-  background-color: st-mix(-st-accent-color, rgba(255, 255, 255, 0.25), 5%); }
+  background-color: st-mix(-st-accent-color, rgba(@SURFACE_RGB@, 0.25), 5%); }
 
 .app-folder-dialog .overview-tile:focus:hover,
 .app-folder-dialog .grid-search-result:focus:hover {
-  background-color: st-mix(-st-accent-color, st-darken(#fafafb, 7%), 5%); }
+  background-color: st-mix(-st-accent-color, @SHADE@(@SURFACE@, 7%), 5%); }
 
 .app-folder-dialog .overview-tile:hover,
 .app-folder-dialog .grid-search-result:hover {
-  color: #222226;
-  background-color: st-darken(#fafafb, 7%); }
+  color: @INK@;
+  background-color: @SHADE@(@SURFACE@, 7%); }
 
 .app-folder-dialog .overview-tile:active,
 .app-folder-dialog .grid-search-result:active {
-  color: #222226;
-  background-color: st-darken(#fafafb, 9%); }
+  color: @INK@;
+  background-color: @SHADE@(@SURFACE@, 9%); }
 
 .app-folder-dialog .overview-tile:active:hover,
 .app-folder-dialog .grid-search-result:active:hover {
-  background-color: st-darken(st-darken(#fafafb, 9%), 7%); }
+  background-color: @SHADE@(@SHADE@(@SURFACE@, 9%), 7%); }
 
 .app-folder-dialog .overview-tile:active:focus,
 .app-folder-dialog .grid-search-result:active:focus {
-  background-color: st-mix(-st-accent-color, st-darken(#fafafb, 9%), 5%); }
+  background-color: st-mix(-st-accent-color, @SHADE@(@SURFACE@, 9%), 5%); }
 
 .app-folder-dialog .overview-tile:highlighted,
 .app-folder-dialog .grid-search-result:highlighted,
@@ -481,8 +481,8 @@
 .app-folder-dialog .grid-search-result:selected,
 .app-folder-dialog .overview-tile:checked,
 .app-folder-dialog .grid-search-result:checked {
-  color: #222226;
-  background-color: st-darken(#fafafb, 8%); }
+  color: @INK@;
+  background-color: @SHADE@(@SURFACE@, 8%); }
 
 .app-folder-dialog .overview-tile:highlighted:hover,
 .app-folder-dialog .grid-search-result:highlighted:hover,
@@ -490,7 +490,7 @@
 .app-folder-dialog .grid-search-result:selected:hover,
 .app-folder-dialog .overview-tile:checked:hover,
 .app-folder-dialog .grid-search-result:checked:hover {
-  background-color: st-darken(st-darken(#fafafb, 8%), 7%); }
+  background-color: @SHADE@(@SHADE@(@SURFACE@, 8%), 7%); }
 
 .app-folder-dialog .overview-tile:highlighted:active,
 .app-folder-dialog .grid-search-result:highlighted:active,
@@ -498,12 +498,12 @@
 .app-folder-dialog .grid-search-result:selected:active,
 .app-folder-dialog .overview-tile:checked:active,
 .app-folder-dialog .grid-search-result:checked:active {
-  background-color: st-darken(st-darken(#fafafb, 8%), 9%); }
+  background-color: @SHADE@(@SHADE@(@SURFACE@, 8%), 9%); }
 
 .app-folder-dialog .overview-tile:insensitive,
 .app-folder-dialog .grid-search-result:insensitive {
-  color: st-transparentize(#222226, 0.6);
-  background-color: #fafafb; }
+  color: st-transparentize(@INK@, 0.6);
+  background-color: @SURFACE@; }
 
 .app-folder-dialog .overview-tile:drop,
 .app-folder-dialog .grid-search-result:drop {
@@ -511,8 +511,8 @@
   box-shadow: inset 0 0 0 2px st-transparentize(-st-accent-color, 0.2); }
 
 .page-indicator .page-indicator-icon {
-  background-color: #222226; }
+  background-color: @INK@; }
 
 .workspace-thumbnails .workspace-thumbnail {
-  color: #222226;
-  background-color: #d8d8db; }
+  color: @INK@;
+  background-color: @THUMBNAIL@; }

@@ -53,6 +53,7 @@ class Chameleon:
             self.catalog.color_schemes,
             self.custom_scheme_builder,
             self.catalog.icon_families,
+            self.catalog.gtk_themes,
         )
         self.backends = Backends(
             self.configuration,

@@ -1,6 +1,8 @@
 import copy
 
-from ..catalog import ColorSchemes, IconFamilies, KvantumThemes, QtPlatformThemes, QtStyles
+import hashlib
+
+from ..catalog import ColorSchemes, GtkThemes, IconFamilies, KvantumThemes, QtPlatformThemes, QtStyles
 from ..models import Appearance, CustomScheme, Desktop, ToolkitChoices
 from ..palette import CustomSchemeBuilder
 
@@ -22,6 +24,7 @@ class Synchronization:
         color_schemes: ColorSchemes,
         custom_scheme_builder: CustomSchemeBuilder,
         icon_families: IconFamilies,
+        gtk_themes: GtkThemes,
     ) -> None:
         self.desktop = desktop
         self.qt_styles = qt_styles
@@ -30,6 +33,7 @@ class Synchronization:
         self.color_schemes = color_schemes
         self.custom_scheme_builder = custom_scheme_builder
         self.icon_families = icon_families
+        self.gtk_themes = gtk_themes
 
     def resolve(self, appearance: Appearance, effective_icon_theme: str | None = None) -> Appearance:
         resolved = copy.deepcopy(appearance)
@@ -57,7 +61,23 @@ class Synchronization:
             palette=scheme.colors,
             gtk_icon_theme=self.icon_families.variant(icons, scheme.dark) if icons else "",
             qt_icon_theme=self.icon_families.variant(icons, scheme.dark) if icons else "",
+            gtk_scheme_theme=self.gtk_scheme_theme(scheme.colors, scheme.dark, appearance.colors.accent),
+            gtk_scheme_base=self.adw_gtk3(scheme.dark),
         )
+
+    def adw_gtk3(self, dark: bool) -> str:
+        """adw-gtk3 draws GTK 3 (and plain GTK 4) apps with the named colors libadwaita uses, so unlike GTK's own
+        Adwaita it can wear any scheme. Used whenever it is installed."""
+        name = "adw-gtk3-dark" if dark else "adw-gtk3"
+        entry = self.gtk_themes.find(name)
+        return name if entry is not None and entry.supports("gtk-3.0") else ""
+
+    def gtk_scheme_theme(self, colors: CustomScheme, dark: bool, accent: str) -> str:
+        """Named after what it shows: open GTK apps restyle only when the theme name changes."""
+        if not self.adw_gtk3(dark):
+            return ""
+        key = "|".join([str(dark), colors.background, colors.surface, colors.header, colors.text, accent.lower()])
+        return "Chameleon-GTK-" + hashlib.sha256(key.encode("utf-8")).hexdigest()[:10]
 
     def custom_scheme_icon_theme(self, appearance: Appearance, scheme: CustomScheme) -> str:
         """The icon variant a custom scheme gets, for previews of a scheme still being edited."""

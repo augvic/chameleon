@@ -50,7 +50,7 @@ class Gtk3:
     def settings(self, appearance: Appearance, toolkits: ToolkitChoices) -> dict[str, str | None]:
         fonts = appearance.fonts
         return {
-            "gtk-theme-name": toolkits.gtk_theme,
+            "gtk-theme-name": toolkits.gtk_scheme_theme or toolkits.gtk_theme,
             "gtk-icon-theme-name": appearance.icons.theme or None,
             "gtk-cursor-theme-name": appearance.cursors.theme or None,
             "gtk-cursor-theme-size": str(appearance.cursors.size),
@@ -64,10 +64,13 @@ class Gtk3:
 
     def css(self, appearance: Appearance, toolkits: ToolkitChoices) -> str:
         # The marker lets Chameleon read back which scheme it applied, which GNOME's own settings cannot tell.
-        custom = [f"/* {SCHEME_MARKER} {toolkits.color_scheme} */"] if toolkits.color_scheme else []
-        if toolkits.gtk_custom is not None:
-            custom += self.custom_scheme_builder.gtk3_rules(toolkits.gtk_custom)
-        return "\n".join([*custom, self.accent_css(appearance)])
+        marker = [f"/* {SCHEME_MARKER} {toolkits.color_scheme} */"] if toolkits.color_scheme else []
+        if toolkits.gtk_scheme_theme:
+            # The generated theme carries the scheme and the accent. gtk.css is read once and outranks any theme, so
+            # colors repeated here would pin open apps to the previous scheme when the theme changes.
+            return "\n".join(marker)
+        custom = self.custom_scheme_builder.gtk3_rules(toolkits.gtk_custom) if toolkits.gtk_custom is not None else []
+        return "\n".join([*marker, *custom, self.accent_css(appearance)])
 
     def accent_css(self, appearance: Appearance) -> str:
         return "\n".join(self.accent_stylesheet.gtk3_rules(appearance.colors.accent))

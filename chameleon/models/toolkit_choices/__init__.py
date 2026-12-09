@@ -22,9 +22,14 @@ class ToolkitChoices:
     # The icon theme variant each toolkit uses: the light or dark one of the chosen family, to suit its scheme.
     gtk_icon_theme: str = ""
     qt_icon_theme: str = ""
+    # A GTK theme Chameleon generates for the scheme (adw-gtk3 with its colors), when adw-gtk3 is installed.
+    gtk_scheme_theme: str = ""
+    gtk_scheme_base: str = ""
 
     @property
     def live_gtk_theme(self) -> str:
-        """The theme name for settings that open apps watch (GSettings, XSettings). GTK 3 apps only switch between
-        light and dark live when the theme name changes; the prefer-dark flag is read once, at start."""
+        """The theme name for settings that open apps watch (GSettings, XSettings). GTK 3 apps only restyle live
+        when the theme name changes; the prefer-dark flag and gtk.css are read once, at start."""
+        if self.gtk_scheme_theme:
+            return self.gtk_scheme_theme
         return f"{self.gtk_theme}-dark" if self.gtk_dark and self.gtk_theme == "Adwaita" else self.gtk_theme

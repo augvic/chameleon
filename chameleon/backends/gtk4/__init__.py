@@ -79,10 +79,18 @@ class Gtk4:
                 source = theme_folder / "gtk.css"
             if source.is_file():
                 lines.append(f'@import url("file://{source}");')
-        if toolkits.gtk_custom is not None:
-            lines += self.custom_scheme_builder.gtk4_rules(toolkits.gtk_custom)
-        lines += self.accent_rules(appearance)
+        lines += self.scheme_rules(appearance, toolkits)
         self.managed_block.write(self.directory / stylesheet, "\n".join(lines), "/*", " */", at_top=True)
+
+    def scheme_rules(self, appearance: Appearance, toolkits: ToolkitChoices) -> list[str]:
+        """libadwaita apps take the scheme from here, read once when they start. Open apps follow the light or dark
+        style live, so the colors hold only while the style is the scheme's own: switching to a scheme of the other
+        tone turns open apps to GNOME's own light or dark at once, and apps opened afterwards get the exact colors.
+        Only the CSS variables libadwaita reads are written, as named colors cannot change with the style."""
+        rules = self.custom_scheme_builder.gtk4_rules(toolkits.gtk_custom) if toolkits.gtk_custom is not None else []
+        variables = [rule for rule in [*rules, *self.accent_rules(appearance)] if rule.startswith(":root")]
+        style = "dark" if toolkits.gtk_dark else "light"
+        return [f"@media (prefers-color-scheme: {style}) {{", *(f"  {rule}" for rule in variables), "}"]
 
     def accent_rules(self, appearance: Appearance) -> list[str]:
         return self.accent_stylesheet.gtk4_rules(appearance.colors.accent)

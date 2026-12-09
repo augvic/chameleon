@@ -13,6 +13,7 @@ from .fontconfig import Fontconfig
 from .gnome_settings import GnomeSettings
 from .gnome_shell_theme import GnomeShellTheme
 from .gtk2 import Gtk2
+from .gtk_scheme_theme import GtkSchemeTheme
 from .gtk3 import Gtk3
 from .gtk4 import Gtk4
 from .hyprland import Hyprland
@@ -61,8 +62,10 @@ class Backends:
         self.tiling_my_gnome = TilingMyGnome(environment.tiling_settings, BorderGradient())
         self.app_fonts = AppFonts(configuration, environment.managed_block, font_formatter)
         self.all: list[Backend] = [
+            # Before anything names it: the theme must exist when open apps switch to it.
+            GtkSchemeTheme(configuration, catalog.gtk_themes, custom_scheme_builder, accent_stylesheet),
             GnomeSettings(environment.gsettings, font_formatter, color_math),
-            GnomeShellTheme(configuration, environment.user_theme_settings, environment.gsettings),
+            GnomeShellTheme(configuration, environment.user_theme_settings, environment.gsettings, color_math),
             Gtk2(configuration, catalog.gtk_themes, font_formatter),
             Gtk3(configuration, environment.ini_editor, environment.managed_block, font_formatter, accent_stylesheet, custom_scheme_builder),
             Gtk4(configuration, catalog.gtk_themes, environment.ini_editor, environment.managed_block, font_formatter, accent_stylesheet, custom_scheme_builder),
@@ -105,6 +108,7 @@ __all__ = [
     "GnomeSettings",
     "GnomeShellTheme",
     "Gtk2",
+    "GtkSchemeTheme",
     "Gtk3",
     "Gtk4",
     "Hyprland",

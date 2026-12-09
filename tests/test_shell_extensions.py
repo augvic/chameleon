@@ -1,13 +1,13 @@
 from pathlib import Path
 
 from chameleon.backends import BlurMyShell, GnomeShellTheme, TilingMyGnome
-from chameleon.backends.gnome_shell_theme import THEME_NAME, USER_THEME_UUID
+from chameleon.backends.gnome_shell_theme import THEME_PREFIX, USER_THEME_UUID
 from chameleon.backends.blur_my_shell import PIPELINE as LIGHT_PIPELINE, SCHEMA as BLUR_SCHEMA, STYLED_COMPONENTS
 from chameleon.palette import ColorMath
 from chameleon.backends.blur_my_shell.variant_dictionary import VariantDictionary
 from chameleon.configuration import Configuration
 from chameleon.environment import ExtensionSettings, GSettings
-from chameleon.models import Appearance, CommandResult, ToolkitChoices
+from chameleon.models import Appearance, CommandResult, CustomScheme, ToolkitChoices
 
 from .conftest import FakeCommandRunner
 from chameleon.palette import BorderGradient
@@ -183,32 +183,46 @@ class ShellRunner(FakeCommandRunner):
 
 def shell_theme(configuration: Configuration, runner: ShellRunner) -> GnomeShellTheme:
     settings = ExtensionSettings(runner, [configuration.data_home], USER_THEME_UUID, "org.gnome.shell.extensions.user-theme")
-    return GnomeShellTheme(configuration, settings, GSettings(runner))
+    return GnomeShellTheme(configuration, settings, GSettings(runner), ColorMath())
 
 
 def light_and_dark() -> tuple[ToolkitChoices, ToolkitChoices]:
     common = {"gtk_theme": "Adwaita", "qt_dark": False, "qt_style": "Breeze", "qt_platform_theme": "kde", "kde_color_scheme": "BreezeLight", "kvantum_theme": ""}
-    return ToolkitChoices(gtk_dark=False, desktop_color_scheme="prefer-light", **common), ToolkitChoices(gtk_dark=True, desktop_color_scheme="prefer-dark", **common)  # type: ignore[arg-type]
+    light = CustomScheme("Paper", "paper", "#f4efe6", "#fffaf2", "#e8dfd0", "#2b2620")
+    dark = CustomScheme("Midnight", "midnight", "#10202a", "#162c38", "#0b1820", "#e6f2f5")
+    return (
+        ToolkitChoices(gtk_dark=False, desktop_color_scheme="prefer-light", palette=light, **common),  # type: ignore[arg-type]
+        ToolkitChoices(gtk_dark=True, desktop_color_scheme="prefer-dark", palette=dark, **common),  # type: ignore[arg-type]
+    )
 
 
-def test_light_style_gets_a_light_overview_and_dark_goes_back_to_gnome(configuration: Configuration) -> None:
+def user_theme(runner: ShellRunner) -> str:
+    return runner.gsettings_values["org.gnome.shell.extensions.user-theme/name"].strip("'")
+
+
+def test_the_shell_wears_the_color_scheme_in_both_styles(configuration: Configuration) -> None:
     runner = ShellRunner()
     backend = shell_theme(configuration, runner)
     light, dark = light_and_dark()
     snapshot = backend.snapshot_settings()
     backend.apply(Appearance(), light)
-    assert runner.gsettings_values["org.gnome.shell.extensions.user-theme/name"] == f"'{THEME_NAME}'"
-    stylesheet = configuration.data_home / "themes" / THEME_NAME / "gnome-shell" / "gnome-shell.css"
-    text = stylesheet.read_text()
+    light_name = user_theme(runner)
+    assert light_name.startswith(THEME_PREFIX)
+    text = (configuration.data_home / "themes" / light_name / "gnome-shell" / "gnome-shell.css").read_text()
     assert text.startswith('@import url("resource:///org/gnome/shell/theme/gnome-shell-light.css");')
-    assert "#overviewGroup" in text and "#dash .dash-background" in text
+    assert "#overviewGroup {\n  background-color: #f4efe6; }" in text and "#dash .dash-background {\n  background-color: #fffaf2; }" in text
+    assert "@" not in text.split("\n", 1)[1].replace("@import", "")
     assert USER_THEME_UUID in runner.gsettings_values["org.gnome.shell/enabled-extensions"]
     assert runner.gsettings_values["org.gnome.shell/disabled-extensions"] == "['other@x']"
     backend.apply(Appearance(), dark)
-    assert runner.gsettings_values["org.gnome.shell.extensions.user-theme/name"] == "''"
-    backend.apply(Appearance(), light)
+    dark_name = user_theme(runner)
+    assert dark_name.startswith(THEME_PREFIX) and dark_name != light_name
+    text = (configuration.data_home / "themes" / dark_name / "gnome-shell" / "gnome-shell.css").read_text()
+    assert "gnome-shell-dark.css" in text and "#overviewGroup {\n  background-color: #10202a; }" in text and "st-lighten(" in text
+    # The theme it replaced is gone; User Themes already loaded the new one.
+    assert not (configuration.data_home / "themes" / light_name).exists()
     backend.restore_settings(snapshot)
-    assert runner.gsettings_values["org.gnome.shell.extensions.user-theme/name"] == "''"
+    assert user_theme(runner) == ""
 
 
 def test_a_shell_theme_the_user_chose_is_kept(configuration: Configuration) -> None:
@@ -218,5 +232,16 @@ def test_a_shell_theme_the_user_chose_is_kept(configuration: Configuration) -> N
     light, dark = light_and_dark()
     backend.apply(Appearance(), light)
     backend.apply(Appearance(), dark)
-    assert runner.gsettings_values["org.gnome.shell.extensions.user-theme/name"] == "'Orchis'"
-    assert not (configuration.data_home / "themes" / THEME_NAME).exists()
+    assert user_theme(runner) == "Orchis"
+    assert not (configuration.data_home / "themes").exists()
+
+
+def test_the_theme_of_an_earlier_version_is_replaced(configuration: Configuration) -> None:
+    runner = ShellRunner()
+    runner.gsettings_values["org.gnome.shell.extensions.user-theme/name"] = "'Chameleon-Light'"
+    retired = configuration.data_home / "themes" / "Chameleon-Light" / "gnome-shell"
+    retired.mkdir(parents=True)
+    (retired / "gnome-shell.css").write_text("old")
+    shell_theme(configuration, runner).apply(Appearance(), light_and_dark()[1])
+    assert user_theme(runner).startswith(THEME_PREFIX)
+    assert not retired.parent.exists()

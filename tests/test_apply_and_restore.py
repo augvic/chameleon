@@ -40,6 +40,7 @@ def build(configuration: Configuration, runner: FakeCommandRunner) -> Actions:
         catalog.color_schemes,
         scheme_builder,
         catalog.icon_families,
+        catalog.gtk_themes,
     )
     preferences = Preferences(configuration)
     backends = Backends(configuration, environment, catalog, formatter, math, builder, scheme_builder, preferences)
@@ -350,7 +351,9 @@ def test_custom_scheme_is_saved_for_qt_and_applied_to_gtk(configuration: Configu
     gtk3_css = (configuration.config_home / "gtk-3.0" / "gtk.css").read_text()
     gtk4_css = (configuration.config_home / "gtk-4.0" / "gtk.css").read_text()
     assert "@define-color theme_bg_color #10202a;" in gtk3_css
-    assert "@define-color headerbar_bg_color #0b1820;" in gtk4_css and "--window-bg-color: #10202a;" in gtk4_css
+    assert "@media (prefers-color-scheme: dark) {" in gtk4_css and "--headerbar-bg-color: #0b1820;" in gtk4_css and "--window-bg-color: #10202a;" in gtk4_css
+    # Named colors would hold open apps to this scheme when the style changes.
+    assert "@define-color" not in gtk4_css
     assert command_runner.gsettings_values[f"{INTERFACE}/color-scheme"] == "'prefer-dark'"
     assert generated_scheme(configuration)["General"]["X-Chameleon-Base"] == "Custom-midnight-teal"
 
