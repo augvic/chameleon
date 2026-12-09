@@ -13,6 +13,10 @@ const { Configuration } = await import(`file://${root}/configuration/index.js`);
 const { FileSystem, IniEditor, XcursorReader } = await import(`file://${root}/environment/index.js`);
 const catalogs = await import(`file://${root}/catalog/index.js`);
 const { Synchronization } = await import(`file://${root}/synchronization/index.js`);
+const backends = await import(`file://${root}/backends/index.js`);
+const { ManagedBlock } = await import(`file://${root}/environment/index.js`);
+const { FontFormatter } = await import(`file://${root}/formatting/index.js`);
+const { ToolkitChoices } = await import(`file://${root}/models/index.js`);
 
 let failures = 0;
 let passed = 0;
@@ -184,6 +188,63 @@ for (const { scheme, accent, icons, choices } of parity.synchronization) {
         live_gtk_theme: made.liveGtkTheme,
     }, choices);
 }
+
+// ── Targets: GNOME settings and GTK, writing into a scratch home ─────────
+/** GSettings in memory, with every key these targets use, following the same rules as the real one. */
+class MemorySettings {
+    constructor() { this.values = {}; }
+    hasKey() { return true; }
+    get(schema, key) { return this.values[`${schema}/${key}`] ?? "''"; }
+    getString(schema, key) { return this.get(schema, key).replace(/^'|'$/g, ''); }
+    setRaw(schema, key, text) { if (this.get(schema, key) !== text) this.values[`${schema}/${key}`] = text; return true; }
+    serializeString(value) { return `'${value.replaceAll('\\', '\\\\').replaceAll("'", "\\'")}'`; }
+    setString(schema, key, value) { return this.setRaw(schema, key, this.serializeString(value)); }
+    setNumber(schema, key, value, kind) { return this.setRaw(schema, key, kind === 'integer' ? String(Math.trunc(value)) : (Number.isInteger(value) ? `${value}.0` : String(value))); }
+    setTogether(schema, values) { for (const [key, value] of Object.entries(values)) this.setString(schema, key, value); return true; }
+}
+const walk = (directory, prefix = '') => files.list(directory).sort().flatMap(name => {
+    const path = `${directory}/${name}`;
+    return files.isDirectory(path) ? walk(path, `${prefix}${name}/`) : [[`${prefix}${name}`, path]];
+});
+const scratch = GLib.dir_make_tmp('theme-my-gnome-XXXXXX');
+for (const [relativePath, text] of Object.entries(parity.target_seeds))
+    files.writeText(`${scratch}/${relativePath}`, text);
+const targetConfiguration = new Configuration({ HOME: scratch, XDG_DATA_DIRS: `${system}/usr-share` });
+const memory = new MemorySettings();
+const fonts = new FontFormatter();
+const accentRules = new AccentStylesheet(math);
+const block = new ManagedBlock(files);
+const ini = new IniEditor(files);
+const gtkThemes = new catalogs.GtkThemes(directories, files, sorting);
+const targets = [
+    new backends.GtkSchemeTheme(targetConfiguration, gtkThemes, builder, accentRules, files),
+    new backends.GnomeSettings(memory, fonts, math),
+    new backends.Gtk2(targetConfiguration, gtkThemes, fonts, files),
+    new backends.Gtk3(targetConfiguration, ini, block, fonts, accentRules, builder),
+    new backends.Gtk4(targetConfiguration, gtkThemes, ini, block, fonts, accentRules, builder, files),
+];
+for (const round of parity.targets_gnome_gtk) {
+    const appearance = appearances.create();
+    appearance.themes.colorScheme = round.scheme;
+    appearance.colors.accent = '#e66100';
+    appearance.icons.theme = 'Papirus';
+    appearance.cursors.theme = 'Bibata';
+    appearance.cursors.size = 32;
+    appearance.fonts.interface.size = 10.5;
+    appearance.fonts.scaling = 1.25;
+    appearance.fonts.antialiasing = 'rgba';
+    appearance.fonts.hinting = 'full';
+    let choices = synchronization.toolkits(appearance);
+    if (round.plain_gtk)
+        choices = new ToolkitChoices({ ...choices, gtkSchemeTheme: '', gtkSchemeBase: '' });
+    for (const target of targets)
+        target.apply(appearance, choices);
+    const written = Object.fromEntries(walk(scratch).map(([name, path]) => [name, files.readText(path).replaceAll(system, '<system>')]));
+    for (const name of new Set([...Object.keys(written), ...Object.keys(round.files)]))
+        check(`${round.scheme}: ${name}`, written[name] === round.files[name], `\n--- theme my gnome\n${written[name]}\n--- chameleon\n${round.files[name]}`);
+    same(`${round.scheme}: settings`, Object.fromEntries(Object.entries(memory.values).sort()), round.settings);
+}
+files.removeTree(scratch);
 
 print(`${passed} passed, ${failures} failed`);
 if (failures > 0)

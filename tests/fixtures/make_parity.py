@@ -233,6 +233,90 @@ for scheme, accent, icons in (("adwaita:light", "#3584e4", "Papirus"), ("adwaita
     })
 out["synchronization"] = cases
 
+# ── Targets: GNOME settings and GTK, writing into a scratch home ────────
+import dataclasses
+import tempfile
+
+from chameleon.backends import GnomeSettings, Gtk2, Gtk3, Gtk4, GtkSchemeTheme
+from chameleon.environment import GSettings, IniEditor, ManagedBlock
+from chameleon.formatting import FontFormatter
+from chameleon.models import CommandResult
+
+ALL_KEYS = {
+    "org.gnome.desktop.interface": "gtk-theme icon-theme cursor-theme cursor-size font-name document-font-name monospace-font-name text-scaling-factor "
+    "color-scheme accent-color font-antialiasing font-hinting font-rgba-order",
+    "org.gnome.desktop.wm.preferences": "titlebar-font",
+}
+
+
+class Settings:
+    """gsettings with every key these targets use, remembering what is written."""
+
+    def __init__(self) -> None:
+        self.values: dict[str, str] = {}
+
+    def exists(self, program: str) -> bool:
+        return program == "gsettings"
+
+    def run(self, arguments: list[str], extra_environment: object = None, timeout: object = None, input_text: object = None) -> CommandResult:
+        if arguments[:2] == ["gsettings", "list-keys"]:
+            return CommandResult(0, ALL_KEYS.get(arguments[2], ""), "")
+        if arguments[:2] == ["gsettings", "get"]:
+            return CommandResult(0, self.values.get(f"{arguments[2]}/{arguments[3]}", "''") + "\n", "")
+        if arguments[:2] == ["gsettings", "set"]:
+            self.values[f"{arguments[2]}/{arguments[3]}"] = arguments[4]
+        return CommandResult(0, "", "")
+
+    def spawn(self, arguments: list[str], extra_environment: object = None) -> None:
+        return None
+
+
+SEEDS = {
+    ".gtkrc-2.0": 'gtk-theme-name="Foo"\n# keep me\ngtk-font-name="Sans 9"\n',
+    ".config/gtk-3.0/settings.ini": "[Settings]\n# keep me\ngtk-theme-name=Old\nunknown-key=1\n",
+    ".config/gtk-3.0/gtk.css": "@import url('mine.css');\n.user { color: red; }\n\n/* >>> chameleon >>> */\nold rules\n/* <<< chameleon <<< */\n",
+    ".config/gtk-4.0/gtk.css": '@import url("first.css");\nwindow { padding: 1px; }\n',
+}
+out["target_seeds"] = SEEDS
+
+
+def normalize(text: str) -> str:
+    return (text.replace(root, "<system>").replace(">>> chameleon >>>", ">>> theme-my-gnome >>>").replace("<<< chameleon <<<", "<<< theme-my-gnome <<<")
+            .replace("chameleon-scheme:", "theme-my-gnome-scheme:").replace("Chameleon-GTK-", "ThemeMyGnome-GTK-").replace(", by Chameleon", ", by Theme My GNOME"))
+
+
+with tempfile.TemporaryDirectory() as scratch:
+    for relative_path, text in SEEDS.items():
+        seed = Path(scratch) / relative_path
+        seed.parent.mkdir(parents=True, exist_ok=True)
+        seed.write_text(text, encoding="utf-8")
+    target_configuration = Configuration({"HOME": scratch, "XDG_DATA_DIRS": f"{root}/{share}"})
+    settings = Settings()
+    fonts, accent_rules, block = FontFormatter(), AccentStylesheet(math), ManagedBlock("chameleon")
+    targets = [
+        GtkSchemeTheme(target_configuration, catalog.gtk_themes, Builder(math), accent_rules),
+        GnomeSettings(GSettings(settings), fonts, math),  # type: ignore[arg-type]
+        Gtk2(target_configuration, catalog.gtk_themes, fonts),
+        Gtk3(target_configuration, IniEditor(), block, fonts, accent_rules, Builder(math)),
+        Gtk4(target_configuration, catalog.gtk_themes, IniEditor(), block, fonts, accent_rules, Builder(math), settings),  # type: ignore[arg-type]
+    ]
+    rounds = []
+    for scheme, plain_gtk in (("adwaita:dark", False), ("custom:glass", False), ("BreezeDark", True)):
+        appearance = Appearance()
+        appearance.themes.color_scheme, appearance.colors.accent, appearance.icons.theme = scheme, "#e66100", "Papirus"
+        appearance.cursors.theme, appearance.cursors.size = "Bibata", 32
+        appearance.fonts.interface.size, appearance.fonts.scaling = 10.5, 1.25
+        appearance.fonts.antialiasing, appearance.fonts.hinting = "rgba", "full"
+        choices = synchronization.toolkits(appearance)
+        if plain_gtk:
+            choices = dataclasses.replace(choices, gtk_scheme_theme="", gtk_scheme_base="")
+        for target_backend in targets:
+            target_backend.apply(appearance, choices)
+        files = {normalize(str(path.relative_to(scratch))): normalize(path.read_text(encoding="utf-8")) for path in sorted(Path(scratch).rglob("*")) if path.is_file()}
+        recorded = {key: normalize(value) for key, value in sorted(settings.values.items())}
+        rounds.append({"scheme": scheme, "plain_gtk": plain_gtk, "files": files, "settings": recorded})
+    out["targets_gnome_gtk"] = rounds
+
 target = Path(__file__).with_name("parity.json")
 target.write_text(json.dumps(out, indent=1) + "\n", encoding="utf-8")
 print(f"Wrote {target}")

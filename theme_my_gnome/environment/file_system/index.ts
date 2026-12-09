@@ -61,6 +61,17 @@ export class FileSystem {
         GLib.mkdir_with_parents(path, 0o755);
     }
 
+    /** Deletes a folder and everything in it, without following links out of it. */
+    removeTree(path: string): void {
+        const file = Gio.File.new_for_path(path);
+        const type = file.query_file_type(Gio.FileQueryInfoFlags.NOFOLLOW_SYMLINKS, null);
+        if (type === Gio.FileType.DIRECTORY)
+            for (const name of this.list(path))
+                this.removeTree(`${path}/${name}`);
+        if (type !== Gio.FileType.UNKNOWN)
+            file.delete(null);
+    }
+
     /** Seconds since the epoch the entry last changed, or null when it is gone. */
     modified(path: string): number | null {
         try {

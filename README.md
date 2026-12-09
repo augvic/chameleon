@@ -30,8 +30,8 @@ below is what to install. Progress:
 - [x] Palette: custom scheme builder (with translucency), accent styles, Qt palettes, icon recoloring
 - [x] Catalogs: installed GTK, icon, cursor and Kvantum themes, color schemes, fonts, wallpapers, portals
 - [x] Synchronization: from the simple choices to every toolkit's settings
-- [ ] Targets: GNOME settings, Shell theme (loaded by the extension itself), GTK, Qt and KDE apps, Kvantum (and its theme painter), fonts,
-      cursors, portals, terminals, wallpaper, Tiling My GNOME, GDM
+- [ ] Targets (GNOME settings, GTK 2/3/4 and the adw-gtk3 scheme theme done): Shell theme (loaded by the extension itself), Qt and KDE apps,
+      Kvantum (and its theme painter), fonts, cursors, portals, terminals, wallpaper, Tiling My GNOME, GDM
 - [ ] Shell: apply transition, quick switcher, reopening apps where they were, blur
 - [ ] Preferences: schemes and their editor, accent, wallpaper, borders, icons, cursors, fonts, dialogs, profiles, backups
 - [ ] Migration from Chameleon, add-ons, translations
