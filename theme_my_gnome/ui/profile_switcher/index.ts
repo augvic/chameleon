@@ -226,6 +226,7 @@ export class ProfileSwitcher {
                 this.shellStyles.clear();
             this.preferences.setShellStylesheet(reply.shellStylesheet);
         }
+        this.preferences.setShellBlur(reply.shellBlur === null ? '' : JSON.stringify(reply.shellBlur));
         for (const failure of reply.results.filter(result => !result.succeeded))
             this.logger.warn(`${failure.label} failed: ${failure.message}`);
     }

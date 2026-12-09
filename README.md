@@ -38,7 +38,7 @@ below is what to install. Progress:
   profiles (save, load, import, export), custom schemes, wallpapers, the login screen on its own
 - [x] Shell: the worker process for the heavy work, the dark transition, the quick switcher, reopening apps where they were,
   the Shell stylesheet, the D-Bus service for the preferences window
-- [ ] Blur: panel, dock, menus and translucent windows
+- [x] Blur, in place of Blur my Shell: top bar, menus and Dash to Dock tinted with the scheme, and translucent windows
 - [ ] Preferences: schemes and their editor, accent, wallpaper, borders, icons, cursors, fonts, dialogs, profiles, backups
 - [ ] Migration from Chameleon, add-ons, translations
 

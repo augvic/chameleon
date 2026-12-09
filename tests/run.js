@@ -785,6 +785,24 @@ const { AppProcesses } = await import(`file://${root}/environment/index.js`);
     files.removeTree(home);
 }
 
+// ── Blur: Theme My GNOME's own, from the scheme ──────────────────────────
+{
+    const { ShellBlurStyle } = await import(`file://${root}/palette/index.js`);
+    const blurStyle = new ShellBlurStyle(math);
+    const scheme = (background, opacity, blur) => new CustomScheme('Glass', 'glass', background, '#162c38', '#0b1820', '#e6f2f5', opacity, blur);
+    check('no blur without a custom scheme', blurStyle.look(null) === null);
+    check('no blur when the scheme asks for none', blurStyle.look(scheme('#10202a', 75, 0)) === null);
+    const glass = blurStyle.look(scheme('#10202A', 75, 30));
+    same('a translucent scheme blurs the Shell and the windows', glass, { background: '#10202a', blur: 30, tint: 0.75, windows: true });
+    same('an opaque scheme blurs only the Shell, with a strong tint', blurStyle.look(scheme('#f4efe6', 100, 50)), { background: '#f4efe6', blur: 50, tint: 0.85, windows: false });
+    check('a very translucent scheme keeps a readable tint', blurStyle.look(scheme('#10202a', 30, 50)).tint === 0.6);
+    check('blur radius grows with the scheme', blurStyle.radius(glass) === 36 && blurStyle.radius({ ...glass, blur: 100 }) === 120 && blurStyle.radius({ ...glass, blur: 1 }) === 2);
+    const css = blurStyle.stylesheet(glass);
+    check('the tint is the scheme background', css.includes('#panel {\n  background-color: rgba(16, 32, 42, 0.75); }') && css.includes('.popup-menu-content'), css);
+    const light = blurStyle.stylesheet(blurStyle.look(scheme('#f4efe6', 80, 50)));
+    check('a light tint gets dark text in the top bar', light.includes(`#panel .panel-button {\n  color: ${math.readableForeground('#f4efe6')}; }`) && math.readableForeground('#f4efe6') !== '#ffffff', light);
+}
+
 const canRebuild = GLib.find_program_in_path('glib-compile-resources') !== null
     && GLib.spawn_command_line_sync("python3 -c 'from gi.repository import Gio'")[3] === 0;
 if (canRebuild) {

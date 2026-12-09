@@ -9,7 +9,8 @@ import { Configuration } from './configuration/index.js';
 import { AppProcesses, FileSystem, IniEditor, MainLoopClock, SystemProcessControl, WorkerClient } from './environment/index.js';
 import { Logger } from './logger/index.js';
 import { Preferences } from './preferences/index.js';
-import { ShellLauncher, ShellWindows, StShellStyles } from './shell_environment/index.js';
+import { ColorMath, ShellBlurStyle } from './palette/index.js';
+import { ShellBlur, ShellLauncher, ShellWindows, StShellStyles } from './shell_environment/index.js';
 import { DBusService, ProfileSwitcher, ReopenPrompt, ScreenFade } from './ui/index.js';
 
 /** Everything `enable()` builds, kept so `disable()` can take it apart in reverse. */
@@ -19,6 +20,7 @@ interface Runtime {
     readonly windows: ShellWindows;
     readonly switcher: ProfileSwitcher;
     readonly service: DBusService;
+    readonly blur: ShellBlur;
 }
 
 /**
@@ -44,10 +46,12 @@ export default class ThemeMyGnomeExtension extends Extension {
             settings, preferences, new WorkerClient(`${this.path}/worker.js`, logger), reopenApps, new ReopenPrompt(reopenApps, preferences),
             new ScreenFade(), new StShellStyles(), clock, files, logger, configuration.profilesDirectory);
         const service = new DBusService(switcher, logger);
+        const blur = new ShellBlur(settings, preferences, new ShellBlurStyle(new ColorMath()), configuration, files, logger);
         windows.enable();
         switcher.enable();
         service.enable();
-        this.runtime = { logger, clock, windows, switcher, service };
+        blur.enable();
+        this.runtime = { logger, clock, windows, switcher, service, blur };
         logger.info('enabled');
     }
 
@@ -55,6 +59,7 @@ export default class ThemeMyGnomeExtension extends Extension {
         const runtime = this.runtime;
         if (runtime === null)
             return;
+        runtime.blur.disable();
         runtime.service.disable();
         runtime.switcher.disable();
         runtime.windows.disable();

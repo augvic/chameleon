@@ -13,7 +13,7 @@ import { FontFormatter } from './formatting/index.js';
 import { Logger } from './logger/index.js';
 import { Appearances } from './models/index.js';
 import type { BackendResult } from './models/index.js';
-import { AccentStylesheet, BorderGradient, ColorMath, CustomSchemeBuilder, QtPaletteBuilder, SvgRecolorer } from './palette/index.js';
+import { AccentStylesheet, BorderGradient, ColorMath, CustomSchemeBuilder, QtPaletteBuilder, ShellBlurStyle, SvgRecolorer } from './palette/index.js';
 import { Preferences } from './preferences/index.js';
 import { AppearanceCodec, CustomSchemeCodec } from './serialization/index.js';
 import { Synchronization } from './synchronization/index.js';
@@ -97,7 +97,7 @@ function compose() {
     ];
     const createBackup = new CreateBackup(configuration, all, files);
     return {
-        codec, synchronization, shellStyles, logger,
+        codec, synchronization, shellStyles, logger, blurStyle: new ShellBlurStyle(math),
         applyAppearance: new ApplyAppearance(all, synchronization, new FolderThemeBuilder(configuration, iconThemes, new SvgRecolorer(math), runner, files),
             createBackup, new ListBackups(configuration, files), appearances, logger),
         updateLoginScreen: new UpdateLoginScreen(loginScreen, synchronization, logger),
@@ -130,8 +130,12 @@ function answer(root: Root, request: WorkerRequest): WorkerReplies[WorkerRequest
             }),
         };
     case 'apply': {
-        const report = root.applyAppearance.execute(root.codec.loads(request.profile), new Set(request.skipping));
-        return { results: report.results.map(outcome), backupIdentifier: report.backupIdentifier, shellStylesheet: root.shellStyles.requested };
+        const appearance = root.codec.loads(request.profile);
+        const report = root.applyAppearance.execute(appearance, new Set(request.skipping));
+        return {
+            results: report.results.map(outcome), backupIdentifier: report.backupIdentifier, shellStylesheet: root.shellStyles.requested,
+            shellBlur: root.blurStyle.look(root.synchronization.toolkits(appearance).palette),
+        };
     }
     case 'login-screen-needs-password':
         return { needsPassword: root.updateLoginScreen.needsPassword(root.codec.loads(request.profile)) };

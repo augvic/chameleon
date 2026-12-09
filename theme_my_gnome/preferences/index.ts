@@ -39,6 +39,15 @@ export class Preferences {
         this.settings.set_string('shell-stylesheet', path);
     }
 
+    /** The blur the last look applied asks of the Shell, as JSON, or '' for none. */
+    shellBlur(): string {
+        return this.settings.get_string('shell-blur');
+    }
+
+    setShellBlur(look: string): void {
+        this.settings.set_string('shell-blur', look);
+    }
+
     declinedAddOns(): Set<string> {
         return new Set(this.settings.get_strv('declined-add-ons'));
     }

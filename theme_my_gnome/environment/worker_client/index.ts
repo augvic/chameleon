@@ -1,6 +1,7 @@
 import Gio from 'gi://Gio';
 
 import type { Logger } from '../../logger/index.js';
+import type { BlurLook } from '../../palette/index.js';
 
 /** A target's outcome, as the worker reports it. */
 export interface TargetOutcome {
@@ -30,7 +31,7 @@ export type WorkerRequest =
 
 export interface WorkerReplies {
     describe: { profiles: ProfileSummary[] };
-    apply: { results: TargetOutcome[]; backupIdentifier: string; shellStylesheet: string | null };
+    apply: { results: TargetOutcome[]; backupIdentifier: string; shellStylesheet: string | null; shellBlur: BlurLook | null };
     'login-screen-needs-password': { needsPassword: boolean };
     'update-login-screen': { result: TargetOutcome };
 }
