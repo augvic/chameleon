@@ -23,6 +23,7 @@ from .load_profile import LoadProfile
 from .restore_backup import RestoreBackup
 from .allow_unattended_login_screen import AllowUnattendedLoginScreen
 from .integrate_desktop import IntegrateDesktop
+from .reopen_apps import ReopenApps
 from .register_switch_shortcut import RegisterSwitchShortcut
 from .save_custom_scheme import SaveCustomScheme
 from .save_profile import SaveProfile
@@ -63,7 +64,10 @@ class Actions:
         self.register_switch_shortcut = RegisterSwitchShortcut(configuration, environment, preferences)
         self.update_login_screen = UpdateLoginScreen(backends.login_screen, synchronization)
         self.allow_unattended_login_screen = AllowUnattendedLoginScreen(environment.login_screen_helper, preferences)
-        self.integrate_desktop = IntegrateDesktop(configuration, environment.command_runner, self.register_switch_shortcut)
+        self.integrate_desktop = IntegrateDesktop(
+            configuration, environment.command_runner, self.register_switch_shortcut, environment.desktop, environment.open_windows.gnome
+        )
+        self.reopen_apps = ReopenApps(configuration, environment.open_windows, catalog.desktop_entries, environment.app_processes)
 
     def build_backup_actions(self, configuration: Configuration, backends: Backends) -> None:
         self.create_backup = CreateBackup(configuration, backends.all)
@@ -86,6 +90,7 @@ __all__ = [
     "ApplyAppearance",
     "CaptureAppearance",
     "IntegrateDesktop",
+    "ReopenApps",
     "CreateBackup",
     "DeleteBackup",
     "DeleteCustomScheme",

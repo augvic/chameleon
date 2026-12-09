@@ -1,5 +1,7 @@
 import copy
+import logging
 from concurrent.futures import Future
+from pathlib import Path
 
 from PySide6.QtCore import QSize, Qt
 from PySide6.QtGui import QIcon
@@ -17,9 +19,11 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from ...models import Appearance, ApplyReport, BackendResult
+from ...models import Appearance, ApplyReport, BackendResult, ProfileEntry
 from ..context import UiContext
 from ..widgets import PageScaffold
+from ..profile_switch_events import ProfileSwitchEvents
+from ..reopen_prompt import ReopenPrompt
 from ..screen_fade import ScreenFade
 from .apply_report_dialog import ApplyReportDialog
 from .apply_transition import ApplyTransition
@@ -37,6 +41,8 @@ WALLPAPER_SETTLE_SECONDS = 1.1
 # Applied apart, before the screen darkens, when it needs the administrator password.
 LOGIN_SCREEN = frozenset({"login_screen"})
 
+logger = logging.getLogger(__name__)
+
 
 class MainWindow(QMainWindow):
     def __init__(self, context: UiContext) -> None:
@@ -45,6 +51,8 @@ class MainWindow(QMainWindow):
         self.preview_window: PreviewWindow | None = None
         self.transition: ApplyTransition[ApplyReport] = ApplyTransition(ScreenFade(context.configuration, context.command_runner))
         self.applied_wallpaper = context.draft.appearance.wallpaper.desktop
+        self.reopen_prompt = ReopenPrompt(context.actions.reopen_apps, context.preferences)
+        self.applied_look = self.reopen_prompt.look(context.draft.appearance)
         application = QApplication.instance()
         if application is not None:
             application.aboutToQuit.connect(self.transition.restore_screen)
@@ -53,6 +61,11 @@ class MainWindow(QMainWindow):
         self.build_pages()
         self.build_layout()
         context.draft.replaced.connect(self.refresh_pages)
+        # What the system wears now, to tell whether the draft holds changes of the user's own.
+        self.applied_appearance = copy.deepcopy(context.draft.appearance)
+        self.switch_events = ProfileSwitchEvents(context.configuration)
+        self.switch_events.applied.connect(self.follow_switch)
+        self.switch_events.watch()
         context.draft.changed.connect(lambda: self.status.setText("Changes not applied yet"))
 
     def build_pages(self) -> None:
@@ -164,6 +177,11 @@ class MainWindow(QMainWindow):
         if self.transition.busy:
             return
         draft = copy.deepcopy(self.context.draft.appearance)
+        # Asked first, so closing the question cancels before anything (the login screen included) has changed.
+        relaunches = self.reopen_prompt.choose(self) if self.reopen_prompt.look(draft) != self.applied_look else []
+        if relaunches is None:
+            # The question about reopening apps was closed: nothing is applied.
+            return
         skipping: frozenset[str] = frozenset()
         login_result: BackendResult | None = None
         if self.context.actions.update_login_screen.needs_password(draft):
@@ -172,12 +190,31 @@ class MainWindow(QMainWindow):
         settle = max(DESKTOP_SETTLE_SECONDS, WALLPAPER_SETTLE_SECONDS if draft.wallpaper.desktop != self.applied_wallpaper else 0.0)
         self.apply_button.setEnabled(False)
         self.status.setText("Applying…")
+        actions = self.context.actions
         self.transition.run(
-            lambda: self.context.actions.apply_appearance.execute(draft, skipping),
+            lambda: actions.reopen_apps.around(relaunches, lambda: actions.apply_appearance.execute(draft, skipping)),
             settle,
             lambda: self.restyle(draft),
             lambda future: self.applied(future, draft, login_result),
         )
+
+    def follow_switch(self, profile_path: str) -> None:
+        """The quick switcher applied a profile: Chameleon wears it too, as after its own Apply. The pages show it
+        unless the user is in the middle of changes of their own, which are kept."""
+        path = Path(profile_path)
+        try:
+            appearance = self.context.actions.load_profile.execute(ProfileEntry(path.stem, path))
+        except Exception:
+            logger.exception("Could not read the profile the switcher applied")
+            return
+        self.restyle(appearance)
+        unchanged = self.context.draft.appearance == self.applied_appearance
+        self.applied_wallpaper = appearance.wallpaper.desktop
+        self.applied_look = self.reopen_prompt.look(appearance)
+        self.applied_appearance = copy.deepcopy(appearance)
+        if unchanged:
+            self.context.draft.replace(appearance)
+            self.status.setText(f"Switched to {appearance.name or path.stem}")
 
     def restyle(self, draft: Appearance) -> None:
         """Chameleon takes the new look too, while the screen is still dark."""
@@ -194,6 +231,8 @@ class MainWindow(QMainWindow):
             self.status.setText("Not applied")
             return
         self.applied_wallpaper = draft.wallpaper.desktop
+        self.applied_look = self.reopen_prompt.look(draft)
+        self.applied_appearance = copy.deepcopy(draft)
         if login_result is not None:
             report.results.append(login_result)
         self.backups_page.refresh()

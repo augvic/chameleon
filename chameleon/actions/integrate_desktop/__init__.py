@@ -2,6 +2,8 @@ from pathlib import Path
 
 from ...configuration import Configuration
 from ...environment import CommandRunner
+from ...environment.open_windows import GnomeWindows
+from ...models import Desktop
 from ..register_switch_shortcut import RegisterSwitchShortcut
 
 ICON_SIZE = "256x256"
@@ -14,7 +16,11 @@ class IntegrateDesktop:
     GNOME, KDE Plasma, Xfce, Cinnamon and launchers such as rofi or fuzzel alike), and the profile switcher's
     shortcut, autostart and D-Bus activation. Moving or updating the AppImage then needs nothing by hand."""
 
-    def __init__(self, configuration: Configuration, command_runner: CommandRunner, register_switch_shortcut: RegisterSwitchShortcut) -> None:
+    def __init__(
+        self, configuration: Configuration, command_runner: CommandRunner, register_switch_shortcut: RegisterSwitchShortcut, desktop: Desktop, gnome_windows: GnomeWindows
+    ) -> None:
+        self.desktop = desktop
+        self.gnome_windows = gnome_windows
         self.configuration = configuration
         self.command_runner = command_runner
         self.register_switch_shortcut = register_switch_shortcut
@@ -39,6 +45,9 @@ class IntegrateDesktop:
                 self.refresh_menus()
         if self.register_switch_shortcut.ensure():
             changed.append("profile switcher shortcut, autostart and D-Bus activation")
+        # Installed early: GNOME Shell only loads a new extension at the next login.
+        if self.desktop.is_any("gnome") and self.gnome_windows.install():
+            changed.append("Chameleon GNOME Shell extension (active from the next login)")
         return changed
 
     def bundled(self, appdir: Path, extension: str) -> bytes | None:

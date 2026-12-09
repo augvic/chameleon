@@ -19,7 +19,7 @@ from PySide6.QtWidgets import (
 
 from .....models import ProfileEntry, QuickSwitch
 from ....context import UiContext
-from ....widgets import FormSection, PageScaffold
+from ....widgets import ChoiceCombo, FormSection, PageScaffold
 
 
 class ProfilesPage(PageScaffold):
@@ -43,6 +43,7 @@ class ProfilesPage(PageScaffold):
         self.build_quick_switch()
         if self.context.display_manager.supports_appearance:
             self.build_login_screen_permission()
+        self.build_reopen_apps()
         self.finish()
         self.refresh()
 
@@ -64,6 +65,19 @@ class ProfilesPage(PageScaffold):
         self.shortcut_status.setWordWrap(True)
         self.shortcut_status.setObjectName("sectionCaption")
         section.add_wide(self.shortcut_status)
+        self.add(section)
+
+    def build_reopen_apps(self) -> None:
+        section = FormSection(
+            "Open apps",
+            "Some apps only show a new color scheme or icon theme once they start again. Chameleon can close them and open "
+            "them again where they were whenever the look changes.",
+        )
+        self.reopen_apps = ChoiceCombo()
+        self.reopen_apps.set_choices([("Ask each time", "ask"), ("Always reopen them", "always"), ("Never reopen them", "never")])
+        self.reopen_apps.set_value(self.context.preferences.reopen_apps())
+        self.reopen_apps.value_changed.connect(self.context.preferences.set_reopen_apps)
+        section.add_row("Reopen apps", self.reopen_apps)
         self.add(section)
 
     def build_login_screen_permission(self) -> None:

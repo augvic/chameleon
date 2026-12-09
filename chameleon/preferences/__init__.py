@@ -47,6 +47,14 @@ class Preferences:
     def set_login_screen_unattended(self, allowed: bool) -> None:
         self.write("login_screen_unattended", allowed)
 
+    def reopen_apps(self) -> str:
+        """Whether a new look closes and reopens the apps that need it: "ask" each time, "always" or "never"."""
+        value = self.read().get("reopen_apps")
+        return value if value in ("ask", "always", "never") else "ask"
+
+    def set_reopen_apps(self, choice: str) -> None:
+        self.write("reopen_apps", choice)
+
     def current_profile(self) -> str:
         value = self.read().get("current_profile")
         return value if isinstance(value, str) else ""

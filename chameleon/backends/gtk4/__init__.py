@@ -2,10 +2,11 @@ from pathlib import Path
 
 from ...catalog import GtkThemes
 from ...configuration import Configuration
-from ...environment import IniEditor, ManagedBlock
+from ...environment import CommandRunner, IniEditor, ManagedBlock
 from ...formatting import FontFormatter
 from ...models import Appearance, ToolkitChoices
 from ...palette import AccentStylesheet, CustomSchemeBuilder
+from .background_apps import BackgroundApps
 
 
 class Gtk4:
@@ -22,8 +23,10 @@ class Gtk4:
         font_formatter: FontFormatter,
         accent_stylesheet: AccentStylesheet,
         custom_scheme_builder: CustomSchemeBuilder,
+        command_runner: CommandRunner,
     ) -> None:
         self.directory = configuration.config_home / "gtk-4.0"
+        self.background_apps = BackgroundApps(command_runner)
         self.gtk_themes = gtk_themes
         self.ini_editor = ini_editor
         self.managed_block = managed_block
@@ -46,8 +49,12 @@ class Gtk4:
     def apply(self, appearance: Appearance, toolkits: ToolkitChoices) -> None:
         self.ini_editor.update(self.directory / "settings.ini", "Settings", self.settings(appearance, toolkits))
         theme_folder = self.theme_folder(toolkits.gtk_theme)
+        stylesheet_file = self.directory / "gtk.css"
+        before = stylesheet_file.read_text(encoding="utf-8", errors="replace") if stylesheet_file.is_file() else ""
         for stylesheet in ("gtk.css", "gtk-dark.css"):
             self.write_stylesheet(stylesheet, theme_folder, appearance, toolkits)
+        if stylesheet_file.read_text(encoding="utf-8", errors="replace") != before:
+            self.background_apps.restart_when_closed()
 
     def settings(self, appearance: Appearance, toolkits: ToolkitChoices) -> dict[str, str | None]:
         fonts = appearance.fonts

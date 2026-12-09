@@ -15,13 +15,15 @@ from ...actions import Actions
 from ...configuration import Configuration
 from ...environment import CommandRunner
 from ...errors import SafeError
-from ...models import Appearance, ApplyReport, Desktop, ProfileEntry
+from ...models import Appearance, ApplyReport, AppRelaunch, Desktop, ProfileEntry
 from ...preferences import Preferences
 from ...synchronization import Synchronization
 from ..thumbnailer import Thumbnailer
+from ..reopen_prompt import ReopenPrompt
 from ..screen_fade import ScreenFade
 from .desktop_style import DesktopStyle
 from .switcher_keys import SwitcherKeys
+from ..profile_switch_events import ProfileSwitchEvents
 from .switcher_service import ACTIVATION_TOKEN, SwitcherService
 from .switcher_tray import SwitcherTray
 from .switcher_window import THUMBNAIL_SIZE, SwitcherCard, SwitcherWindow
@@ -81,11 +83,15 @@ class ProfileSwitcher:
         self.synchronization = synchronization
         self.thumbnailer = thumbnailer
         self.service = SwitcherService(configuration)
+        self.events = ProfileSwitchEvents(configuration)
+        self.applying_path = ""
         self.service.next_requested.connect(self.next_pressed)
         self.service.cancel_requested.connect(self.dismiss)
         self.service.confirm_requested.connect(self.commit)
         self.keys = SwitcherKeys(configuration, desktop, command_runner)
         self.fade = ScreenFade(configuration, command_runner)
+        self.reopen_prompt = ReopenPrompt(actions.reopen_apps, preferences)
+        self.relaunches: list[AppRelaunch] = []
         self.desktop_style = DesktopStyle(command_runner)
         self.desktop_style.changed.connect(self.update_tray)
         # GNOME sends full-screen windows straight to the display, which drops their transparency.
@@ -342,19 +348,43 @@ class ProfileSwitcher:
     def commit(self) -> None:
         if self.state != "picking" or len(self.profiles) < 2:
             return
-        if self.is_current(self.profiles[self.selected]):
-            # Choosing the look already in use changes nothing: just put the switcher away.
-            self.dismiss()
-            return
-        logger.info("Switcher: switching to %s", self.profiles[self.selected].entry.name)
+        # The profile in use can be chosen too: it is applied again, to bring back anything changed since.
+        logger.info("Switcher: %s %s", "reapplying" if self.is_current(self.profiles[self.selected]) else "switching to", self.profiles[self.selected].entry.name)
         self.state = "switching"
         self.keys.release()
         profile = self.profiles[self.selected]
         self.skipping = frozenset()
+        asked: list[bool] = []
+        relaunches = self.reopen_prompt.choose(None, lambda: self.step_aside(asked)) if self.look_changes(profile) else []
+        if relaunches is None:
+            # The question was closed: the switch is cancelled, and the switcher, already put away, is gone.
+            logger.info("Switcher: switching cancelled")
+            self.close()
+            return
+        self.relaunches = relaunches
         if self.actions.update_login_screen.needs_password(profile.appearance):
             self.ask_login_screen_password(profile)
             return
+        if asked:
+            # The cards were put away for the question and do not come back.
+            self.after_login_screen(profile)
+            return
         self.fade_to_black(profile)
+
+    def step_aside(self, asked: list[bool]) -> None:
+        """Puts the switcher away so a question to the user is in plain sight."""
+        asked.append(True)
+        self.set_levels(0.0, 0.0, 0.0)
+        for window in self.windows:
+            window.hide()
+
+    def look_changes(self, profile: SwitcherProfile) -> bool:
+        """Whether open apps need reopening to show the profile. Reapplying the profile in use counts too: it is done
+        to fix what did not take the look, apps included."""
+        if self.is_current(profile):
+            return True
+        current = next((candidate for candidate in self.profiles if str(candidate.entry.path) == self.preferences.current_profile()), None)
+        return current is None or self.reopen_prompt.look(current.appearance) != self.reopen_prompt.look(profile.appearance)
 
     def ask_login_screen_password(self, profile: SwitcherProfile) -> None:
         """The login screen needs the administrator password: the switcher steps aside so the system's password
@@ -400,8 +430,12 @@ class ProfileSwitcher:
         self.veil_shown_at = time.monotonic()
         self.applied_at = 0.0
         self.settle_seconds = max(DESKTOP_SETTLE_SECONDS, WALLPAPER_SETTLE_SECONDS if self.wallpaper_changes(profile) else 0.0)
-        self.applying = self.apply_worker.submit(self.actions.apply_appearance.execute, profile.appearance, self.skipping)
+        relaunches, skipping = self.relaunches, self.skipping
+        self.applying = self.apply_worker.submit(
+            lambda: self.actions.reopen_apps.around(relaunches, lambda: self.actions.apply_appearance.execute(profile.appearance, skipping))
+        )
         self.preferences.set_current_profile(profile.entry.path)
+        self.applying_path = str(profile.entry.path)
         self.apply_poll.start()
 
     def wallpaper_changes(self, profile: SwitcherProfile) -> bool:
@@ -420,6 +454,9 @@ class ProfileSwitcher:
             logger.warning("Applying the profile is taking too long; showing the screen again")
         elif not self.applied_at:
             self.applied_at = now
+            if self.applying.exception() is None:
+                # While the screen is still dark: an open main window takes the new look unseen.
+                self.events.announce(self.applying_path)
         if self.applying.done() and (now - self.veil_shown_at < MINIMUM_VEIL_SECONDS or now - self.applied_at < self.settle_seconds):
             return
         self.apply_poll.stop()
