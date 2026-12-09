@@ -21,6 +21,7 @@ from ...preferences import Preferences
 from ...synchronization import Synchronization
 from ..thumbnailer import Thumbnailer
 from ..screen_fade import ScreenFade
+from .desktop_style import DesktopStyle
 from .switcher_keys import SwitcherKeys
 from .switcher_service import ACTIVATION_TOKEN, SwitcherService
 from .switcher_tray import SwitcherTray
@@ -88,6 +89,8 @@ class ProfileSwitcher:
         self.service.confirm_requested.connect(self.commit)
         self.keys = SwitcherKeys(configuration, desktop, command_runner)
         self.fade = ScreenFade(configuration, command_runner)
+        self.desktop_style = DesktopStyle(command_runner)
+        self.desktop_style.changed.connect(self.update_tray)
         # GNOME sends full-screen windows straight to the display, which drops their transparency.
         self.full_screen_layer = not desktop.is_any("gnome")
         self.fade_worker = ThreadPoolExecutor(max_workers=1, thread_name_prefix="switcher-fade")
@@ -157,11 +160,17 @@ class ProfileSwitcher:
             self.application.quit,
         )
         self.update_tray()
+        self.desktop_style.watch()
         self.tray.show()
 
     def update_tray(self) -> None:
-        """The panel follows the color scheme just applied (GTK on GNOME and others, Qt inside Plasma)."""
+        """The icon is drawn in the panel's ink: the desktop's own style when the portal tells it, else the color
+        scheme of the current profile (GTK on GNOME and others, Qt inside Plasma)."""
         if self.tray is None:
+            return
+        panel_dark = self.desktop_style.panel_dark()
+        if panel_dark is not None:
+            self.tray.set_panel_dark(panel_dark)
             return
         current = next((profile for profile in self.profiles if str(profile.entry.path) == self.preferences.current_profile()), None)
         if current is None:
