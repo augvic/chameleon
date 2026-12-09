@@ -2,6 +2,7 @@ from ..configuration import Configuration
 from ..environment import Environment
 from ..palette import ColorMath, CustomSchemeBuilder
 from ..serialization.custom_scheme_codec import CustomSchemeCodec
+from .add_ons import AddOns
 from .cursor_themes import CursorThemes
 from .color_schemes import ColorSchemes
 from .custom_schemes import CustomSchemes
@@ -42,12 +43,14 @@ class Catalog:
         self.font_families = FontFamilies()
         self.portal_backends = PortalBackends(configuration)
         self.custom_schemes = CustomSchemes(configuration, custom_scheme_codec)
+        self.add_ons = AddOns(environment, self.gtk_themes, self.kvantum_themes, self.qt_platform_themes, self.qt_styles)
         self.color_schemes = ColorSchemes(self.kde_color_schemes, self.kvantum_themes, self.custom_schemes, color_math, custom_scheme_builder)
         self.wallpapers = Wallpapers(configuration)
         self.desktop_entries = DesktopEntries(configuration)
 
 
 __all__ = [
+    "AddOns",
     "Catalog",
     "ColorSchemes",
     "CursorThemes",

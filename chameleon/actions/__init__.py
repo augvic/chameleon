@@ -22,6 +22,7 @@ from .list_profiles import ListProfiles
 from .load_profile import LoadProfile
 from .restore_backup import RestoreBackup
 from .allow_unattended_login_screen import AllowUnattendedLoginScreen
+from .install_add_ons import InstallAddOns
 from .integrate_desktop import IntegrateDesktop
 from .reopen_apps import ReopenApps
 from .register_switch_shortcut import RegisterSwitchShortcut
@@ -67,6 +68,7 @@ class Actions:
         self.integrate_desktop = IntegrateDesktop(
             configuration, environment.command_runner, self.register_switch_shortcut, environment.desktop, environment.open_windows.gnome
         )
+        self.install_add_ons = InstallAddOns(environment.package_installer, environment.extension_installer)
         self.reopen_apps = ReopenApps(configuration, environment.open_windows, catalog.desktop_entries, environment.app_processes)
 
     def build_backup_actions(self, configuration: Configuration, backends: Backends) -> None:
@@ -90,6 +92,7 @@ __all__ = [
     "ApplyAppearance",
     "CaptureAppearance",
     "IntegrateDesktop",
+    "InstallAddOns",
     "ReopenApps",
     "CreateBackup",
     "DeleteBackup",

@@ -55,6 +55,14 @@ class Preferences:
     def set_reopen_apps(self, choice: str) -> None:
         self.write("reopen_apps", choice)
 
+    def declined_add_ons(self) -> set[str]:
+        """Add-ons the user asked Chameleon not to offer again."""
+        value = self.read().get("declined_add_ons")
+        return {item for item in value if isinstance(item, str)} if isinstance(value, list) else set()
+
+    def decline_add_ons(self, keys: list[str]) -> None:
+        self.write("declined_add_ons", sorted(self.declined_add_ons() | set(keys)))
+
     def current_profile(self) -> str:
         value = self.read().get("current_profile")
         return value if isinstance(value, str) else ""

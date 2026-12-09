@@ -20,6 +20,7 @@ from .application_theme import ApplicationTheme
 from .context import UiContext
 from .draft import AppearanceDraft
 from .error_reporter import ErrorReporter
+from .add_on_prompt import AddOnPrompt
 from .main_window import MainWindow
 from .pixmap_factory import PixmapFactory
 from .profile_switcher import ProfileSwitcher
@@ -29,6 +30,8 @@ from .style_sheet import STYLE_SHEET
 
 ICON_PATH = Path(__file__).with_name("icon.png")
 INTEGRATION_DELAY_MILLISECONDS = 3000
+# The add-on question waits for the main window to be shown and settled.
+ADD_ON_DELAY_MILLISECONDS = 1200
 logger = logging.getLogger(__name__)
 
 
@@ -70,6 +73,9 @@ class Ui:
         self.integrate_desktop()
         window = MainWindow(context)
         window.show()
+        add_on_prompt = AddOnPrompt(self.catalog.add_ons, self.actions.install_add_ons, self.preferences)
+        # Once the window is in place, so the question has something to sit on.
+        QTimer.singleShot(ADD_ON_DELAY_MILLISECONDS, lambda: add_on_prompt.offer(window))
         return application.exec()
 
     def integrate_desktop(self) -> None:

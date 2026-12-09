@@ -11,6 +11,7 @@ from .appearance import (
     WallpaperSettings,
     WindowBorderSettings,
 )
+from .add_on import AddOn
 from .app_process import AppProcess
 from .app_relaunch import AppRelaunch
 from .apply_report import ApplyReport, BackendResult
@@ -32,6 +33,7 @@ from .toolkit_choices import ToolkitChoices
 
 __all__ = [
     "AppFont",
+    "AddOn",
     "AppProcess",
     "AppRelaunch",
     "Appearance",
