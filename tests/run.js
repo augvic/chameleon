@@ -246,6 +246,60 @@ for (const round of parity.targets_gnome_gtk) {
 }
 files.removeTree(scratch);
 
+// ── Targets: Qt and KDE ──────────────────────────────────────────────────
+/** Records the D-Bus signals and service restarts asked for. */
+class MemoryBus {
+    constructor() { this.calls = []; }
+    emitSignal(path, interfaceName, signal, parameters) { this.calls.push([path, `${interfaceName}.${signal}`, parameters ? parameters.deepUnpack() : null]); }
+    tryRestartUnit(unit) { this.calls.push(['systemd', 'TryRestartUnit', unit]); }
+}
+const normalizeQt = text => text.replaceAll(system, '<system>').replace(/\b(Chameleon|ThemeMyGnome)-[0-9a-f]{8}\b/g, '<generated-scheme>');
+const qtScratch = GLib.dir_make_tmp('theme-my-gnome-XXXXXX');
+for (const [relativePath, text] of Object.entries(parity.qt_seeds))
+    files.writeText(`${qtScratch}/${relativePath}`, text);
+const qtConfiguration = new Configuration({ HOME: qtScratch, XDG_DATA_DIRS: `${system}/usr-share` });
+const bus = new MemoryBus();
+const writer = new backends.KdeSchemeWriter(qtConfiguration, kde, ini, math, files);
+const qtTargets = [
+    new backends.QtCt(5, qtConfiguration, ini, fonts, new QtPaletteBuilder(math), files),
+    new backends.QtCt(6, qtConfiguration, ini, fonts, new QtPaletteBuilder(math), files),
+    new backends.KvantumSchemeTheme(qtConfiguration, kvantum, builder, math, files),
+    new backends.Kvantum(qtConfiguration, ini),
+    new backends.KdeApplications(qtConfiguration, ini, fonts, writer, bus, files),
+];
+for (const round of parity.targets_qt_kde) {
+    const appearance = appearances.create();
+    appearance.themes.colorScheme = round.scheme;
+    appearance.colors.accent = '#3584e4';
+    appearance.icons.theme = 'Papirus';
+    appearance.fonts.interface.size = 10.5;
+    appearance.fonts.antialiasing = 'none';
+    appearance.portals.default = round.portal;
+    const choices = synchronization.toolkits(appearance);
+    bus.calls = [];
+    for (const target of qtTargets)
+        target.apply(appearance, choices);
+    const written = {};
+    for (const [name, path] of walk(qtScratch)) {
+        const text = normalizeQt(files.readText(path).replaceAll(qtScratch, '<home>'));
+        let key = normalizeQt(name);
+        const base = /^X-Theme-My-Gnome-Base=(.*)$/m.exec(text);
+        if (key.endsWith('<generated-scheme>.colors') && base)
+            key = key.replace('<generated-scheme>', `<generated from ${base[1]}>`);
+        written[key] = text;
+    }
+    for (const name of new Set([...Object.keys(written), ...Object.keys(round.files)]))
+        check(`${round.scheme}: ${name}`, written[name] === round.files[name], `\n--- theme my gnome\n${written[name]}\n--- chameleon\n${round.files[name]}`);
+    check(`${round.scheme}: as many D-Bus messages`, bus.calls.length === round.calls, JSON.stringify(bus.calls));
+}
+const lastCalls = bus.calls.map(([path, name]) => `${path} ${name}`);
+same('KDE apps are told twice, then the KDE portal restarts', lastCalls, [
+    '/KGlobalSettings org.kde.KGlobalSettings.notifyChange', '/KGlobalSettings org.kde.KGlobalSettings.notifyChange', '/KIconLoader org.kde.KIconLoader.iconChanged',
+    '/KGlobalSettings org.kde.KGlobalSettings.notifyChange', '/KGlobalSettings org.kde.KGlobalSettings.notifyChange', '/KIconLoader org.kde.KIconLoader.iconChanged',
+    'systemd TryRestartUnit']);
+same('palette then icons', bus.calls.slice(0, 2).map(call => call[2]), [[0, 0], [4, 0]]);
+files.removeTree(qtScratch);
+
 print(`${passed} passed, ${failures} failed`);
 if (failures > 0)
     System.exit(1);

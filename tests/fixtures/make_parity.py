@@ -129,7 +129,17 @@ write(f"{home}/.local/share/color-schemes/ChameleonBreezeDark-1a2b3c.colors", "[
 write(f"{share}/Kvantum/KvNord/KvNord.kvconfig", "[%General]\n")
 write(f"{share}/Kvantum/NotATheme/README", "")
 write(f"{share}/Kvantum/KvGnome/KvGnome.kvconfig", "[%General]\n")
-write(f"{share}/Kvantum/KvGnomeDark/KvGnomeDark.kvconfig", "[%General]\n")
+write(f"{share}/Kvantum/KvGnomeDark/KvGnomeDark.kvconfig", (
+    "[%General]\nauthor=Someone\ncomposite=true\ntranslucent_windows=false\nreduce_window_opacity=0\nblurring=false\n\n"
+    "[GeneralColors]\nwindow.color=#353535\nbase.color=#2d2d2d\nhighlight.color=#15539e\ntext.color=white\nwindow.text.color=white\n"
+    "inactive.text.color=#ffffffc8\n\n[PanelButtonCommand]\ntext.normal.color=white\ntext.focus.color=#ffffff\nframe.element=button\n"
+))
+write(f"{share}/Kvantum/KvGnomeDark/KvGnomeDark.svg", (
+    '<svg><defs><linearGradient id="g1"><stop style="stop-color:#1b1b1b;stop-opacity:0.5"/><stop style="stop-color:#15539e"/></linearGradient></defs>'
+    '<path id="button-normal" style="fill:#2d2d2d;fill-rule:evenodd"/><path id="menu-normal" style="fill:#2d2d2d"/>'
+    '<path id="lineedit-normal" style="fill:#1e1e1e;stroke:#ffffff" fill="#353535"/><path id="arrow-normal" style="fill:#ffffff"/>'
+    '<path id="focus" style="fill:#15539e;opacity:0.8"/><text style="fill:#b74aff">x</text></svg>\n'
+))
 write(f"{share}/qt/styles/breeze6.so", "")
 write(f"{share}/qt/platformthemes/libqt6ct.so", "")
 write(f"{home}/.config/Kvantum/KvMine/KvMine.kvconfig", "[%General]\n")
@@ -316,6 +326,76 @@ with tempfile.TemporaryDirectory() as scratch:
         recorded = {key: normalize(value) for key, value in sorted(settings.values.items())}
         rounds.append({"scheme": scheme, "plain_gtk": plain_gtk, "files": files, "settings": recorded})
     out["targets_gnome_gtk"] = rounds
+
+# ── Targets: Qt and KDE ─────────────────────────────────────────────────
+import re
+
+from chameleon.backends import KdeApplications, KdeSchemeWriter, Kvantum, KvantumSchemeTheme, QtCt
+from chameleon.palette import QtPaletteBuilder
+
+
+class Bus(Settings):
+    """Records the D-Bus signals and service restarts the KDE target asks for."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.calls: list[list[str]] = []
+
+    def run(self, arguments: list[str], extra_environment: object = None, timeout: object = None, input_text: object = None) -> CommandResult:
+        if arguments[0] in ("gdbus", "systemctl"):
+            self.calls.append(arguments)
+        return super().run(arguments, extra_environment, timeout, input_text)
+
+
+def normalize_qt(text: str) -> str:
+    text = re.sub(r"\b(Chameleon|ThemeMyGnome)-[0-9a-f]{8}\b", "<generated-scheme>", normalize(text))
+    return text.replace("X-Chameleon-Base", "X-Theme-My-Gnome-Base").replace("colors/Chameleon.conf", "colors/ThemeMyGnome.conf").replace(
+        "Chameleon-Qt-", "ThemeMyGnome-Qt-").replace(", translucent, by Chameleon", ", translucent, by Theme My GNOME")
+
+
+QT_SEEDS = {
+    ".config/kdeglobals": "[General]\nfont=Old,9\nmyKey=1\n\n[KDE]\nAutomaticLookAndFeel=true\nSingleClick=false\n",
+    ".config/qt6ct/qt6ct.conf": "[Appearance]\nstyle=Fusion\n\n[Interface]\nkeep=1\n",
+    ".cache/icon-cache.kcache": "cache",
+}
+out["qt_seeds"] = QT_SEEDS
+with tempfile.TemporaryDirectory() as scratch:
+    for relative_path, text in QT_SEEDS.items():
+        seed = Path(scratch) / relative_path
+        seed.parent.mkdir(parents=True, exist_ok=True)
+        seed.write_text(text, encoding="utf-8")
+    qt_configuration = Configuration({"HOME": scratch, "XDG_DATA_DIRS": f"{root}/{share}"})
+    bus = Bus()
+    writer = KdeSchemeWriter(qt_configuration, catalog.kde_color_schemes, IniEditor(), math)
+    qt_targets = [
+        QtCt(5, qt_configuration, bus, IniEditor(), FontFormatter(), QtPaletteBuilder(math)),  # type: ignore[arg-type]
+        QtCt(6, qt_configuration, bus, IniEditor(), FontFormatter(), QtPaletteBuilder(math)),  # type: ignore[arg-type]
+        KvantumSchemeTheme(qt_configuration, catalog.kvantum_themes, Builder(math), math),
+        Kvantum(qt_configuration, IniEditor()),
+        KdeApplications(qt_configuration, IniEditor(), FontFormatter(), writer, bus),  # type: ignore[arg-type]
+    ]
+    qt_rounds = []
+    for scheme, portal in (("KvNord", ""), ("custom:glass", ""), ("adwaita:light", "gnome")):
+        appearance = Appearance()
+        appearance.themes.color_scheme, appearance.colors.accent, appearance.icons.theme = scheme, "#3584e4", "Papirus"
+        appearance.fonts.interface.size, appearance.fonts.antialiasing = 10.5, "none"
+        appearance.portals.default = portal
+        choices = synchronization.toolkits(appearance)
+        bus.calls.clear()
+        for target_backend in qt_targets:
+            target_backend.apply(appearance, choices)
+        files = {}
+        for path in sorted(Path(scratch).rglob("*")):
+            if not path.is_file():
+                continue
+            text = normalize_qt(path.read_text(encoding="utf-8").replace(scratch, "<home>"))
+            name = normalize_qt(str(path.relative_to(scratch)))
+            base_match = re.search(r"^X-Theme-My-Gnome-Base=(.*)$", text, re.M)
+            if name.endswith("<generated-scheme>.colors") and base_match:
+                name = name.replace("<generated-scheme>", f"<generated from {base_match.group(1)}>")
+            files[name] = text
+        qt_rounds.append({"scheme": scheme, "portal": portal, "files": files, "calls": len(bus.calls)})
+    out["targets_qt_kde"] = qt_rounds
 
 target = Path(__file__).with_name("parity.json")
 target.write_text(json.dumps(out, indent=1) + "\n", encoding="utf-8")
