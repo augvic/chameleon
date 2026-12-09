@@ -1,0 +1,9 @@
+[Colors:Window]
+BackgroundNormal=32,35,38
+ForegroundNormal=252,252,252
+
+[Colors:View]
+BackgroundNormal=20,22,24
+
+[Colors:Header]
+BackgroundNormal=41,44,48

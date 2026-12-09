@@ -70,6 +70,133 @@ recolorer = SvgRecolorer(math)
 out["svg"] = svg
 out["recolored"] = {target: recolorer.recolor(svg, target) for target in ("#e66100", "#26a269", "#9141ac")}
 
+# ── Catalogs, over a small fake system ──────────────────────────────────
+import os
+import struct
+
+from chameleon.catalog import Catalog
+from chameleon.configuration import Configuration
+from chameleon.environment import Environment
+from chameleon.palette import CustomSchemeBuilder as Builder
+from chameleon.serialization import CustomSchemeCodec
+
+system = Path(__file__).with_name("system")
+
+
+def write(relative: str, text: str = "") -> None:
+    path = system / relative
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text, encoding="utf-8")
+
+
+def xcursor(sizes: list[int]) -> bytes:
+    header = struct.pack("<4sIII", b"Xcur", 16, 0x10000, len(sizes))
+    entries, images = b"", b""
+    offset = 16 + 12 * len(sizes)
+    for size in sizes:
+        image = struct.pack("<IIIIIIIII", 36, 0xFFFD0002, size, 1, size, size, 1, 2, 0) + b"\xff" * (size * size * 4)
+        entries += struct.pack("<III", 0xFFFD0002, size, offset)
+        images += image
+        offset += len(image)
+    return header + entries + images
+
+
+share, home = "usr-share", "home"
+for theme, folders in {"adw-gtk3": ("gtk-3.0", "gtk-4.0"), "Old": ("gtk-2.0",), "Arc-Dark": ("gtk-3.0",)}.items():
+    for folder in folders:
+        write(f"{share}/themes/{theme}/{folder}/gtk.css", "/* theme */")
+write(f"{share}/themes/Emacs/gtk-3.0/gtk-keys.css", "/* keys */")
+write(f"{share}/themes/Empty/README", "")
+write(f"{home}/.themes/Mine/gtk-4.0/gtk.css", "/* mine */")
+index = "[Icon Theme]\nName={name}\nInherits={inherits}\nDirectories=48x48/places,scalable/places\n\n[48x48/places]\nSize=48\n\n[scalable/places]\nSize=16\n"
+for name, inherits in {"Papirus": "breeze,hicolor", "Papirus-Dark": "Papirus", "Papirus-Light": "Papirus", "breeze": "hicolor", "breeze-dark": "breeze", "Zafiro_light": "hicolor", "hicolor": ""}.items():
+    write(f"{share}/icons/{name}/index.theme", index.format(name=name, inherits=inherits))
+write(f"{share}/icons/breeze/48x48/places/folder.svg", "<svg/>")
+write(f"{share}/icons/breeze/scalable/places/folder-documents.png", "png")
+write(f"{share}/icons/Papirus/scalable/places/folder.svg", "<svg/>")
+write(f"{home}/.local/share/icons/Chameleon-Folders/index.theme", "[Icon Theme]\nName=Chameleon-Folders\nX-Chameleon-Base=Papirus\nDirectories=48x48/places\n")
+write(f"{share}/icons/default/index.theme", "[Icon Theme]\nInherits=Bibata\n")
+cursor = system / share / "icons/Bibata/cursors/left_ptr"
+cursor.parent.mkdir(parents=True, exist_ok=True)
+cursor.write_bytes(xcursor([24, 32, 48]))
+(system / share / "icons/Bibata/cursors/pointer").write_bytes(xcursor([24]))
+write(f"{share}/icons/Bibata/index.theme", "[Icon Theme]\nName=Bibata\n")
+write(f"{share}/color-schemes/BreezeDark.colors", "[Colors:Window]\nBackgroundNormal=32,35,38\nForegroundNormal=252,252,252\n\n[Colors:View]\nBackgroundNormal=20,22,24\n\n[Colors:Header]\nBackgroundNormal=41,44,48\n")
+write(f"{share}/color-schemes/BreezeLight.colors", "[Colors:Window]\nBackgroundNormal=239,240,241\nForegroundNormal=35,38,41\n")
+write(f"{share}/color-schemes/KvNord.colors", "[Colors:Window]\nBackgroundNormal=46,52,64\nForegroundNormal=216,222,233\n# comment=1\n")
+write(f"{share}/color-schemes/MidnightDark.colors", "[General]\nName=Broken\n")
+write(f"{home}/.local/share/color-schemes/ChameleonBreezeDark-1a2b3c.colors", "[Colors:Window]\nBackgroundNormal=1,2,3\n")
+write(f"{share}/Kvantum/KvNord/KvNord.kvconfig", "[%General]\n")
+write(f"{share}/Kvantum/NotATheme/README", "")
+write(f"{home}/.config/Kvantum/KvMine/KvMine.kvconfig", "[%General]\n")
+glass = '{"format": "chameleon-color-scheme", "version": 1, "name": "Glass", "background": "#10202a", "surface": "#162c38", "header": "#0b1820", "text": "#e6f2f5", "opacity": 80, "blur": 50}'
+for folder in ("chameleon", "theme-my-gnome"):
+    write(f"{home}/.local/share/{folder}/schemes/glass.json", glass)
+    write(f"{home}/.local/share/{folder}/schemes/broken.json", "{")
+for image in ("gnome/adwaita-l.jpg", "gnome/adwaita-d.webp", "gnome/nested/deep/blobs.PNG", "gnome/notes.txt", "extra/a/b/c/d/too-deep.png"):
+    write(f"{share}/backgrounds/{image}", "image")
+link = system / share / "backgrounds/gnome/same.jpg"
+if not link.is_symlink():
+    os.symlink("adwaita-l.jpg", link)
+write(f"{home}/.local/share/backgrounds/mine.png", "image")
+for name, interfaces, use_in in (("gnome", "org.freedesktop.impl.portal.FileChooser;org.freedesktop.impl.portal.Settings;org.freedesktop.impl.portal.Screenshot;", "gnome"),
+                                 ("gtk", "org.freedesktop.impl.portal.FileChooser;org.freedesktop.impl.portal.AppChooser;", "gnome;"),
+                                 ("kde", "org.freedesktop.impl.portal.FileChooser;org.freedesktop.impl.portal.Print;", "KDE"),
+                                 ("hyprland", "org.freedesktop.impl.portal.FileChooser;org.freedesktop.impl.portal.ScreenCast;", "hyprland"),
+                                 ("gnome-keyring", "org.freedesktop.impl.portal.Secret;org.freedesktop.impl.portal.Custom;", "gnome")):
+    write(f"{share}/xdg-desktop-portal/portals/{name}.portal", f"[portal]\nDBusName=x\nInterfaces={interfaces}\nUseIn={use_in}\n")
+write(f"{share}/xdg-desktop-portal/gnome-portals.conf", "[preferred]\ndefault=gnome;gtk;\n")
+
+write(f"{share}/qt/libkvantum.so", "")
+import chameleon.catalog.kvantum_themes as kvantum_module
+
+# The same stand-in plugin the gjs tests use, so Kvantum counts as installed whatever the machine has.
+kvantum_module.STYLE_PLUGINS = (system / share / "qt/libkvantum.so",)  # type: ignore[assignment]
+root = str(system)
+configuration = Configuration({"HOME": f"{root}/{home}", "XDG_DATA_DIRS": f"{root}/{share}", "XDG_CURRENT_DESKTOP": "GNOME"})
+catalog = Catalog(configuration, Environment(configuration), CustomSchemeCodec(math), math, Builder(math))
+
+
+def relative(path: object) -> str:
+    return str(path).removeprefix(root + "/") if str(path).startswith(root) else str(path)
+
+
+def entry(theme: object) -> list[object]:
+    return [theme.name, relative(theme.path), sorted(theme.capabilities)]  # type: ignore[attr-defined]
+
+
+out["catalogs"] = {
+    "gtk": [entry(theme) for theme in catalog.gtk_themes.available()],
+    "icons_all": [entry(theme) for theme in catalog.icon_themes.all_entries()],
+    "icons": [theme.name for theme in catalog.icon_themes.available()],
+    "chain": catalog.icon_themes.inheritance_chain("Papirus-Dark"),
+    "generated_base": catalog.icon_themes.generated_base("Chameleon-Folders"),
+    "families": [[family.name, family.light, family.dark, list(family.members)] for family in catalog.icon_families.available()],
+    "variants": [[name, dark, catalog.icon_families.variant(name, dark)] for name in ("Papirus", "Papirus-Light", "breeze", "Zafiro_light", "Missing") for dark in (False, True)],
+    "lookup": {
+        "folder": relative(catalog.icon_lookup.find("Papirus-Dark", ("folder",), 48)),
+        "folder16": relative(catalog.icon_lookup.find("Papirus-Dark", ("folder",), 16)),
+        "documents": relative(catalog.icon_lookup.find("Papirus", ("missing", "folder-documents"), 48)),
+        "none": str(catalog.icon_lookup.find("Papirus", ("nothing",), 48)),
+    },
+    "kvantum": catalog.kvantum_themes.available(),
+    "kvantum_find": relative(catalog.kvantum_themes.find("KvNord")),
+    "kde": catalog.kde_color_schemes.available(),
+    "kde_dark": {name: catalog.kde_color_schemes.is_dark(name) for name in ("BreezeDark", "BreezeLight", "KvNord", "MidnightDark")},
+    "kde_read": catalog.kde_color_schemes.read("KvNord"),
+    "custom": [[scheme.name, scheme.slug, scheme.opacity] for scheme in catalog.custom_schemes.available()],
+    "slugs": {name: catalog.custom_schemes.slug_for(name) for name in ("My Scheme!", "  ", "Über Nord 2")},
+    "schemes": [[s.identifier, s.name, s.kind, [s.colors.name, s.colors.slug, s.colors.background, s.colors.surface, s.colors.header, s.colors.text, s.colors.opacity, s.colors.blur], s.kde_name, s.dark] for s in catalog.color_schemes.available()],
+    "find": {identifier: catalog.color_schemes.find(identifier).identifier for identifier in ("adwaita:dark", "custom:glass", "Custom-glass", "custom:gone", "BreezeDark", "GoneDark", "Gone")},
+    "wallpapers": [relative(path) for path in catalog.wallpapers.available()],
+    "portals": [[backend.name, list(backend.interfaces), list(backend.use_in)] for backend in catalog.portal_backends.available()],
+    "portal_default": catalog.portal_backends.system_default(environment_desktop := Environment(configuration).desktop),
+    "portal_interfaces": catalog.portal_backends.interfaces(),
+    "cursors": [theme.name for theme in catalog.cursor_themes.available()],
+    "cursor_sizes": catalog.cursor_themes.sizes("Bibata"),
+    "cursor_previews": [[image.nominal_size, image.width, image.hotspot_x, image.hotspot_y, len(image.argb_pixels)] for image in catalog.cursor_themes.preview_images("Bibata", 30)],
+}
+
 target = Path(__file__).with_name("parity.json")
 target.write_text(json.dumps(out, indent=1) + "\n", encoding="utf-8")
 print(f"Wrote {target}")

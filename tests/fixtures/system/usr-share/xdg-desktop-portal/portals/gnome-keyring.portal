@@ -1,0 +1,4 @@
+[portal]
+DBusName=x
+Interfaces=org.freedesktop.impl.portal.Secret;org.freedesktop.impl.portal.Custom;
+UseIn=gnome

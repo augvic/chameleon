@@ -28,7 +28,7 @@ below is what to install. Progress:
 - [x] Project: build, tests and packing (`make build`, `make test`, `make pack`, `make install`)
 - [x] Base: profiles and color schemes (models and their JSON format), color math, border gradients
 - [x] Palette: custom scheme builder (with translucency), accent styles, Qt palettes, icon recoloring
-- [ ] Catalogs: installed GTK, icon, cursor and Kvantum themes, color schemes, fonts, wallpapers, portals
+- [x] Catalogs: installed GTK, icon, cursor and Kvantum themes, color schemes, fonts, wallpapers, portals
 - [ ] Synchronization: from the simple choices to every toolkit's settings
 - [ ] Targets: GNOME settings, Shell theme (loaded by the extension itself), GTK, Qt and KDE apps, Kvantum (and its theme painter), fonts,
       cursors, portals, terminals, wallpaper, Tiling My GNOME, GDM

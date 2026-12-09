@@ -4,3 +4,8 @@ export type {
     PortalSettings, ThemeSettings, WallpaperFit, WallpaperSettings, WindowBorderSettings,
 } from './appearance/index.js';
 export { CustomScheme } from './custom_scheme/index.js';
+export { ColorSchemeEntry } from './color_scheme_entry/index.js';
+export type { ColorSchemeKind } from './color_scheme_entry/index.js';
+export { IconFamily } from './icon_family/index.js';
+export { PortalBackend } from './portal_backend/index.js';
+export { ThemeEntry } from './theme_entry/index.js';

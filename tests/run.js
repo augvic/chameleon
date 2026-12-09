@@ -9,6 +9,9 @@ const { AccentStylesheet, BorderGradient, ColorMath, CustomSchemeBuilder, QtPale
 const { Appearances, CustomScheme } = await import(`file://${root}/models/index.js`);
 const { AppearanceCodec, CustomSchemeCodec } = await import(`file://${root}/serialization/index.js`);
 const { ProfileFormatError } = await import(`file://${root}/errors/index.js`);
+const { Configuration } = await import(`file://${root}/configuration/index.js`);
+const { FileSystem, IniEditor, XcursorReader } = await import(`file://${root}/environment/index.js`);
+const catalogs = await import(`file://${root}/catalog/index.js`);
 
 let failures = 0;
 let passed = 0;
@@ -105,6 +108,62 @@ for (const [key, expected] of Object.entries(parity.qt_palettes)) {
 const recolorer = new SvgRecolorer(math);
 for (const [target, expected] of Object.entries(parity.recolored))
     check(`recolor ${target}`, recolorer.recolor(parity.svg, target) === expected, recolorer.recolor(parity.svg, target));
+
+// ── Catalogs, over the fake system the fixtures describe ─────────────────
+const system = `${project}/tests/fixtures/system`;
+const relative = path => (path && path.startsWith(`${system}/`) ? path.slice(system.length + 1) : String(path));
+const entry = theme => [theme.name, relative(theme.path), [...theme.capabilities].sort()];
+const configuration = new Configuration({ HOME: `${system}/home`, XDG_DATA_DIRS: `${system}/usr-share`, XDG_CURRENT_DESKTOP: 'GNOME' });
+const files = new FileSystem();
+const sorting = new catalogs.Sorting();
+const directories = new catalogs.ThemeDirectories(configuration, files);
+const iconThemes = new catalogs.IconThemes(directories, files, new IniEditor(files), sorting);
+const families = new catalogs.IconFamilies(iconThemes, directories, files, sorting);
+const lookup = new catalogs.IconLookup(iconThemes, files);
+const kvantum = new catalogs.KvantumThemes(configuration, files, sorting, [`${system}/usr-share/qt/libkvantum.so`]);
+const kde = new catalogs.KdeColorSchemes(configuration, files, sorting);
+const customSchemes = new catalogs.CustomSchemes(configuration, files, schemes, sorting);
+const colorSchemes = new catalogs.ColorSchemes(kde, kvantum, customSchemes, math, builder);
+const wallpapers = new catalogs.Wallpapers(configuration, files, sorting);
+const portals = new catalogs.PortalBackends(configuration, files, sorting);
+const cursors = new catalogs.CursorThemes(iconThemes, new XcursorReader(files), files);
+const expected = parity.catalogs;
+const same = (name, actual, wanted) => check(`catalog ${name}`, eq(actual, wanted), `\n${JSON.stringify(actual)}\n${JSON.stringify(wanted)}`);
+
+same('gtk themes', new catalogs.GtkThemes(directories, files, sorting).available().map(entry), expected.gtk);
+same('icon themes', iconThemes.allEntries().map(entry), expected.icons_all);
+same('icon themes to pick', iconThemes.available().map(theme => theme.name), expected.icons);
+same('inheritance', iconThemes.inheritanceChain('Papirus-Dark'), expected.chain);
+same('generated base', iconThemes.generatedBase('Chameleon-Folders'), expected.generated_base);
+same('icon families', families.available().map(family => [family.name, family.light, family.dark, [...family.members]]), expected.families);
+same('icon variants', expected.variants.map(([name, dark]) => [name, dark, families.variant(name, dark)]), expected.variants);
+same('icon lookup', {
+    folder: relative(lookup.find('Papirus-Dark', ['folder'], 48)),
+    folder16: relative(lookup.find('Papirus-Dark', ['folder'], 16)),
+    documents: relative(lookup.find('Papirus', ['missing', 'folder-documents'], 48)),
+    none: lookup.find('Papirus', ['nothing'], 48) === null ? 'None' : 'found',
+}, expected.lookup);
+same('kvantum themes', kvantum.available(), expected.kvantum);
+same('kvantum find', relative(kvantum.find('KvNord')), expected.kvantum_find);
+same('kde schemes', kde.available(), expected.kde);
+same('kde dark', Object.fromEntries(Object.keys(expected.kde_dark).map(name => [name, kde.isDark(name)])), expected.kde_dark);
+same('kde read', kde.read('KvNord'), expected.kde_read);
+same('custom schemes', customSchemes.available().map(scheme => [scheme.name, scheme.slug, scheme.opacity]), expected.custom);
+same('slugs', Object.fromEntries(Object.keys(expected.slugs).map(name => [name, customSchemes.slugFor(name)])), expected.slugs);
+same('color schemes', colorSchemes.available().map(s => [s.identifier, s.name, s.kind,
+    [s.colors.name, s.colors.slug, s.colors.background, s.colors.surface, s.colors.header, s.colors.text, s.colors.opacity, s.colors.blur], s.kdeName, s.dark]), expected.schemes);
+same('find scheme', Object.fromEntries(Object.keys(expected.find).map(id => [id, colorSchemes.find(id).identifier])), expected.find);
+same('wallpapers', wallpapers.available().map(relative), expected.wallpapers);
+same('portals', portals.available().map(backend => [backend.name, [...backend.interfaces], [...backend.useIn]]), expected.portals);
+same('portal default', portals.systemDefault(), expected.portal_default);
+same('portal interfaces', portals.interfaces(), expected.portal_interfaces);
+// GNOME only: other desktops' portals are never offered to draw dialogs, and GNOME's hides plain GTK's.
+same('dialog providers', portals.dialogProviders().map(backend => backend.name).sort(), ['gnome', 'kde']);
+same('cursor themes', cursors.available().map(theme => theme.name), expected.cursors);
+same('cursor sizes', cursors.sizes('Bibata'), expected.cursor_sizes);
+same('cursor previews', cursors.previewImages('Bibata', 30).map(image => [image.nominalSize, image.width, image.hotspotX, image.hotspotY, image.argbPixels.length]), expected.cursor_previews);
+const qtSystem = `${system}/qt`;
+check('qt style without breeze', new catalogs.QtStyles(files, [`${qtSystem}/none`]).preferred() === 'Fusion');
 
 print(`${passed} passed, ${failures} failed`);
 if (failures > 0)

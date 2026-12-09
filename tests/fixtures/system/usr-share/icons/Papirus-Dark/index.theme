@@ -1,0 +1,10 @@
+[Icon Theme]
+Name=Papirus-Dark
+Inherits=Papirus
+Directories=48x48/places,scalable/places
+
+[48x48/places]
+Size=48
+
+[scalable/places]
+Size=16

@@ -1025,5 +1025,474 @@
   "#e66100": "<svg><path style=\"fill:#e66100\"/><path fill=\"#c15100\"/><path style=\"fill:#e66100;stroke:#fe9f59\"/><path style=\"fill:#ffffff\"/><path style=\"fill:#c0bfbc\"/><stop style=\"stop-color:#ff7b1a\"/></svg>",
   "#26a269": "<svg><path style=\"fill:#26a269\"/><path fill=\"#1f8456\"/><path style=\"fill:#26a269;stroke:#60d9a1\"/><path style=\"fill:#ffffff\"/><path style=\"fill:#c0bfbc\"/><stop style=\"stop-color:#30cb84\"/></svg>",
   "#9141ac": "<svg><path style=\"fill:#9141ac\"/><path fill=\"#7b3692\"/><path style=\"fill:#9141ac;stroke:#c18bd3\"/><path style=\"fill:#ffffff\"/><path style=\"fill:#c0bfbc\"/><stop style=\"stop-color:#a95ec2\"/></svg>"
+ },
+ "catalogs": {
+  "gtk": [
+   [
+    "adw-gtk3",
+    "usr-share/themes/adw-gtk3",
+    [
+     "gtk-3.0",
+     "gtk-4.0"
+    ]
+   ],
+   [
+    "Adwaita",
+    "/",
+    [
+     "builtin",
+     "gtk-3.0",
+     "gtk-4.0"
+    ]
+   ],
+   [
+    "Arc-Dark",
+    "usr-share/themes/Arc-Dark",
+    [
+     "gtk-3.0"
+    ]
+   ],
+   [
+    "HighContrast",
+    "/",
+    [
+     "builtin",
+     "gtk-3.0",
+     "gtk-4.0"
+    ]
+   ],
+   [
+    "Mine",
+    "home/.themes/Mine",
+    [
+     "gtk-4.0"
+    ]
+   ],
+   [
+    "Old",
+    "usr-share/themes/Old",
+    [
+     "gtk-2.0"
+    ]
+   ]
+  ],
+  "icons_all": [
+   [
+    "Bibata",
+    "usr-share/icons/Bibata",
+    [
+     "cursors"
+    ]
+   ],
+   [
+    "breeze",
+    "usr-share/icons/breeze",
+    [
+     "icons"
+    ]
+   ],
+   [
+    "breeze-dark",
+    "usr-share/icons/breeze-dark",
+    [
+     "icons"
+    ]
+   ],
+   [
+    "hicolor",
+    "usr-share/icons/hicolor",
+    [
+     "icons"
+    ]
+   ],
+   [
+    "Papirus",
+    "usr-share/icons/Papirus",
+    [
+     "icons"
+    ]
+   ],
+   [
+    "Papirus-Dark",
+    "usr-share/icons/Papirus-Dark",
+    [
+     "icons"
+    ]
+   ],
+   [
+    "Papirus-Light",
+    "usr-share/icons/Papirus-Light",
+    [
+     "icons"
+    ]
+   ],
+   [
+    "Zafiro_light",
+    "usr-share/icons/Zafiro_light",
+    [
+     "icons"
+    ]
+   ]
+  ],
+  "icons": [
+   "breeze",
+   "breeze-dark",
+   "Papirus",
+   "Papirus-Dark",
+   "Papirus-Light",
+   "Zafiro_light"
+  ],
+  "chain": [
+   "Papirus-Dark",
+   "Papirus",
+   "breeze",
+   "hicolor"
+  ],
+  "generated_base": "Papirus",
+  "families": [
+   [
+    "breeze",
+    "breeze",
+    "breeze-dark",
+    [
+     "breeze",
+     "breeze-dark"
+    ]
+   ],
+   [
+    "Papirus",
+    "Papirus-Light",
+    "Papirus-Dark",
+    [
+     "Papirus",
+     "Papirus-Dark",
+     "Papirus-Light"
+    ]
+   ],
+   [
+    "Zafiro_light",
+    "Zafiro_light",
+    "Zafiro_light",
+    [
+     "Zafiro_light"
+    ]
+   ]
+  ],
+  "variants": [
+   [
+    "Papirus",
+    false,
+    "Papirus-Light"
+   ],
+   [
+    "Papirus",
+    true,
+    "Papirus-Dark"
+   ],
+   [
+    "Papirus-Light",
+    false,
+    "Papirus-Light"
+   ],
+   [
+    "Papirus-Light",
+    true,
+    "Papirus-Dark"
+   ],
+   [
+    "breeze",
+    false,
+    "breeze"
+   ],
+   [
+    "breeze",
+    true,
+    "breeze-dark"
+   ],
+   [
+    "Zafiro_light",
+    false,
+    "Zafiro_light"
+   ],
+   [
+    "Zafiro_light",
+    true,
+    "Zafiro_light"
+   ],
+   [
+    "Missing",
+    false,
+    "Missing"
+   ],
+   [
+    "Missing",
+    true,
+    "Missing"
+   ]
+  ],
+  "lookup": {
+   "folder": "usr-share/icons/Papirus/scalable/places/folder.svg",
+   "folder16": "usr-share/icons/Papirus/scalable/places/folder.svg",
+   "documents": "usr-share/icons/breeze/scalable/places/folder-documents.png",
+   "none": "None"
+  },
+  "kvantum": [
+   "KvMine",
+   "KvNord"
+  ],
+  "kvantum_find": "usr-share/Kvantum/KvNord",
+  "kde": [
+   "BreezeDark",
+   "BreezeLight",
+   "KvNord",
+   "MidnightDark"
+  ],
+  "kde_dark": {
+   "BreezeDark": true,
+   "BreezeLight": false,
+   "KvNord": true,
+   "MidnightDark": true
+  },
+  "kde_read": {
+   "Colors:Window": {
+    "BackgroundNormal": "46,52,64",
+    "ForegroundNormal": "216,222,233"
+   }
+  },
+  "custom": [
+   [
+    "Glass",
+    "glass",
+    80
+   ]
+  ],
+  "slugs": {
+   "My Scheme!": "my-scheme",
+   "  ": "scheme",
+   "\u00dcber Nord 2": "ber-nord-2"
+  },
+  "schemes": [
+   [
+    "adwaita:light",
+    "Adwaita Light",
+    "adwaita",
+    [
+     "Adwaita Light",
+     "adwaita-light",
+     "#fafafb",
+     "#ffffff",
+     "#ebebed",
+     "#222226",
+     100,
+     0
+    ],
+    "BreezeLight",
+    false
+   ],
+   [
+    "adwaita:dark",
+    "Adwaita Dark",
+    "adwaita",
+    [
+     "Adwaita Dark",
+     "adwaita-dark",
+     "#222226",
+     "#1d1d20",
+     "#2e2e32",
+     "#ffffff",
+     100,
+     0
+    ],
+    "BreezeDark",
+    true
+   ],
+   [
+    "custom:glass",
+    "Glass",
+    "custom",
+    [
+     "Glass",
+     "glass",
+     "#10202a",
+     "#162c38",
+     "#0b1820",
+     "#e6f2f5",
+     80,
+     50
+    ],
+    "Custom-glass",
+    true
+   ],
+   [
+    "BreezeDark",
+    "BreezeDark",
+    "kde",
+    [
+     "BreezeDark",
+     "kde-breezedark",
+     "#202326",
+     "#141618",
+     "#292c30",
+     "#fcfcfc",
+     100,
+     0
+    ],
+    "BreezeDark",
+    true
+   ],
+   [
+    "BreezeLight",
+    "BreezeLight",
+    "kde",
+    [
+     "BreezeLight",
+     "kde-breezelight",
+     "#eff0f1",
+     "#eff0f1",
+     "#eff0f1",
+     "#232629",
+     100,
+     0
+    ],
+    "BreezeLight",
+    false
+   ],
+   [
+    "KvNord",
+    "KvNord",
+    "kvantum",
+    [
+     "KvNord",
+     "kde-kvnord",
+     "#2e3440",
+     "#2e3440",
+     "#2e3440",
+     "#d8dee9",
+     100,
+     0
+    ],
+    "KvNord",
+    true
+   ],
+   [
+    "MidnightDark",
+    "MidnightDark",
+    "kde",
+    [
+     "MidnightDark",
+     "kde-midnightdark",
+     "#222226",
+     "#1d1d20",
+     "#222226",
+     "#ffffff",
+     100,
+     0
+    ],
+    "MidnightDark",
+    true
+   ]
+  ],
+  "find": {
+   "adwaita:dark": "adwaita:dark",
+   "custom:glass": "custom:glass",
+   "Custom-glass": "custom:glass",
+   "custom:gone": "adwaita:light",
+   "BreezeDark": "BreezeDark",
+   "GoneDark": "adwaita:dark",
+   "Gone": "adwaita:light"
+  },
+  "wallpapers": [
+   "home/.local/share/backgrounds/mine.png",
+   "usr-share/backgrounds/gnome/adwaita-d.webp",
+   "usr-share/backgrounds/gnome/adwaita-l.jpg",
+   "usr-share/backgrounds/gnome/nested/deep/blobs.PNG"
+  ],
+  "portals": [
+   [
+    "gnome-keyring",
+    [
+     "org.freedesktop.impl.portal.Secret",
+     "org.freedesktop.impl.portal.Custom"
+    ],
+    [
+     "gnome"
+    ]
+   ],
+   [
+    "gnome",
+    [
+     "org.freedesktop.impl.portal.FileChooser",
+     "org.freedesktop.impl.portal.Settings",
+     "org.freedesktop.impl.portal.Screenshot"
+    ],
+    [
+     "gnome"
+    ]
+   ],
+   [
+    "gtk",
+    [
+     "org.freedesktop.impl.portal.FileChooser",
+     "org.freedesktop.impl.portal.AppChooser"
+    ],
+    [
+     "gnome"
+    ]
+   ],
+   [
+    "hyprland",
+    [
+     "org.freedesktop.impl.portal.FileChooser",
+     "org.freedesktop.impl.portal.ScreenCast"
+    ],
+    [
+     "hyprland"
+    ]
+   ],
+   [
+    "kde",
+    [
+     "org.freedesktop.impl.portal.FileChooser",
+     "org.freedesktop.impl.portal.Print"
+    ],
+    [
+     "KDE"
+    ]
+   ]
+  ],
+  "portal_default": "gnome;gtk;",
+  "portal_interfaces": [
+   "org.freedesktop.impl.portal.FileChooser",
+   "org.freedesktop.impl.portal.AppChooser",
+   "org.freedesktop.impl.portal.Screenshot",
+   "org.freedesktop.impl.portal.ScreenCast",
+   "org.freedesktop.impl.portal.Print",
+   "org.freedesktop.impl.portal.Secret",
+   "org.freedesktop.impl.portal.Custom"
+  ],
+  "cursors": [
+   "Bibata"
+  ],
+  "cursor_sizes": [
+   24,
+   32,
+   48
+  ],
+  "cursor_previews": [
+   [
+    32,
+    32,
+    1,
+    2,
+    4096
+   ],
+   [
+    24,
+    24,
+    1,
+    2,
+    2304
+   ]
+  ]
  }
 }
