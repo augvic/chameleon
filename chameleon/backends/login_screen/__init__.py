@@ -7,7 +7,7 @@ from ...configuration import Configuration
 from ...environment import CommandRunner, LoginScreenHelper
 from ...errors import SafeError
 from ...formatting import FontFormatter
-from ...models import Appearance, DisplayManager, ToolkitChoices
+from ...models import Appearance, CustomScheme, DisplayManager, ToolkitChoices
 from ...palette import ColorMath, CustomSchemeBuilder
 from ...preferences import Preferences
 from ..kde_scheme_writer.color_scheme_composer import ColorSchemeComposer
@@ -137,6 +137,8 @@ class LoginScreen:
             for source in self.system_font.files_to_copy(font.family):
                 arguments += ["--copy-font", str(source)]
 
+        if self.manager() == "gdm" and toolkits.palette is not None:
+            arguments += ["--gdm-colors", ",".join(self.gdm_colors(toolkits.palette))]
         colors = ""
         if self.display_manager.key == "sddm":
             theme = self.display_manager.greeter
@@ -150,6 +152,14 @@ class LoginScreen:
             rules = builder.gtk3_rules(toolkits.gtk_custom) if self.manager() in GTK3_GREETERS else builder.gtk4_rules(toolkits.gtk_custom)
             colors = "\n".join(rules)
         return arguments, colors
+
+    def gdm_colors(self, palette: CustomScheme) -> list[str]:
+        """Background, surface, field, hovered field, text and secondary text, for GDM's rebuilt theme. Fields and
+        buttons need to stand apart from the background even when a scheme's surface is its background."""
+        math = self.color_math
+        background, text = palette.background, palette.text
+        surface = palette.surface if abs(math.luminance(palette.surface) - math.luminance(background)) > 0.02 else math.mix(background, text, 0.08)
+        return [background, surface, math.mix(surface, text, 0.08), math.mix(surface, text, 0.14), text, math.mix(text, background, 0.3)]
 
     def sddm_colors(self, accent: str, scheme: str) -> str:
         """SDDM's Breeze theme takes its colors from the sddm user's KDE settings, as Plasma's own "Apply Plasma

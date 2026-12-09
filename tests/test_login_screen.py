@@ -232,6 +232,8 @@ def test_lightdm_slick_greeter_settings_go_to_the_greeter_users_home(tmp_path: P
         (["--sddm-theme", "breeze/../../etc"], ""),
         (["--manager", "sddm", "--sddm-colors"], "[General]\nDisplayCommand=/bin/sh -c evil\n"),
         (["--color-scheme", "light; rm -rf /"], ""),
+        (["--gdm-colors", "#10202a,#162c38"], ""),
+        (["--gdm-colors", "#10202a,#162c38,#22394a,#2b4557,#e6f2f5,red/g;s/x/y"], ""),
         (["--gtk-colors"], "@define-color window_bg_color #222226;\n"),
         (["--manager", "regreet", "--gtk-colors"], "@define-color window_bg_color #222226;\nwindow { background: url('file:///etc/shadow'); }\n"),
         (["--manager", "regreet", "--gtk-colors"], "@import url('file:///tmp/evil.css');\n"),
@@ -353,3 +355,57 @@ def test_the_color_scheme_reaches_every_login_screen(tmp_path: Path) -> None:
     root, configuration, runner = setup(tmp_path / "gdm", "gdm")
     assert not build(configuration, runner).apply_appearance.execute(appearance).failures
     assert "color-scheme='prefer-dark'" in (root / "etc/dconf/db/gdm.d/90-chameleon").read_text()
+
+
+SHELL_THEME = "usr/share/gnome-shell/gnome-shell-theme.gresource"
+READ_THEME = """
+import sys
+from gi.repository import Gio
+resource = Gio.Resource.load(sys.argv[1])
+print(resource.lookup_data("/org/gnome/shell/theme/" + sys.argv[2], Gio.ResourceLookupFlags.NONE).get_data().decode())
+"""
+
+
+def compile_shell_theme(root: Path, dark_css: str) -> None:
+    source = root / "theme-source"
+    (source / "icons").mkdir(parents=True, exist_ok=True)
+    (source / "gnome-shell-dark.css").write_text(dark_css)
+    (source / "gnome-shell-light.css").write_text("#lockDialogGroup { background-color: #222226; }\n")
+    (source / "icons" / "lock.svg").write_text("<svg/>")
+    (source / "theme.xml").write_text(
+        '<?xml version="1.0"?><gresources><gresource prefix="/org/gnome/shell/theme">'
+        "<file>gnome-shell-dark.css</file><file>gnome-shell-light.css</file><file>icons/lock.svg</file></gresource></gresources>"
+    )
+    (root / SHELL_THEME).parent.mkdir(parents=True, exist_ok=True)
+    subprocess.run(["glib-compile-resources", f"--sourcedir={source}", f"--target={root / SHELL_THEME}", str(source / "theme.xml")], check=True)
+
+
+def shell_theme_file(root: Path, name: str) -> str:
+    return subprocess.run(["/usr/bin/python3", "-c", READ_THEME, str(root / SHELL_THEME), name], capture_output=True, text=True, check=True).stdout
+
+
+@pytest.mark.skipif(subprocess.run(["/usr/bin/python3", "-c", "from gi.repository import Gio"], capture_output=True).returncode != 0, reason="needs PyGObject")
+def test_gdm_theme_is_rebuilt_with_the_scheme_and_follows_gnome_shell_updates(tmp_path: Path) -> None:
+    root = tmp_path / "root"
+    compile_shell_theme(root, "#lockDialogGroup { background-color: #222226; }\n")
+    base = ["--manager", "gdm", "--accent", "#3584e4", "--accent-foreground", "#ffffff", "--gnome-accent", "blue", "--color-scheme", "dark"]
+    colors = ["--gdm-colors", "#10202a,#162c38,#22394a,#2b4557,#e6f2f5,#a7b2b6"]
+    for _attempt in range(2):
+        done = helper(root, "apply", *base, *colors)
+        assert done.returncode == 0, done.stderr
+    dark = shell_theme_file(root, "gnome-shell-dark.css")
+    assert dark.startswith("#lockDialogGroup { background-color: #222226; }")
+    assert dark.count("/* >>> chameleon login >>> */") == 1
+    assert "#lockDialogGroup { background-color: #10202a; }" in dark and "rgba(230, 242, 245," in dark and "st-lighten(" in dark
+    # Only GDM's login dialog: a session's lock screen draws over the blurred wallpaper and keeps GNOME's colors.
+    login_rules = dark.split("/* >>> chameleon login >>> */", 1)[1]
+    assert "unlock" not in login_rules
+    assert all(rule.startswith((".login-dialog", "#lockDialogGroup", "#panel.login-screen")) for rule in login_rules.strip().splitlines())
+    assert "/* >>> chameleon login >>> */" in shell_theme_file(root, "gnome-shell-light.css")
+    assert shell_theme_file(root, "icons/lock.svg").strip() == "<svg/>"
+    assert (root / (SHELL_THEME + ".chameleon-original")).is_file()
+    # A GNOME Shell update puts its own theme back: that one becomes the original and gets the colors again.
+    compile_shell_theme(root, "#lockDialogGroup { background-color: #111111; }\n")
+    assert helper(root, "apply", *base, *colors).returncode == 0
+    updated = shell_theme_file(root, "gnome-shell-dark.css")
+    assert updated.startswith("#lockDialogGroup { background-color: #111111; }") and updated.count("chameleon login") == 1
