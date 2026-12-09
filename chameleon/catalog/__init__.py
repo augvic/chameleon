@@ -1,7 +1,9 @@
 from ..configuration import Configuration
 from ..environment import Environment
+from ..palette import ColorMath, CustomSchemeBuilder
 from ..serialization.custom_scheme_codec import CustomSchemeCodec
 from .cursor_themes import CursorThemes
+from .color_schemes import ColorSchemes
 from .custom_schemes import CustomSchemes
 from .font_families import FontFamilies
 from .gtk_themes import GtkThemes
@@ -18,7 +20,14 @@ from .wallpapers import Wallpapers
 
 
 class Catalog:
-    def __init__(self, configuration: Configuration, environment: Environment, custom_scheme_codec: CustomSchemeCodec) -> None:
+    def __init__(
+        self,
+        configuration: Configuration,
+        environment: Environment,
+        custom_scheme_codec: CustomSchemeCodec,
+        color_math: ColorMath,
+        custom_scheme_builder: CustomSchemeBuilder,
+    ) -> None:
         self.theme_directories = ThemeDirectories(configuration)
         self.gtk_themes = GtkThemes(self.theme_directories)
         self.icon_themes = IconThemes(self.theme_directories)
@@ -32,11 +41,13 @@ class Catalog:
         self.font_families = FontFamilies()
         self.portal_backends = PortalBackends(configuration)
         self.custom_schemes = CustomSchemes(configuration, custom_scheme_codec)
+        self.color_schemes = ColorSchemes(self.kde_color_schemes, self.kvantum_themes, self.custom_schemes, color_math, custom_scheme_builder)
         self.wallpapers = Wallpapers(configuration)
 
 
 __all__ = [
     "Catalog",
+    "ColorSchemes",
     "CursorThemes",
     "CustomSchemes",
     "FontFamilies",

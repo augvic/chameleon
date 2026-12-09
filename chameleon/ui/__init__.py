@@ -95,7 +95,6 @@ class Ui:
             self.preferences,
             self.synchronization,
             Thumbnailer(self.configuration, self.command_runner),
-            self.catalog.custom_schemes,
         )
         if not switcher.register():
             if show_now:

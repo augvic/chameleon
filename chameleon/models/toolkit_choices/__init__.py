@@ -16,6 +16,9 @@ class ToolkitChoices:
     kde_color_scheme: str
     kvantum_theme: str
     gtk_custom: CustomScheme | None = None
+    # The scheme the profile names, and its four colors, for targets that dress the desktop itself in them.
+    color_scheme: str = ""
+    palette: CustomScheme | None = None
     # The icon theme variant each toolkit uses: the light or dark one of the chosen family, to suit its scheme.
     gtk_icon_theme: str = ""
     qt_icon_theme: str = ""

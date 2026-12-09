@@ -63,9 +63,10 @@ class Gtk3:
         }
 
     def css(self, appearance: Appearance, toolkits: ToolkitChoices) -> str:
-        custom: list[str] = []
+        # The marker lets Chameleon read back which scheme it applied, which GNOME's own settings cannot tell.
+        custom = [f"/* {SCHEME_MARKER} {toolkits.color_scheme} */"] if toolkits.color_scheme else []
         if toolkits.gtk_custom is not None:
-            custom = [f"/* {SCHEME_MARKER} {toolkits.gtk_custom.identifier} */", *self.custom_scheme_builder.gtk3_rules(toolkits.gtk_custom)]
+            custom += self.custom_scheme_builder.gtk3_rules(toolkits.gtk_custom)
         return "\n".join([*custom, self.accent_css(appearance)])
 
     def accent_css(self, appearance: Appearance) -> str:

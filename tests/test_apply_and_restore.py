@@ -21,14 +21,14 @@ INTERFACE = "org.gnome.desktop.interface"
 
 
 def make_catalog(configuration: Configuration, runner: FakeCommandRunner) -> Catalog:
-    return Catalog(configuration, Environment(configuration, runner), CustomSchemeCodec(ColorMath()))
+    return Catalog(configuration, Environment(configuration, runner), CustomSchemeCodec(ColorMath()), ColorMath(), CustomSchemeBuilder(ColorMath()))
 
 
 def build(configuration: Configuration, runner: FakeCommandRunner) -> Actions:
     environment = Environment(configuration, runner)
     math = ColorMath()
     scheme_codec = CustomSchemeCodec(math)
-    catalog = Catalog(configuration, environment, scheme_codec)
+    catalog = Catalog(configuration, environment, scheme_codec, math, CustomSchemeBuilder(math))
     formatter = FontFormatter()
     builder = QtPaletteBuilder(math)
     scheme_builder = CustomSchemeBuilder(math)
@@ -36,9 +36,8 @@ def build(configuration: Configuration, runner: FakeCommandRunner) -> Actions:
         environment.desktop,
         catalog.qt_styles,
         catalog.qt_platform_themes,
-        catalog.kde_color_schemes,
         catalog.kvantum_themes,
-        catalog.custom_schemes,
+        catalog.color_schemes,
         scheme_builder,
         catalog.icon_families,
     )
@@ -80,7 +79,7 @@ def test_apply_writes_toolkits_and_restore_original_undoes_it(configuration: Con
     actions = build(configuration, command_runner)
 
     appearance = Appearance(name="Test")
-    appearance.themes.gtk_color_scheme = "dark"
+    appearance.themes.color_scheme = "adwaita:dark"
     appearance.cursors.theme = "Bibata"
     report = actions.apply_appearance.execute(appearance)
 
@@ -104,7 +103,7 @@ def test_apply_writes_toolkits_and_restore_original_undoes_it(configuration: Con
 
 def test_light_gtk_uses_default_desktop_scheme(configuration: Configuration, command_runner: FakeCommandRunner) -> None:
     appearance = Appearance()
-    appearance.themes.gtk_color_scheme = "light"
+    appearance.themes.color_scheme = "adwaita:light"
     build(configuration, command_runner).apply_appearance.execute(appearance)
     assert "gtk-application-prefer-dark-theme=0" in (configuration.config_home / "gtk-3.0" / "settings.ini").read_text()
     assert command_runner.gsettings_values[f"{INTERFACE}/color-scheme"] == "'prefer-light'"
@@ -178,7 +177,7 @@ def test_qt_color_scheme_builds_a_complete_breeze_scheme_with_the_accent(configu
     appearance.colors.accent = "#16a085"
     applied_names = []
     for base, window in (("BreezeDark", "32,35,38"), ("BreezeLight", "239,240,241")):
-        appearance.themes.qt_color_scheme = base
+        appearance.themes.color_scheme = base
         actions.apply_appearance.execute(appearance)
         scheme = generated_scheme(configuration)
         applied_names.append(scheme["General"]["Name"])
@@ -199,16 +198,19 @@ def test_qt_color_scheme_builds_a_complete_breeze_scheme_with_the_accent(configu
     assert IniEditor().read(kdeglobals)["KDE"]["AutomaticLookAndFeel"] == "true"
 
 
-def test_gtk_and_qt_schemes_are_independent(configuration: Configuration, command_runner: FakeCommandRunner) -> None:
+def test_a_kde_scheme_dresses_gtk_apps_too(configuration: Configuration, command_runner: FakeCommandRunner) -> None:
     write_breeze_schemes(configuration)
     appearance = Appearance()
-    appearance.themes.gtk_color_scheme = "light"
-    appearance.themes.qt_color_scheme = "BreezeDark"
+    appearance.themes.color_scheme = "BreezeDark"
     build(configuration, command_runner).apply_appearance.execute(appearance)
-    assert command_runner.gsettings_values[f"{INTERFACE}/color-scheme"] == "'prefer-light'"
-    scheme = generated_scheme(configuration)
-    assert scheme["General"]["X-Chameleon-Base"] == "BreezeDark"
-    assert "#ff242424" in (configuration.config_home / "qt6ct" / "colors" / "Chameleon.conf").read_text()
+    # Its background is dark, so the whole desktop counts as dark.
+    assert command_runner.gsettings_values[f"{INTERFACE}/color-scheme"] == "'prefer-dark'"
+    assert generated_scheme(configuration)["General"]["X-Chameleon-Base"] == "BreezeDark"
+    gtk3_css = (configuration.config_home / "gtk-3.0" / "gtk.css").read_text()
+    assert "/* chameleon-scheme: BreezeDark */" in gtk3_css
+    assert "@define-color theme_bg_color #202326;" in gtk3_css and "@define-color theme_base_color #141618;" in gtk3_css
+    assert "--window-bg-color: #202326;" in (configuration.config_home / "gtk-4.0" / "gtk.css").read_text()
+    assert build(configuration, command_runner).capture_appearance.execute().themes.color_scheme == "BreezeDark"
 
 
 def test_every_target_is_written_without_creating_hyprland_conf(configuration: Configuration, command_runner: FakeCommandRunner) -> None:
@@ -232,13 +234,14 @@ def test_kvantum_scheme_switches_qt_to_the_matching_kvantum_theme(
     (share / "Kvantum" / "KvGnomeDark" / "KvGnomeDark.kvconfig").write_text("[%General]\n")
     monkeypatch.setattr(KvantumThemes, "style_installed", lambda self: True)
     appearance = Appearance()
-    appearance.themes.qt_color_scheme = "KvGnomeDark"
+    appearance.themes.color_scheme = "KvGnomeDark"
     build(configuration, command_runner).apply_appearance.execute(appearance)
     assert "theme=KvGnomeDark" in (configuration.config_home / "Kvantum" / "kvantum.kvconfig").read_text()
     assert IniEditor().read(configuration.config_home / "kdeglobals")["KDE"]["widgetStyle"] == "kvantum"
     scheme = generated_scheme(configuration)
     assert scheme["General"]["X-Chameleon-Base"] == "KvGnomeDark"
     assert scheme["Colors:Header"]["BackgroundNormal"] == "30,30,30"
+    assert "@define-color theme_bg_color #1e1e1e;" in (configuration.config_home / "gtk-3.0" / "gtk.css").read_text()
 
 
 def test_portal_settings_always_follow_gtk_even_with_kde_dialogs(configuration: Configuration, command_runner: FakeCommandRunner) -> None:
@@ -269,7 +272,7 @@ def test_plasma_applies_the_generated_scheme_to_the_whole_desktop(tmp_path: Path
     (configuration.config_home / "plasmarc").write_text("[Theme]\nname=breeze-dark\n")
     command_runner.programs.add("kwriteconfig6")
     appearance = Appearance()
-    appearance.themes.qt_color_scheme = "BreezeLight"
+    appearance.themes.color_scheme = "BreezeLight"
     report = build(configuration, command_runner).apply_appearance.execute(appearance)
     assert not report.failures, report.failures
     applied = [call for call in command_runner.calls if call[0] == "plasma-apply-colorscheme"]
@@ -323,7 +326,7 @@ def test_generated_scheme_drops_the_base_translated_names(configuration: Configu
     light = configuration.data_dirs[0] / "color-schemes" / "BreezeLight.colors"
     light.write_text(light.read_text() + "\n[General]\nName=Breeze Light\nName[pt_BR]=Breeze Light\n")
     appearance = Appearance()
-    appearance.themes.qt_color_scheme = "BreezeLight"
+    appearance.themes.color_scheme = "BreezeLight"
     build(configuration, command_runner).apply_appearance.execute(appearance)
     general = generated_scheme(configuration)["General"]
     assert general["Name"].startswith("Chameleon-")
@@ -341,8 +344,7 @@ def test_custom_scheme_is_saved_for_qt_and_applied_to_gtk(configuration: Configu
     assert "Custom-midnight-teal" in make_catalog(configuration, command_runner).kde_color_schemes.available()
 
     appearance = Appearance()
-    appearance.themes.gtk_color_scheme = scheme.identifier
-    appearance.themes.qt_color_scheme = scheme.kde_name
+    appearance.themes.color_scheme = scheme.identifier
     report = actions.apply_appearance.execute(appearance)
     assert not report.failures, report.failures
     gtk3_css = (configuration.config_home / "gtk-3.0" / "gtk.css").read_text()
@@ -353,8 +355,7 @@ def test_custom_scheme_is_saved_for_qt_and_applied_to_gtk(configuration: Configu
     assert generated_scheme(configuration)["General"]["X-Chameleon-Base"] == "Custom-midnight-teal"
 
     captured = actions.capture_appearance.execute()
-    assert captured.themes.gtk_color_scheme == "custom:midnight-teal"
-    assert captured.themes.qt_color_scheme == "Custom-midnight-teal"
+    assert captured.themes.color_scheme == "custom:midnight-teal"
 
 
 def test_editing_keeps_the_scheme_identity_and_deleting_removes_both_files(configuration: Configuration, command_runner: FakeCommandRunner) -> None:

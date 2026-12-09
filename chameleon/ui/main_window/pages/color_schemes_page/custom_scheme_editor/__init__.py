@@ -1,5 +1,4 @@
 from PySide6.QtWidgets import (
-    QCheckBox,
     QDialog,
     QDialogButtonBox,
     QFormLayout,
@@ -10,7 +9,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from ......models import CustomScheme
+from ......models import ColorSchemeEntry, CustomScheme
 from .....context import UiContext
 from .....scheme_palette import SchemeColors
 from .....widgets import ChoiceCombo, ColorButton, MockWindow
@@ -24,9 +23,10 @@ COLOR_ROLES: tuple[tuple[str, str, str], ...] = (
 
 
 class CustomSchemeEditor(QDialog):
-    """Designs one color scheme for GTK and Qt from four colors, starting from any existing scheme."""
+    """Designs one color scheme for the whole desktop from four colors, starting from any existing scheme. Given a
+    custom scheme it edits that one; given any other scheme (base) it starts a new custom scheme from its colors."""
 
-    def __init__(self, context: UiContext, existing: CustomScheme | None, parent: QWidget | None = None) -> None:
+    def __init__(self, context: UiContext, existing: CustomScheme | None, base: ColorSchemeEntry | None = None, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self.context = context
         self.existing = existing
@@ -39,7 +39,7 @@ class CustomSchemeEditor(QDialog):
         layout.addLayout(self.build_form(), 1)
         self.preview = MockWindow(context, "Files")
         layout.addWidget(self.preview)
-        self.load(existing)
+        self.load(existing, base)
 
     def build_form(self) -> QVBoxLayout:
         column = QVBoxLayout()
@@ -57,9 +57,6 @@ class CustomSchemeEditor(QDialog):
         for role, label, hint in COLOR_ROLES:
             form.addRow(label, self.color_row(role, hint))
         column.addLayout(form)
-        self.use_now = QCheckBox("Use this scheme for GTK and Qt")
-        self.use_now.setChecked(True)
-        column.addWidget(self.use_now)
         note = QLabel("The accent color is shared by every scheme and set on the Accent Color page.")
         note.setWordWrap(True)
         note.setObjectName("sectionCaption")
@@ -91,29 +88,25 @@ class CustomSchemeEditor(QDialog):
         return holder
 
     def start_choices(self) -> list[tuple[str, str]]:
-        schemes = self.context.catalog.kde_color_schemes.available()
-        return [("Adwaita Light", "adwaita:light"), ("Adwaita Dark", "adwaita:dark")] + [(name, name) for name in schemes]
+        return [(entry.name, entry.identifier) for entry in self.context.catalog.color_schemes.available()]
 
-    def load(self, existing: CustomScheme | None) -> None:
+    def load(self, existing: CustomScheme | None, base: ColorSchemeEntry | None) -> None:
         if existing is None:
-            self.start.set_value("adwaita:dark")
-            self.start_from("adwaita:dark")
+            start = base.identifier if base is not None else "adwaita:dark"
+            self.start.set_value(start)
+            self.start_from(start)
+            if base is not None:
+                self.name.setText(f"{base.name} (custom)")
             return
         self.name.setText(existing.name)
-        self.use_now.setChecked(False)
         for role in self.buttons:
             self.buttons[role].set_color(getattr(existing, role))
         self.refresh_preview()
 
     def start_from(self, value: str) -> None:
-        palette = self.context.scheme_palette
-        appearance = self.context.draft.appearance
-        if value.startswith("adwaita:"):
-            colors = palette.gtk(appearance, value == "adwaita:dark")
-        else:
-            colors = palette.qt(appearance, value, self.context.catalog.kde_color_schemes.is_dark(value))
-        for role, color in (("background", colors.window), ("surface", colors.base), ("header", colors.header), ("text", colors.window_text)):
-            self.buttons[role].set_color(color)
+        colors = self.context.catalog.color_schemes.find(value).colors
+        for role in self.buttons:
+            self.buttons[role].set_color(getattr(colors, role))
         self.refresh_preview()
 
     def colors(self) -> dict[str, str]:

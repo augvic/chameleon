@@ -13,6 +13,7 @@ from .appearance import (
 )
 from .apply_report import ApplyReport, BackendResult
 from .backup_entry import BackupEntry
+from .color_scheme_entry import ColorSchemeEntry
 from .command_result import CommandResult
 from .cursor_image import CursorImage
 from .custom_scheme import CustomScheme
@@ -31,6 +32,7 @@ __all__ = [
     "ApplyReport",
     "BackendResult",
     "BackupEntry",
+    "ColorSchemeEntry",
     "ColorSettings",
     "CommandResult",
     "CursorImage",

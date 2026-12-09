@@ -9,8 +9,7 @@ from chameleon.serialization import AppearanceCodec
 def test_round_trip_keeps_every_field() -> None:
     codec = AppearanceCodec(ColorMath())
     appearance = Appearance(name="Night")
-    appearance.themes.gtk_color_scheme = "dark"
-    appearance.themes.qt_color_scheme = "KvArcDark"
+    appearance.themes.color_scheme = "KvArcDark"
     appearance.colors.accent = "#e66100"
     appearance.fonts.app_fonts.append(AppFont("kitty", FontSpec("JetBrains Mono", 12.5)))
     appearance.portals.interfaces["org.freedesktop.impl.portal.FileChooser"] = "kde"
@@ -35,18 +34,34 @@ def test_ignores_settings_removed_from_older_profiles() -> None:
     assert codec.loads(text) == Appearance()
 
 
-def test_old_profiles_take_light_or_dark_from_their_color_scheme() -> None:
-    codec = AppearanceCodec(ColorMath())
-    text = codec.dumps(Appearance()).replace(
-        '"gtk_color_scheme": "light",\n      "qt_color_scheme": "BreezeLight"', '"gtk": "Breeze", "kvantum": "KvArc", "color_scheme": "prefer-dark"'
-    )
-    themes = codec.loads(text).themes
-    assert (themes.gtk_color_scheme, themes.qt_color_scheme) == ("dark", "BreezeDark")
-    assert codec.loads(codec.dumps(Appearance()).replace('"qt_color_scheme": "BreezeLight"', '"qt_color_scheme": "dark"')).themes.qt_color_scheme == "BreezeDark"
+def legacy_profile(themes: str) -> str:
+    """A profile in the format used before GTK and Qt shared one scheme."""
+    text = AppearanceCodec(ColorMath()).dumps(Appearance())
+    return text.replace('"color_scheme": "adwaita:light"', themes)
 
 
-def test_custom_gtk_scheme_round_trips() -> None:
+@pytest.mark.parametrize(
+    ("themes", "expected"),
+    [
+        ('"gtk": "Breeze", "kvantum": "KvArc", "color_scheme": "prefer-dark"', "adwaita:dark"),
+        ('"color_scheme": "default"', "adwaita:light"),
+        ('"gtk_color_scheme": "light", "qt_color_scheme": "BreezeLight"', "adwaita:light"),
+        ('"gtk_color_scheme": "dark", "qt_color_scheme": "BreezeDark"', "adwaita:dark"),
+        ('"gtk_color_scheme": "light", "qt_color_scheme": "dark"', "adwaita:light"),
+        ('"qt_color_scheme": "dark"', "adwaita:dark"),
+        ('"gtk_color_scheme": "custom:gtk-scheme", "qt_color_scheme": "Custom-gtk-scheme"', "custom:gtk-scheme"),
+        ('"gtk_color_scheme": "light", "qt_color_scheme": "Custom-paper"', "custom:paper"),
+        ('"gtk_color_scheme": "light", "qt_color_scheme": "KvArcDark"', "KvArcDark"),
+        ('"kde_color_scheme": "Nordic"', "Nordic"),
+    ],
+)
+def test_old_profiles_get_one_scheme_for_the_whole_desktop(themes: str, expected: str) -> None:
+    assert AppearanceCodec(ColorMath()).loads(legacy_profile(themes)).themes.color_scheme == expected
+
+
+def test_custom_scheme_round_trips() -> None:
     codec = AppearanceCodec(ColorMath())
     appearance = Appearance()
-    appearance.themes.gtk_color_scheme = "custom:midnight-teal"
-    assert codec.loads(codec.dumps(appearance)).themes.gtk_color_scheme == "custom:midnight-teal"
+    appearance.themes.color_scheme = "custom:midnight-teal"
+    assert codec.loads(codec.dumps(appearance)).themes.color_scheme == "custom:midnight-teal"
+

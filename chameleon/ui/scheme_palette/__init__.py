@@ -1,13 +1,9 @@
 from dataclasses import dataclass
 
 from ...catalog import KdeColorSchemes
+from ...catalog.color_schemes import ADWAITA
 from ...models import Appearance, CustomScheme
 from ...palette import ColorMath, CustomSchemeBuilder
-
-ADWAITA: dict[bool, dict[str, str]] = {
-    False: {"window": "#fafafb", "text": "#222226", "base": "#ffffff", "button": "#e8e8ea", "header": "#ebebed", "border": "#d0d0d4"},
-    True: {"window": "#222226", "text": "#ffffff", "base": "#1d1d20", "button": "#3a3a3e", "header": "#2e2e32", "border": "#46464b"},
-}
 
 
 @dataclass(frozen=True)

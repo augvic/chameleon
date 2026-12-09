@@ -80,7 +80,7 @@ class Backends:
             self.app_fonts,
             Wallpaper(configuration, environment.desktop, environment.command_runner, environment.gsettings, environment.managed_block),
             self.tiling_my_gnome,
-            BlurMyShell(environment.blur_settings, VariantDictionary()),
+            BlurMyShell(environment.blur_settings, VariantDictionary(), color_math),
             self.login_screen,
         ]
 

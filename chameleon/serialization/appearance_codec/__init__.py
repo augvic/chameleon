@@ -70,13 +70,28 @@ class AppearanceCodec:
         return [self.border_gradient.normalize(color) for color in raw]
 
     def themes(self, data: Mapping) -> ThemeSettings:
-        legacy = "dark" if self.text(data, "color_scheme", "") == "prefer-dark" else "light"
-        legacy_qt = self.text(data, "kde_color_scheme", "") or ("BreezeDark" if legacy == "dark" else "BreezeLight")
-        qt = self.text(data, "qt_color_scheme", legacy_qt)
-        return ThemeSettings(
-            gtk_color_scheme=self.gtk_scheme(data, legacy),
-            qt_color_scheme={"light": "BreezeLight", "dark": "BreezeDark"}.get(qt, qt),
-        )
+        scheme = self.text(data, "color_scheme", "")
+        # The very first profiles used this key for GNOME's own setting.
+        if scheme and scheme not in ("prefer-dark", "prefer-light", "default"):
+            if not scheme.strip():
+                raise ProfileFormatError("'color_scheme' must name a color scheme.")
+            return ThemeSettings(color_scheme=scheme)
+        return ThemeSettings(color_scheme=self.legacy_scheme(data))
+
+    def legacy_scheme(self, data: Mapping) -> str:
+        """Profiles from before schemes were unified chose GTK and Qt apart. The most specific choice wins: a custom
+        GTK scheme, then a Qt scheme other than Breeze's plain light and dark, then GNOME's light or dark."""
+        legacy = "dark" if self.text(data, "color_scheme", "") == "prefer-dark" else ""
+        gtk = self.text(data, "gtk_color_scheme", "")
+        if gtk.startswith("custom:") and len(gtk) > len("custom:"):
+            return gtk
+        qt = self.text(data, "qt_color_scheme", "") or self.text(data, "kde_color_scheme", "")
+        if qt.startswith("Custom-"):
+            return "custom:" + qt.removeprefix("Custom-")
+        if qt and qt not in ("BreezeLight", "BreezeDark", "light", "dark"):
+            return qt
+        dark = legacy == "dark" or gtk == "dark" or (not gtk and qt in ("BreezeDark", "dark"))
+        return "adwaita:dark" if dark else "adwaita:light"
 
     def wallpaper(self, data: Mapping) -> WallpaperSettings:
         return WallpaperSettings(
@@ -85,12 +100,6 @@ class AppearanceCodec:
             login_screen=self.text(data, "login_screen", ""),
             fit=self.choice(data, "fit", ("zoom", "scaled", "stretched", "centered", "wallpaper", "spanned"), "zoom"),
         )
-
-    def gtk_scheme(self, data: Mapping, default: str) -> str:
-        value = self.text(data, "gtk_color_scheme", default)
-        if value in ("light", "dark") or (value.startswith("custom:") and len(value) > len("custom:")):
-            return value
-        raise ProfileFormatError("'gtk_color_scheme' must be light, dark or a custom scheme.")
 
     def colors(self, data: Mapping) -> ColorSettings:
         defaults = ColorSettings()

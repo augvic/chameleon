@@ -12,7 +12,6 @@ from PySide6.QtGui import QGuiApplication, QImage, QPixmap
 from PySide6.QtWidgets import QApplication
 
 from ...actions import Actions
-from ...catalog import CustomSchemes
 from ...configuration import Configuration
 from ...environment import CommandRunner
 from ...errors import SafeError
@@ -73,7 +72,6 @@ class ProfileSwitcher:
         preferences: Preferences,
         synchronization: Synchronization,
         thumbnailer: Thumbnailer,
-        custom_schemes: CustomSchemes,
     ) -> None:
         self.configuration = configuration
         self.desktop_is_plasma = desktop.is_any("kde")
@@ -82,7 +80,6 @@ class ProfileSwitcher:
         self.preferences = preferences
         self.synchronization = synchronization
         self.thumbnailer = thumbnailer
-        self.custom_schemes = custom_schemes
         self.service = SwitcherService(configuration)
         self.service.next_requested.connect(self.next_pressed)
         self.service.cancel_requested.connect(self.dismiss)
@@ -296,12 +293,10 @@ class ProfileSwitcher:
     def card(self, profile: SwitcherProfile) -> SwitcherCard:
         appearance = profile.appearance
         toolkits = self.synchronization.toolkits(appearance)
-        gtk = toolkits.gtk_custom.name if toolkits.gtk_custom else ("Dark" if toolkits.gtk_dark else "Light")
-        custom_qt = self.custom_schemes.find_by_kde_name(toolkits.kde_color_scheme)
-        qt = custom_qt.name if custom_qt else toolkits.kde_color_scheme
+        scheme = toolkits.palette.name if toolkits.palette is not None else toolkits.kde_color_scheme
         wallpaper = appearance.wallpaper.desktop
         thumbnail = self.thumbnailer.cached(Path(wallpaper), THUMBNAIL_SIZE) if wallpaper else None
-        return SwitcherCard(profile.entry.name, (f"GTK: {gtk}", f"Qt: {qt}"), appearance.colors.accent, thumbnail or self.solid(toolkits.gtk_dark))
+        return SwitcherCard(profile.entry.name, (scheme, "Dark" if toolkits.gtk_dark else "Light"), appearance.colors.accent, thumbnail or self.solid(toolkits.gtk_dark))
 
     def solid(self, dark: bool) -> QPixmap:
         pixmap = QPixmap(THUMBNAIL_SIZE)

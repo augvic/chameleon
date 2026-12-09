@@ -15,8 +15,10 @@ class AppFont:
 
 @dataclass
 class ThemeSettings:
-    gtk_color_scheme: str = "light"
-    qt_color_scheme: str = "BreezeLight"
+    """One color scheme for the whole desktop: "adwaita:light" or "adwaita:dark", an installed KDE scheme's name
+    (Kvantum's included) or "custom:<slug>" for one the user designed."""
+
+    color_scheme: str = "adwaita:light"
 
 
 @dataclass

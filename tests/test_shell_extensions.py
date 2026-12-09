@@ -2,7 +2,8 @@ from pathlib import Path
 
 from chameleon.backends import BlurMyShell, GnomeShellTheme, TilingMyGnome
 from chameleon.backends.gnome_shell_theme import THEME_NAME, USER_THEME_UUID
-from chameleon.backends.blur_my_shell import LIGHT_PIPELINE, SCHEMA as BLUR_SCHEMA, STYLED_COMPONENTS
+from chameleon.backends.blur_my_shell import PIPELINE as LIGHT_PIPELINE, SCHEMA as BLUR_SCHEMA, STYLED_COMPONENTS
+from chameleon.palette import ColorMath
 from chameleon.backends.blur_my_shell.variant_dictionary import VariantDictionary
 from chameleon.configuration import Configuration
 from chameleon.environment import ExtensionSettings, GSettings
@@ -137,9 +138,9 @@ def install_blur(configuration: Configuration) -> None:
 def test_blur_background_follows_the_style_only_where_text_does(configuration: Configuration) -> None:
     install_blur(configuration)
     runner = BlurRunner({"overview": 4, "dash-to-dock": 3, "panel": 2})
-    backend = BlurMyShell(ExtensionSettings(runner, [configuration.data_home], "blur-my-shell@aunetx", BLUR_SCHEMA), VariantDictionary())
+    backend = BlurMyShell(ExtensionSettings(runner, [configuration.data_home], "blur-my-shell@aunetx", BLUR_SCHEMA), VariantDictionary(), ColorMath())
     snapshot = backend.snapshot_settings()
-    backend.apply(Appearance(), None)  # type: ignore[arg-type]
+    backend.apply(Appearance(), light_and_dark()[0])
     auto = {component: runner.values[(f"{BLUR_SCHEMA}.{component}", "pipeline-auto-mode")] for component, _key, _value in STYLED_COMPONENTS}
     assert auto == {"overview": "true", "appfolder": "false", "panel": "false", "dash-to-dock": "true", "popup": "false"}
     assert runner.values[(f"{BLUR_SCHEMA}.overview", "pipeline-light")] == f"'{LIGHT_PIPELINE}'"
@@ -156,13 +157,13 @@ def test_blur_restores_backups_made_before_the_light_pipeline(configuration: Con
     install_blur(configuration)
     runner = BlurRunner({"overview": 4})
     runner.values[(f"{BLUR_SCHEMA}.overview", "pipeline-auto-mode")] = "true"
-    backend = BlurMyShell(ExtensionSettings(runner, [configuration.data_home], "blur-my-shell@aunetx", BLUR_SCHEMA), VariantDictionary())
+    backend = BlurMyShell(ExtensionSettings(runner, [configuration.data_home], "blur-my-shell@aunetx", BLUR_SCHEMA), VariantDictionary(), ColorMath())
     backend.restore_settings({"overview": "false"})
     assert runner.values[(f"{BLUR_SCHEMA}.overview", "pipeline-auto-mode")] == "false"
 
 
 def test_blur_not_available_without_the_extension(configuration: Configuration) -> None:
-    assert not BlurMyShell(ExtensionSettings(BlurRunner({}), [configuration.data_home], "blur-my-shell@aunetx", BLUR_SCHEMA), VariantDictionary()).is_available()
+    assert not BlurMyShell(ExtensionSettings(BlurRunner({}), [configuration.data_home], "blur-my-shell@aunetx", BLUR_SCHEMA), VariantDictionary(), ColorMath()).is_available()
 
 
 class ShellRunner(FakeCommandRunner):

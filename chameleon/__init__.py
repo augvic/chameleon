@@ -37,10 +37,10 @@ class Chameleon:
         self.preferences = Preferences(self.configuration)
         self.color_math = ColorMath()
         self.custom_scheme_codec = CustomSchemeCodec(self.color_math)
-        self.catalog = Catalog(self.configuration, self.environment, self.custom_scheme_codec)
+        self.custom_scheme_builder = CustomSchemeBuilder(self.color_math)
+        self.catalog = Catalog(self.configuration, self.environment, self.custom_scheme_codec, self.color_math, self.custom_scheme_builder)
 
     def build_domain(self) -> None:
-        self.custom_scheme_builder = CustomSchemeBuilder(self.color_math)
         self.font_formatter = FontFormatter()
         self.palette_builder = QtPaletteBuilder(self.color_math)
         self.svg_recolorer = SvgRecolorer(self.color_math)
@@ -49,9 +49,8 @@ class Chameleon:
             self.environment.desktop,
             self.catalog.qt_styles,
             self.catalog.qt_platform_themes,
-            self.catalog.kde_color_schemes,
             self.catalog.kvantum_themes,
-            self.catalog.custom_schemes,
+            self.catalog.color_schemes,
             self.custom_scheme_builder,
             self.catalog.icon_families,
         )

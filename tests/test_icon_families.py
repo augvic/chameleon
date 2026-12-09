@@ -1,5 +1,7 @@
 from pathlib import Path
 
+import pytest
+
 from chameleon.catalog import IconFamilies, IconThemes, ThemeDirectories
 from chameleon.configuration import Configuration
 from chameleon.environment import IniEditor
@@ -47,19 +49,19 @@ def test_new_variants_are_noticed(configuration: Configuration) -> None:
     assert catalog.variant("breeze", dark=True) == "breeze-dark"
 
 
-def test_each_toolkit_gets_the_variant_for_its_scheme(configuration: Configuration, command_runner: FakeCommandRunner) -> None:
+@pytest.mark.parametrize(("scheme", "variant"), [("BreezeDark", "Papirus-Dark"), ("BreezeLight", "Papirus-Light"), ("adwaita:dark", "Papirus-Dark")])
+def test_every_toolkit_gets_the_variant_for_the_scheme(configuration: Configuration, command_runner: FakeCommandRunner, scheme: str, variant: str) -> None:
     install_icon_themes(configuration, "Papirus", "Papirus-Dark", "Papirus-Light")
     write_breeze_schemes(configuration)
     appearance = Appearance()
     appearance.icons.theme = "Papirus"
-    appearance.themes.gtk_color_scheme = "light"
-    appearance.themes.qt_color_scheme = "BreezeDark"
+    appearance.themes.color_scheme = scheme
     report = build(configuration, command_runner).apply_appearance.execute(appearance)
     assert not report.failures, report.failures
-    assert command_runner.gsettings_values[f"{INTERFACE}/icon-theme"] == "'Papirus-Light'"
-    assert "gtk-icon-theme-name=Papirus-Light" in (configuration.config_home / "gtk-3.0" / "settings.ini").read_text()
-    assert IniEditor().read(configuration.config_home / "kdeglobals")["Icons"]["Theme"] == "Papirus-Dark"
-    assert IniEditor().read(configuration.config_home / "qt6ct" / "qt6ct.conf")["Appearance"]["icon_theme"] == "Papirus-Dark"
+    assert command_runner.gsettings_values[f"{INTERFACE}/icon-theme"] == f"'{variant}'"
+    assert f"gtk-icon-theme-name={variant}" in (configuration.config_home / "gtk-3.0" / "settings.ini").read_text()
+    assert IniEditor().read(configuration.config_home / "kdeglobals")["Icons"]["Theme"] == variant
+    assert IniEditor().read(configuration.config_home / "qt6ct" / "qt6ct.conf")["Appearance"]["icon_theme"] == variant
 
 
 def test_capture_reports_the_family(configuration: Configuration, command_runner: FakeCommandRunner) -> None:

@@ -12,7 +12,7 @@ from ...palette.color_math import GNOME_ACCENTS
 
 INTERFACE = "org.gnome.desktop.interface"
 ACCENT_RULE = re.compile(r"@define-color accent_color (#[0-9a-fA-F]{6});")
-SCHEME_RULE = re.compile(r"chameleon-scheme: (custom:[a-z0-9-]+)")
+SCHEME_RULE = re.compile(r"chameleon-scheme: (\S.*?) \*/")
 WM = "org.gnome.desktop.wm.preferences"
 
 
@@ -81,12 +81,13 @@ class CaptureAppearance:
             appearance.colors.accent = match.group(1).lower()
         scheme = SCHEME_RULE.search(css)
         if scheme is not None:
-            appearance.themes.gtk_color_scheme = scheme.group(1)
+            # The exact scheme Chameleon applied, which nothing else records.
+            appearance.themes.color_scheme = scheme.group(1)
 
     def capture_gtk(self, appearance: Appearance) -> None:
         settings = self.environment.ini_editor.read(self.configuration.config_home / "gtk-3.0" / "settings.ini").get("Settings", {})
         if "dark" in settings.get("gtk-theme-name", "").lower():
-            appearance.themes.gtk_color_scheme = "dark"
+            appearance.themes.color_scheme = "adwaita:dark"
         appearance.icons.theme = settings.get("gtk-icon-theme-name", "")
         appearance.cursors.theme = settings.get("gtk-cursor-theme-name", "")
         if settings.get("gtk-cursor-theme-size", "").isdigit():
@@ -94,7 +95,7 @@ class CaptureAppearance:
         if "gtk-font-name" in settings:
             appearance.fonts.interface = self.font_formatter.parse_gtk(settings["gtk-font-name"], appearance.fonts.interface)
         if settings.get("gtk-application-prefer-dark-theme") in ("1", "true"):
-            appearance.themes.gtk_color_scheme = "dark"
+            appearance.themes.color_scheme = "adwaita:dark"
 
     def capture_gsettings(self, appearance: Appearance) -> None:
         gsettings = self.environment.gsettings
@@ -107,7 +108,7 @@ class CaptureAppearance:
             appearance.cursors.size = int(size.split()[-1])
         color_scheme = gsettings.get_string(INTERFACE, "color-scheme")
         if color_scheme:
-            appearance.themes.gtk_color_scheme = "dark" if color_scheme == "prefer-dark" else "light"
+            appearance.themes.color_scheme = "adwaita:dark" if color_scheme == "prefer-dark" else "adwaita:light"
         accent = gsettings.get_string(INTERFACE, "accent-color")
         if accent in GNOME_ACCENTS:
             appearance.colors.accent = GNOME_ACCENTS[accent]
@@ -139,8 +140,11 @@ class CaptureAppearance:
     def capture_qt(self, appearance: Appearance) -> None:
         kdeglobals = self.environment.ini_editor.read(self.configuration.config_home / "kdeglobals")
         scheme = self.generated_scheme_base(kdeglobals.get("General", {}).get("ColorScheme", ""))
-        dark_default = "BreezeDark" if appearance.themes.gtk_color_scheme == "dark" else "BreezeLight"
-        appearance.themes.qt_color_scheme = scheme or dark_default
+        # Breeze's plain light and dark are what GNOME's own schemes give Qt, so GNOME's setting already says it.
+        if scheme.startswith("Custom-"):
+            appearance.themes.color_scheme = "custom:" + scheme.removeprefix("Custom-")
+        elif scheme and scheme not in ("BreezeLight", "BreezeDark"):
+            appearance.themes.color_scheme = scheme
         if self.environment.desktop.is_any("kde"):
             self.capture_kde(appearance)
 
