@@ -12,6 +12,7 @@ const { ProfileFormatError } = await import(`file://${root}/errors/index.js`);
 const { Configuration } = await import(`file://${root}/configuration/index.js`);
 const { FileSystem, IniEditor, XcursorReader } = await import(`file://${root}/environment/index.js`);
 const catalogs = await import(`file://${root}/catalog/index.js`);
+const { Synchronization } = await import(`file://${root}/synchronization/index.js`);
 
 let failures = 0;
 let passed = 0;
@@ -162,8 +163,27 @@ same('dialog providers', portals.dialogProviders().map(backend => backend.name).
 same('cursor themes', cursors.available().map(theme => theme.name), expected.cursors);
 same('cursor sizes', cursors.sizes('Bibata'), expected.cursor_sizes);
 same('cursor previews', cursors.previewImages('Bibata', 30).map(image => [image.nominalSize, image.width, image.hotspotX, image.hotspotY, image.argbPixels.length]), expected.cursor_previews);
-const qtSystem = `${system}/qt`;
-check('qt style without breeze', new catalogs.QtStyles(files, [`${qtSystem}/none`]).preferred() === 'Fusion');
+check('qt style without breeze', new catalogs.QtStyles(files, [`${system}/usr-share/qt/none`]).preferred() === 'Fusion');
+
+// ── Synchronization ──────────────────────────────────────────────────────
+const synchronization = new Synchronization(
+    new catalogs.QtStyles(files, [`${system}/usr-share/qt/styles`]),
+    new catalogs.QtPlatformThemes(files, { exists: () => false }, [`${system}/usr-share/qt/platformthemes`]),
+    kvantum, colorSchemes, builder, families, new catalogs.GtkThemes(directories, files, sorting));
+for (const { scheme, accent, icons, choices } of parity.synchronization) {
+    const appearance = appearances.create();
+    appearance.themes.colorScheme = scheme;
+    appearance.colors.accent = accent;
+    appearance.icons.theme = icons;
+    const made = synchronization.toolkits(appearance);
+    same(`toolkits for ${scheme}`, {
+        gtk_theme: made.gtkTheme, gtk_dark: made.gtkDark, desktop_color_scheme: made.desktopColorScheme, qt_dark: made.qtDark,
+        qt_style: made.qtStyle, qt_platform_theme: made.qtPlatformTheme, kde_color_scheme: made.kdeColorScheme, kvantum_theme: made.kvantumTheme,
+        gtk_custom: made.gtkCustom ? made.gtkCustom.slug : null, color_scheme: made.colorScheme, palette: made.palette ? made.palette.slug : null,
+        gtk_icon_theme: made.gtkIconTheme, qt_icon_theme: made.qtIconTheme, gtk_scheme_theme: made.gtkSchemeTheme, gtk_scheme_base: made.gtkSchemeBase,
+        live_gtk_theme: made.liveGtkTheme,
+    }, choices);
+}
 
 print(`${passed} passed, ${failures} failed`);
 if (failures > 0)

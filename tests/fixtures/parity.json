@@ -1037,6 +1037,14 @@
     ]
    ],
    [
+    "adw-gtk3-dark",
+    "usr-share/themes/adw-gtk3-dark",
+    [
+     "gtk-3.0",
+     "gtk-4.0"
+    ]
+   ],
+   [
     "Adwaita",
     "/",
     [
@@ -1237,6 +1245,8 @@
    "none": "None"
   },
   "kvantum": [
+   "KvGnome",
+   "KvGnomeDark",
    "KvMine",
    "KvNord"
   ],
@@ -1494,5 +1504,145 @@
     2304
    ]
   ]
- }
+ },
+ "synchronization": [
+  {
+   "scheme": "adwaita:light",
+   "accent": "#3584e4",
+   "icons": "Papirus",
+   "choices": {
+    "gtk_theme": "Adwaita",
+    "gtk_dark": false,
+    "desktop_color_scheme": "prefer-light",
+    "qt_dark": false,
+    "qt_style": "Breeze",
+    "qt_platform_theme": "qt6ct",
+    "kde_color_scheme": "BreezeLight",
+    "kvantum_theme": "",
+    "gtk_custom": null,
+    "color_scheme": "adwaita:light",
+    "palette": "adwaita-light",
+    "gtk_icon_theme": "Papirus-Light",
+    "qt_icon_theme": "Papirus-Light",
+    "gtk_scheme_theme": "ThemeMyGnome-GTK-737228a5de",
+    "gtk_scheme_base": "adw-gtk3",
+    "live_gtk_theme": "ThemeMyGnome-GTK-737228a5de"
+   }
+  },
+  {
+   "scheme": "adwaita:dark",
+   "accent": "#E66100",
+   "icons": "Papirus",
+   "choices": {
+    "gtk_theme": "Adwaita",
+    "gtk_dark": true,
+    "desktop_color_scheme": "prefer-dark",
+    "qt_dark": true,
+    "qt_style": "Breeze",
+    "qt_platform_theme": "qt6ct",
+    "kde_color_scheme": "BreezeDark",
+    "kvantum_theme": "",
+    "gtk_custom": null,
+    "color_scheme": "adwaita:dark",
+    "palette": "adwaita-dark",
+    "gtk_icon_theme": "Papirus-Dark",
+    "qt_icon_theme": "Papirus-Dark",
+    "gtk_scheme_theme": "ThemeMyGnome-GTK-b8c138a4f5",
+    "gtk_scheme_base": "adw-gtk3-dark",
+    "live_gtk_theme": "ThemeMyGnome-GTK-b8c138a4f5"
+   }
+  },
+  {
+   "scheme": "BreezeDark",
+   "accent": "#3584e4",
+   "icons": "",
+   "choices": {
+    "gtk_theme": "Adwaita",
+    "gtk_dark": true,
+    "desktop_color_scheme": "prefer-dark",
+    "qt_dark": true,
+    "qt_style": "Breeze",
+    "qt_platform_theme": "qt6ct",
+    "kde_color_scheme": "BreezeDark",
+    "kvantum_theme": "",
+    "gtk_custom": "kde-breezedark",
+    "color_scheme": "BreezeDark",
+    "palette": "kde-breezedark",
+    "gtk_icon_theme": "",
+    "qt_icon_theme": "",
+    "gtk_scheme_theme": "ThemeMyGnome-GTK-fdb4e150b6",
+    "gtk_scheme_base": "adw-gtk3-dark",
+    "live_gtk_theme": "ThemeMyGnome-GTK-fdb4e150b6"
+   }
+  },
+  {
+   "scheme": "KvNord",
+   "accent": "#9141ac",
+   "icons": "breeze",
+   "choices": {
+    "gtk_theme": "Adwaita",
+    "gtk_dark": true,
+    "desktop_color_scheme": "prefer-dark",
+    "qt_dark": true,
+    "qt_style": "kvantum",
+    "qt_platform_theme": "qt6ct",
+    "kde_color_scheme": "KvNord",
+    "kvantum_theme": "KvNord",
+    "gtk_custom": "kde-kvnord",
+    "color_scheme": "KvNord",
+    "palette": "kde-kvnord",
+    "gtk_icon_theme": "breeze-dark",
+    "qt_icon_theme": "breeze-dark",
+    "gtk_scheme_theme": "ThemeMyGnome-GTK-88035402c6",
+    "gtk_scheme_base": "adw-gtk3-dark",
+    "live_gtk_theme": "ThemeMyGnome-GTK-88035402c6"
+   }
+  },
+  {
+   "scheme": "custom:glass",
+   "accent": "#E66100",
+   "icons": "Papirus-Light",
+   "choices": {
+    "gtk_theme": "Adwaita",
+    "gtk_dark": true,
+    "desktop_color_scheme": "prefer-dark",
+    "qt_dark": true,
+    "qt_style": "kvantum",
+    "qt_platform_theme": "qt6ct",
+    "kde_color_scheme": "Custom-glass",
+    "kvantum_theme": "ThemeMyGnome-Qt-2406210d3c",
+    "gtk_custom": "glass",
+    "color_scheme": "custom:glass",
+    "palette": "glass",
+    "gtk_icon_theme": "Papirus-Dark",
+    "qt_icon_theme": "Papirus-Dark",
+    "gtk_scheme_theme": "ThemeMyGnome-GTK-be78260b49",
+    "gtk_scheme_base": "adw-gtk3-dark",
+    "live_gtk_theme": "ThemeMyGnome-GTK-be78260b49"
+   }
+  },
+  {
+   "scheme": "Gone",
+   "accent": "#3584e4",
+   "icons": "Missing",
+   "choices": {
+    "gtk_theme": "Adwaita",
+    "gtk_dark": false,
+    "desktop_color_scheme": "prefer-light",
+    "qt_dark": false,
+    "qt_style": "Breeze",
+    "qt_platform_theme": "qt6ct",
+    "kde_color_scheme": "BreezeLight",
+    "kvantum_theme": "",
+    "gtk_custom": null,
+    "color_scheme": "adwaita:light",
+    "palette": "adwaita-light",
+    "gtk_icon_theme": "Missing",
+    "qt_icon_theme": "Missing",
+    "gtk_scheme_theme": "ThemeMyGnome-GTK-737228a5de",
+    "gtk_scheme_base": "adw-gtk3",
+    "live_gtk_theme": "ThemeMyGnome-GTK-737228a5de"
+   }
+  }
+ ]
 }

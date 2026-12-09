@@ -9,3 +9,5 @@ export type { ColorSchemeKind } from './color_scheme_entry/index.js';
 export { IconFamily } from './icon_family/index.js';
 export { PortalBackend } from './portal_backend/index.js';
 export { ThemeEntry } from './theme_entry/index.js';
+export { ToolkitChoices } from './toolkit_choices/index.js';
+export type { ToolkitChoicesFields } from './toolkit_choices/index.js';

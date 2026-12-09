@@ -102,7 +102,7 @@ def xcursor(sizes: list[int]) -> bytes:
 
 
 share, home = "usr-share", "home"
-for theme, folders in {"adw-gtk3": ("gtk-3.0", "gtk-4.0"), "Old": ("gtk-2.0",), "Arc-Dark": ("gtk-3.0",)}.items():
+for theme, folders in {"adw-gtk3": ("gtk-3.0", "gtk-4.0"), "adw-gtk3-dark": ("gtk-3.0", "gtk-4.0"), "Old": ("gtk-2.0",), "Arc-Dark": ("gtk-3.0",)}.items():
     for folder in folders:
         write(f"{share}/themes/{theme}/{folder}/gtk.css", "/* theme */")
 write(f"{share}/themes/Emacs/gtk-3.0/gtk-keys.css", "/* keys */")
@@ -128,6 +128,10 @@ write(f"{share}/color-schemes/MidnightDark.colors", "[General]\nName=Broken\n")
 write(f"{home}/.local/share/color-schemes/ChameleonBreezeDark-1a2b3c.colors", "[Colors:Window]\nBackgroundNormal=1,2,3\n")
 write(f"{share}/Kvantum/KvNord/KvNord.kvconfig", "[%General]\n")
 write(f"{share}/Kvantum/NotATheme/README", "")
+write(f"{share}/Kvantum/KvGnome/KvGnome.kvconfig", "[%General]\n")
+write(f"{share}/Kvantum/KvGnomeDark/KvGnomeDark.kvconfig", "[%General]\n")
+write(f"{share}/qt/styles/breeze6.so", "")
+write(f"{share}/qt/platformthemes/libqt6ct.so", "")
 write(f"{home}/.config/Kvantum/KvMine/KvMine.kvconfig", "[%General]\n")
 glass = '{"format": "chameleon-color-scheme", "version": 1, "name": "Glass", "background": "#10202a", "surface": "#162c38", "header": "#0b1820", "text": "#e6f2f5", "opacity": 80, "blur": 50}'
 for folder in ("chameleon", "theme-my-gnome"):
@@ -152,6 +156,11 @@ import chameleon.catalog.kvantum_themes as kvantum_module
 
 # The same stand-in plugin the gjs tests use, so Kvantum counts as installed whatever the machine has.
 kvantum_module.STYLE_PLUGINS = (system / share / "qt/libkvantum.so",)  # type: ignore[assignment]
+import chameleon.catalog.qt_platform_themes as platform_module
+import chameleon.catalog.qt_styles as styles_module
+
+styles_module.HOST_STYLE_PLUGIN_DIRECTORIES = (system / share / "qt/styles",)  # type: ignore[assignment]
+platform_module.PLUGIN_DIRECTORIES = (system / share / "qt/platformthemes",)  # type: ignore[assignment]
 root = str(system)
 configuration = Configuration({"HOME": f"{root}/{home}", "XDG_DATA_DIRS": f"{root}/{share}", "XDG_CURRENT_DESKTOP": "GNOME"})
 catalog = Catalog(configuration, Environment(configuration), CustomSchemeCodec(math), math, Builder(math))
@@ -196,6 +205,33 @@ out["catalogs"] = {
     "cursor_sizes": catalog.cursor_themes.sizes("Bibata"),
     "cursor_previews": [[image.nominal_size, image.width, image.hotspot_x, image.hotspot_y, len(image.argb_pixels)] for image in catalog.cursor_themes.preview_images("Bibata", 30)],
 }
+
+# ── Synchronization ─────────────────────────────────────────────────────
+from chameleon.models import Appearance
+from chameleon.synchronization import Synchronization
+
+synchronization = Synchronization(
+    catalog.qt_styles, catalog.qt_platform_themes, catalog.kvantum_themes, catalog.color_schemes, Builder(math), catalog.icon_families, catalog.gtk_themes,
+)
+cases = []
+for scheme, accent, icons in (("adwaita:light", "#3584e4", "Papirus"), ("adwaita:dark", "#E66100", "Papirus"), ("BreezeDark", "#3584e4", ""),
+                              ("KvNord", "#9141ac", "breeze"), ("custom:glass", "#E66100", "Papirus-Light"), ("Gone", "#3584e4", "Missing")):
+    appearance = Appearance()
+    appearance.themes.color_scheme, appearance.colors.accent, appearance.icons.theme = scheme, accent, icons
+    choices = synchronization.toolkits(appearance)
+    cases.append({
+        "scheme": scheme, "accent": accent, "icons": icons,
+        "choices": {
+            "gtk_theme": choices.gtk_theme, "gtk_dark": choices.gtk_dark, "desktop_color_scheme": choices.desktop_color_scheme, "qt_dark": choices.qt_dark,
+            "qt_style": choices.qt_style, "qt_platform_theme": choices.qt_platform_theme, "kde_color_scheme": choices.kde_color_scheme,
+            "kvantum_theme": choices.kvantum_theme.replace("Chameleon-Qt-", "ThemeMyGnome-Qt-"),
+            "gtk_custom": choices.gtk_custom.slug if choices.gtk_custom else None, "color_scheme": choices.color_scheme,
+            "palette": choices.palette.slug if choices.palette else None, "gtk_icon_theme": choices.gtk_icon_theme, "qt_icon_theme": choices.qt_icon_theme,
+            "gtk_scheme_theme": choices.gtk_scheme_theme.replace("Chameleon-GTK-", "ThemeMyGnome-GTK-"), "gtk_scheme_base": choices.gtk_scheme_base,
+            "live_gtk_theme": choices.live_gtk_theme.replace("Chameleon-GTK-", "ThemeMyGnome-GTK-"),
+        },
+    })
+out["synchronization"] = cases
 
 target = Path(__file__).with_name("parity.json")
 target.write_text(json.dumps(out, indent=1) + "\n", encoding="utf-8")
