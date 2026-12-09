@@ -13,7 +13,7 @@ EXEC_RESERVED = ('"', "`", "$", "\\")
 
 class IntegrateDesktop:
     """Keeps the desktop pointing at the AppImage that is running: the application menu entry and its icon (read by
-    GNOME, KDE Plasma, Xfce, Cinnamon and launchers such as rofi or fuzzel alike), and the profile switcher's
+    GNOME and its app grid), and the profile switcher's
     shortcut, autostart and D-Bus activation. Moving or updating the AppImage then needs nothing by hand."""
 
     def __init__(

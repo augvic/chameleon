@@ -76,7 +76,6 @@ class ProfileSwitcher:
         thumbnailer: Thumbnailer,
     ) -> None:
         self.configuration = configuration
-        self.desktop_is_plasma = desktop.is_any("kde")
         self.command_runner = command_runner
         self.actions = actions
         self.preferences = preferences
@@ -94,8 +93,6 @@ class ProfileSwitcher:
         self.relaunches: list[AppRelaunch] = []
         self.desktop_style = DesktopStyle(command_runner)
         self.desktop_style.changed.connect(self.update_tray)
-        # GNOME sends full-screen windows straight to the display, which drops their transparency.
-        self.full_screen_layer = not desktop.is_any("gnome")
         self.fade_worker = ThreadPoolExecutor(max_workers=1, thread_name_prefix="switcher-fade")
         self.waits: list[tuple[Future[None], FinishFunction]] = []
         self.wait_poll = QTimer()
@@ -168,7 +165,7 @@ class ProfileSwitcher:
 
     def update_tray(self) -> None:
         """The icon is drawn in the panel's ink: the desktop's own style when the portal tells it, else the color
-        scheme of the current profile (GTK on GNOME and others, Qt inside Plasma)."""
+        scheme of the current profile."""
         if self.tray is None:
             return
         panel_dark = self.desktop_style.panel_dark()
@@ -180,7 +177,7 @@ class ProfileSwitcher:
             self.tray.set_panel_dark(True)
             return
         toolkits = self.synchronization.toolkits(current.appearance)
-        self.tray.set_panel_dark(toolkits.qt_dark if self.desktop_is_plasma else toolkits.gtk_dark)
+        self.tray.set_panel_dark(toolkits.gtk_dark)
 
     def open_chameleon(self) -> None:
         self.command_runner.spawn(list(self.configuration.launch_command))
@@ -271,11 +268,9 @@ class ProfileSwitcher:
         logger.info("Switcher: %d window(s) shown after %.0f ms", len(self.windows), (time.monotonic() - self.opened_at) * 1000)
 
     def show_windows(self) -> None:
+        # Not full screen: GNOME sends full-screen windows straight to the display, which drops their transparency.
         for window in self.windows:
-            if self.full_screen_layer:
-                window.showFullScreen()
-            else:
-                window.show()
+            window.show()
         self.windows[0].activateWindow()
         self.windows[0].windowHandle().requestActivate()
 
@@ -471,9 +466,8 @@ class ProfileSwitcher:
             self.close_windows()
             self.when_done(self.fade_worker.submit(self.fade.up, VEIL_OUT_MILLISECONDS / 1000), self.close)
             return
-        if not self.full_screen_layer:
-            for window in self.windows:
-                window.showNormal()
+        for window in self.windows:
+            window.showNormal()
         self.animate(1.0, 0.0, VEIL_OUT_MILLISECONDS, lambda value: self.set_levels(BACKDROP_LEVEL * value, 0.0, value), self.close)
 
     def when_done(self, future: Future[None], then: FinishFunction) -> None:

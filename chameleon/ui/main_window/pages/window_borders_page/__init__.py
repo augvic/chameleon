@@ -5,19 +5,11 @@ from ....widgets import FormSection, GradientRow, PageScaffold
 
 
 class WindowBordersPage(PageScaffold):
-    """Window border colors, drawn by whatever draws borders where Chameleon runs: the Tiling My Gnome extension on
-    GNOME, Hyprland itself on Hyprland. Elsewhere they are only kept in the profile, for when it is used there."""
+    """Window border colors, drawn by the Tiling My Gnome extension."""
 
     def __init__(self, context: UiContext) -> None:
-        desktop = context.desktop
-        if desktop.is_any("hyprland"):
-            drawer, notice = "Hyprland", ""
-        elif desktop.is_any("gnome"):
-            drawer = "the Tiling My Gnome extension"
-            notice = "" if context.backends.tiling_my_gnome.is_available() else "Tiling My Gnome is not installed for this user, so these colors are only saved in the profile."
-        else:
-            drawer, notice = "Tiling My Gnome on GNOME and by Hyprland", "Window borders cannot be colored on this desktop yet, so these colors are only saved in the profile."
-        super().__init__("Window Borders", f"Border colors drawn by {drawer}. One color gives a solid border; several make a gradient.")
+        notice = "" if context.backends.tiling_my_gnome.is_available() else "Tiling My Gnome is not installed for this user, so these colors are only saved in the profile."
+        super().__init__("Window Borders", "Border colors drawn by the Tiling My Gnome extension. One color gives a solid border; several make a gradient.")
         self.context = context
         if notice:
             label = QLabel(notice)

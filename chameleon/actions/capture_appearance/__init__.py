@@ -145,22 +145,12 @@ class CaptureAppearance:
             appearance.themes.color_scheme = "custom:" + scheme.removeprefix("Custom-")
         elif scheme and scheme not in ("BreezeLight", "BreezeDark"):
             appearance.themes.color_scheme = scheme
-        if self.environment.desktop.is_any("kde"):
-            self.capture_kde(appearance)
 
     def generated_scheme_base(self, scheme: str) -> str:
         if not scheme.startswith(GENERATED_PREFIX):
             return scheme
         generated = self.configuration.data_home / "color-schemes" / f"{scheme}.colors"
         return self.environment.ini_editor.read(generated).get("General", {}).get("X-Chameleon-Base", "")
-
-    def capture_kde(self, appearance: Appearance) -> None:
-        kdeglobals = self.environment.ini_editor.read(self.configuration.config_home / "kdeglobals")
-        appearance.icons.theme = kdeglobals.get("Icons", {}).get("Theme", appearance.icons.theme)
-        accent = kdeglobals.get("General", {}).get("AccentColor", "")
-        channels = accent.split(",")
-        if len(channels) >= 3 and all(channel.strip().isdigit() for channel in channels[:3]):
-            appearance.colors.accent = self.color_math.from_rgb(tuple(float(channel) for channel in channels[:3]))  # type: ignore[arg-type]
 
     def capture_icons(self, appearance: Appearance) -> None:
         """The system holds a variant, maybe with recolored folders; the profile keeps the family it belongs to."""

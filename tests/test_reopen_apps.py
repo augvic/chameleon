@@ -9,7 +9,7 @@ from chameleon.actions.reopen_apps import ReopenApps
 from chameleon.catalog import DesktopEntries
 from chameleon.configuration import Configuration
 from chameleon.environment import AppProcesses, GSettings
-from chameleon.environment.open_windows import GnomeWindows, HyprlandWindows, KwinWindows, SwayWindows
+from chameleon.environment.open_windows import GnomeWindows
 from chameleon.models import AppRelaunch, CommandResult, OpenWindow
 
 from .conftest import FakeCommandRunner
@@ -226,7 +226,7 @@ def test_ending_kills_at_once_and_unreaped_processes_count_as_gone(tmp_path: Pat
 
 class Replies(FakeCommandRunner):
     def __init__(self, replies: dict[str, str]) -> None:
-        super().__init__({"gsettings", "hyprctl", "swaymsg", "gnome-shell"})
+        super().__init__({"gsettings", "gnome-shell"})
         self.replies = replies
 
     def run(self, arguments: list[str], extra_environment: dict[str, str] | None = None, timeout: float | None = None, input_text: str | None = None) -> CommandResult:
@@ -299,38 +299,6 @@ def test_the_extension_under_its_old_id_is_retired_once_the_new_one_runs(tmp_pat
     enabled = runner.gsettings_values["org.gnome.shell/enabled-extensions"]
     assert "chameleon-windows@augvic" not in enabled and "chameleon@augvic" in enabled and "other@x" in enabled
     assert not gnome.install()
-
-
-def test_kwin_windows_are_read_from_its_window_search_and_window_info(tmp_path: Path) -> None:
-    runner = Replies({
-        "org.kde.krunner1.Match": "([('0_{872b9640-6e47-4c30-aa3a-5bf06ac9985c}', 'Início — Dolphin', 'org.kde.dolphin', 100, 0.8, {}), ('0_{872b9640-6e47-4c30-aa3a-5bf06ac9985c}', 'Início — Dolphin', 'org.kde.dolphin', 30, 0.5, {})],)",
-        "org.kde.KWin.getWindowInfo": "({'desktopFile': <'org.kde.dolphin'>, 'desktops': <['4931f065-dedc-42fc-9ae6-d49c10694713']>, 'fullscreen': <false>, 'height': <502.0>, 'maximizeHorizontal': <0>, 'maximizeVertical': <0>, 'minimized': <false>, 'pid': <999090>, 'type': <0>, 'width': <733.0>, 'x': <183.0>, 'y': <99.0>},)",
-    })
-    windows = KwinWindows(runner, tmp_path).windows()
-    assert windows == [OpenWindow("org.kde.dolphin", 999090, 183, 99, 733, 502, "4931f065-dedc-42fc-9ae6-d49c10694713")]
-    KwinWindows(runner, tmp_path).reopen([AppRelaunch("org.kde.dolphin", "Dolphin", Path("/a/org.kde.dolphin.desktop"), ("dolphin",), tuple(windows))])
-    script = (tmp_path / "chameleon-place.js").read_text()
-    assert '"app": "org.kde.dolphin"' in script and '"x": 183' in script and "workspace.windowAdded.connect(place)" in script
-
-
-def test_hyprland_windows_reopen_on_their_workspace_with_their_rules() -> None:
-    clients = [{"class": "org.gnome.Calculator", "pid": 9, "at": [40, 50], "size": [360, 600], "workspace": {"id": 3}, "floating": True, "fullscreen": 0, "mapped": True, "hidden": False},
-               {"class": "org.kde.dolphin", "pid": 10, "at": [0, 0], "size": [960, 1080], "workspace": {"id": 2}, "floating": False, "fullscreen": 0, "mapped": True, "hidden": False}]
-    runner = Replies({"clients": json.dumps(clients)})
-    windows = HyprlandWindows(runner).windows()
-    assert [(window.app, window.workspace, window.floating) for window in windows] == [("org.gnome.Calculator", "3", True), ("org.kde.dolphin", "2", False)]
-    HyprlandWindows(runner).reopen([AppRelaunch(window.app, window.app, Path("/x"), (window.app.split(".")[-1].lower(),), (window,)) for window in windows])
-    executed = [call[-1] for call in runner.calls if call[:3] == ["hyprctl", "dispatch", "exec"]]
-    assert executed == ["[workspace 3 silent; float; move 40 50; size 360 600] calculator", "[workspace 2 silent] dolphin"]
-
-
-def test_sway_windows_are_read_from_the_tree_with_their_workspace() -> None:
-    tree = {"type": "root", "nodes": [{"type": "output", "nodes": [{"type": "workspace", "name": "2: web", "nodes": [
-        {"id": 41, "app_id": "org.gnome.Nautilus", "pid": 11, "rect": {"x": 0, "y": 30, "width": 960, "height": 1050}, "nodes": []}],
-        "floating_nodes": [{"id": 42, "window_properties": {"class": "Pavucontrol"}, "pid": 12, "rect": {"x": 600, "y": 300, "width": 500, "height": 400}, "nodes": []}]}]}]}
-    runner = Replies({"get_tree": json.dumps(tree)})
-    windows = SwayWindows(runner).windows()
-    assert [(window.app, window.workspace, window.floating) for window in windows] == [("org.gnome.Nautilus", "2: web", False), ("Pavucontrol", "2: web", True)]
 
 
 def test_a_service_s_process_is_ended_through_systemd_so_it_is_not_restarted_in_the_old_look(tmp_path: Path) -> None:

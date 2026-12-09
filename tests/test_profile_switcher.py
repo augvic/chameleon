@@ -14,37 +14,27 @@ from .test_apply_and_restore import build
 BINDING_SCHEMA = "org.gnome.settings-daemon.plugins.media-keys.custom-keybinding:/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/chameleon-switcher/"
 
 
-def test_shortcut_notation_for_every_desktop() -> None:
+def test_shortcut_notation_for_gnome() -> None:
     notation = ShortcutNotation()
     chord = notation.parse("Meta+Alt+P")
     assert notation.gnome(chord) == "<Super><Alt>p"
-    assert notation.hyprland(chord) == "SUPER ALT, P"
-    assert notation.sway(chord) == "Mod4+Mod1+p"
-    assert notation.plasma(chord) == "Meta+Alt+P"
     with pytest.raises(SafeError):
         notation.parse("P")
     with pytest.raises(SafeError):
         notation.parse("Ctrl+Alt")
 
 
-def test_shortcut_is_registered_in_gnome_and_hyprland(configuration: Configuration, command_runner: FakeCommandRunner) -> None:
-    hyprland = configuration.config_home / "hypr" / "hyprland.conf"
-    hyprland.parent.mkdir(parents=True)
-    hyprland.write_text("monitor = ,preferred,auto,1\n")
+def test_shortcut_is_registered_in_gnome(configuration: Configuration, command_runner: FakeCommandRunner) -> None:
     action = build(configuration, command_runner).register_switch_shortcut
     registered = action.execute(QuickSwitch(True, "Ctrl+Shift+F9"))
-    assert registered == ["GNOME", "Hyprland"]
+    assert registered == ["GNOME"]
     values = command_runner.gsettings_values
     assert values[f"{BINDING_SCHEMA}/binding"] == "'<Control><Shift>f9'"
     assert "--switch-profile" in values[f"{BINDING_SCHEMA}/command"]
     assert "chameleon-switcher" in values["org.gnome.settings-daemon.plugins.media-keys/custom-keybindings"]
-    shortcuts = (configuration.config_home / "hypr" / "chameleon-shortcuts.conf").read_text()
-    assert "bind = CTRL SHIFT, F9, exec," in shortcuts and "--switch-profile" in shortcuts
-    assert "chameleon-shortcuts.conf" in hyprland.read_text()
 
     action.execute(QuickSwitch(False, "Ctrl+Shift+F9"))
     assert "chameleon-switcher" not in values["org.gnome.settings-daemon.plugins.media-keys/custom-keybindings"]
-    assert "chameleon-shortcuts.conf" not in hyprland.read_text()
     assert Preferences(configuration).quick_switch() == QuickSwitch(False, "Ctrl+Shift+F9")
 
 

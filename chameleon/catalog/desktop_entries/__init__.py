@@ -11,7 +11,7 @@ FIELD_CODE_PREFIX = "%"
 
 class DesktopEntries:
     """Finds the .desktop file of an app from the name a desktop gives it: a desktop entry id (GNOME, KDE) or a
-    window class or app id (Hyprland, Sway), which usually is the entry's name or its StartupWMClass."""
+    window class, which usually is the entry's name or its StartupWMClass."""
 
     def __init__(self, configuration: Configuration) -> None:
         self.roots = [configuration.data_home / "applications", *(directory / "applications" for directory in configuration.data_dirs)]

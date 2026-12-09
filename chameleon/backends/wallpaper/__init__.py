@@ -1,32 +1,23 @@
 from pathlib import Path
 
-from ...configuration import Configuration
-from ...environment import CommandRunner, GSettings, ManagedBlock
-from ...models import Appearance, Desktop, ToolkitChoices
+from ...environment import GSettings
+from ...models import Appearance, ToolkitChoices
 from .gnome_wallpaper import GnomeWallpaper
-from .hyprland_wallpaper import HyprlandWallpaper
-from .plasma_wallpaper import PlasmaWallpaper
-from .sway_wallpaper import SwayWallpaper
-from .xfce_wallpaper import XfceWallpaper
 
 
 class Wallpaper:
     key = "wallpaper"
     label = "Wallpaper and lock screen"
-    description = "Desktop and lock screen backgrounds for GNOME, Cinnamon, MATE, KDE Plasma, Hyprland, Sway and Xfce."
+    description = "GNOME's desktop and lock screen backgrounds."
 
-    def __init__(self, configuration: Configuration, desktop: Desktop, command_runner: CommandRunner, gsettings: GSettings, managed_block: ManagedBlock) -> None:
+    def __init__(self, gsettings: GSettings) -> None:
         self.gnome = GnomeWallpaper(gsettings)
-        self.plasma = PlasmaWallpaper(configuration, desktop, command_runner)
-        self.hyprland = HyprlandWallpaper(configuration, desktop, command_runner, managed_block)
-        self.sway = SwayWallpaper(configuration, desktop, command_runner, managed_block)
-        self.xfce = XfceWallpaper(command_runner)
 
     def is_available(self) -> bool:
         return True
 
     def managed_files(self) -> list[Path]:
-        return [*self.plasma.managed_files(), *self.hyprland.managed_files(), *self.sway.managed_files()]
+        return []
 
     def snapshot_settings(self) -> dict[str, str]:
         return self.gnome.snapshot()
@@ -39,12 +30,7 @@ class Wallpaper:
         if not wallpaper.desktop:
             return
         desktop = Path(wallpaper.desktop)
-        lock_screen = Path(wallpaper.lock_screen or wallpaper.desktop)
-        self.gnome.apply(desktop, lock_screen, wallpaper.fit)
-        self.plasma.apply(desktop, lock_screen, wallpaper.fit)
-        self.hyprland.apply(desktop, lock_screen, wallpaper.fit)
-        self.sway.apply(desktop, lock_screen, wallpaper.fit)
-        self.xfce.apply(desktop, wallpaper.fit)
+        self.gnome.apply(desktop, Path(wallpaper.lock_screen or wallpaper.desktop), wallpaper.fit)
 
 
-__all__ = ["GnomeWallpaper", "HyprlandWallpaper", "PlasmaWallpaper", "SwayWallpaper", "Wallpaper", "XfceWallpaper"]
+__all__ = ["GnomeWallpaper", "Wallpaper"]

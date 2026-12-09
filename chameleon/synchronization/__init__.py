@@ -3,7 +3,7 @@ import copy
 import hashlib
 
 from ..catalog import ColorSchemes, GtkThemes, IconFamilies, KvantumThemes, QtPlatformThemes, QtStyles
-from ..models import Appearance, ColorSchemeEntry, CustomScheme, Desktop, ToolkitChoices
+from ..models import Appearance, ColorSchemeEntry, CustomScheme, ToolkitChoices
 from ..palette import CustomSchemeBuilder
 
 GTK_THEME = "Adwaita"
@@ -20,7 +20,6 @@ class Synchronization:
 
     def __init__(
         self,
-        desktop: Desktop,
         qt_styles: QtStyles,
         qt_platform_themes: QtPlatformThemes,
         kvantum_themes: KvantumThemes,
@@ -29,7 +28,6 @@ class Synchronization:
         icon_families: IconFamilies,
         gtk_themes: GtkThemes,
     ) -> None:
-        self.desktop = desktop
         self.qt_styles = qt_styles
         self.qt_platform_themes = qt_platform_themes
         self.kvantum_themes = kvantum_themes
@@ -104,5 +102,4 @@ class Synchronization:
         return scheme if scheme in self.kvantum_themes.available() else ""
 
     def qt_platform_theme(self) -> str:
-        # Inside Plasma, Qt already uses the KDE platform theme without being told to.
-        return "" if self.desktop.is_any("kde") else self.qt_platform_themes.recommended()
+        return self.qt_platform_themes.recommended()

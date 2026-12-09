@@ -16,20 +16,16 @@ from .gtk2 import Gtk2
 from .gtk_scheme_theme import GtkSchemeTheme
 from .gtk3 import Gtk3
 from .gtk4 import Gtk4
-from .hyprland import Hyprland
 from .kde_applications import KdeApplications
-from .kde_plasma import KdePlasma
 from .kde_scheme_writer import KdeSchemeWriter
 from .kvantum import Kvantum
 from .kvantum_scheme_theme import KvantumSchemeTheme
 from .login_screen import LoginScreen
 from .qt_ct import QtCt
 from .session_environment import SessionEnvironment
-from .sway import Sway
 from .tiling_my_gnome import TilingMyGnome
 from .wallpaper import Wallpaper
 from .xdg_portal import XdgPortal
-from .xsettings import Xsettings
 
 
 class Backends:
@@ -55,8 +51,6 @@ class Backends:
             preferences,
             catalog.icon_themes,
             color_math,
-            scheme_writer.composer,
-            custom_scheme_builder,
             font_formatter,
             environment.command_runner,
         )
@@ -75,29 +69,23 @@ class Backends:
             ),
             self.qt_ct(5, configuration, environment, font_formatter, palette_builder),
             self.qt_ct(6, configuration, environment, font_formatter, palette_builder),
-            KdePlasma(configuration, environment.desktop, environment.command_runner, font_formatter, color_math, environment.ini_editor, scheme_writer),
             # Before Kvantum, which names it.
             KvantumSchemeTheme(configuration, catalog.kvantum_themes, custom_scheme_builder, color_math),
             Kvantum(configuration, environment.ini_editor),
-            KdeApplications(
-                configuration, environment.desktop, environment.ini_editor, font_formatter, scheme_writer, environment.command_runner, environment.open_windows,
-            ),
-            Hyprland(configuration, environment.desktop, environment.command_runner, environment.managed_block, BorderGradient()),
-            Sway(configuration, environment.desktop, environment.command_runner),
-            Xsettings(configuration, environment.desktop, environment.command_runner, font_formatter),
+            KdeApplications(configuration, environment.ini_editor, font_formatter, scheme_writer, environment.command_runner),
             CursorFallback(configuration, environment.ini_editor),
-            SessionEnvironment(configuration, environment.desktop, environment.command_runner),
+            SessionEnvironment(configuration, environment.command_runner),
             Fontconfig(configuration, environment.command_runner, font_formatter),
             XdgPortal(configuration, environment.desktop, environment.command_runner, catalog.portal_backends),
             self.app_fonts,
-            Wallpaper(configuration, environment.desktop, environment.command_runner, environment.gsettings, environment.managed_block),
+            Wallpaper(environment.gsettings),
             self.tiling_my_gnome,
             BlurMyShell(environment.blur_settings, VariantDictionary(), color_math, configuration.application_data / "application-blur.json"),
             self.login_screen,
         ]
 
     def qt_ct(self, version: int, configuration: Configuration, environment: Environment, font_formatter: FontFormatter, palette_builder: QtPaletteBuilder) -> QtCt:
-        return QtCt(version, configuration, environment.desktop, environment.command_runner, environment.ini_editor, font_formatter, palette_builder)
+        return QtCt(version, configuration, environment.command_runner, environment.ini_editor, font_formatter, palette_builder)
 
     def available(self) -> list[Backend]:
         return [backend for backend in self.all if backend.is_available()]
@@ -119,18 +107,14 @@ __all__ = [
     "GtkSchemeTheme",
     "Gtk3",
     "Gtk4",
-    "Hyprland",
     "KdeApplications",
-    "KdePlasma",
     "KdeSchemeWriter",
     "LoginScreen",
     "Kvantum",
     "KvantumSchemeTheme",
     "QtCt",
     "SessionEnvironment",
-    "Sway",
     "TilingMyGnome",
     "Wallpaper",
     "XdgPortal",
-    "Xsettings",
 ]

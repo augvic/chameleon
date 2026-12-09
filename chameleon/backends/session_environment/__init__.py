@@ -2,7 +2,7 @@ from pathlib import Path
 
 from ...configuration import Configuration
 from ...environment import CommandRunner
-from ...models import Appearance, Desktop, ToolkitChoices
+from ...models import Appearance, ToolkitChoices
 
 FILE_CHOOSER = "org.freedesktop.impl.portal.FileChooser"
 
@@ -12,9 +12,8 @@ class SessionEnvironment:
     label = "Session environment (environment.d)"
     description = "~/.config/environment.d/90-chameleon.conf: cursor and Qt platform variables for the next login."
 
-    def __init__(self, configuration: Configuration, desktop: Desktop, command_runner: CommandRunner) -> None:
+    def __init__(self, configuration: Configuration, command_runner: CommandRunner) -> None:
         self.path = configuration.config_home / "environment.d" / "90-chameleon.conf"
-        self.desktop = desktop
         self.command_runner = command_runner
 
     def is_available(self) -> bool:

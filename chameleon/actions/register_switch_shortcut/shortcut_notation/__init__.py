@@ -12,7 +12,7 @@ class Chord:
 
 
 class ShortcutNotation:
-    """Translates Qt's portable shortcut notation ("Meta+Alt+P") into each desktop's own."""
+    """Translates Qt's portable shortcut notation ("Meta+Alt+P") into GNOME's ("<Super><Alt>p")."""
 
     def parse(self, shortcut: str) -> Chord:
         parts = [part.strip() for part in shortcut.split("+") if part.strip()]
@@ -26,14 +26,3 @@ class ShortcutNotation:
     def gnome(self, chord: Chord) -> str:
         names = {"Meta": "<Super>", "Ctrl": "<Control>", "Alt": "<Alt>", "Shift": "<Shift>"}
         return "".join(names[modifier] for modifier in chord.modifiers) + chord.key.lower()
-
-    def hyprland(self, chord: Chord) -> str:
-        names = {"Meta": "SUPER", "Ctrl": "CTRL", "Alt": "ALT", "Shift": "SHIFT"}
-        return " ".join(names[modifier] for modifier in chord.modifiers) + f", {chord.key.upper()}"
-
-    def sway(self, chord: Chord) -> str:
-        names = {"Meta": "Mod4", "Ctrl": "Ctrl", "Alt": "Mod1", "Shift": "Shift"}
-        return "+".join([*(names[modifier] for modifier in chord.modifiers), chord.key.lower()])
-
-    def plasma(self, chord: Chord) -> str:
-        return "+".join([*chord.modifiers, chord.key.upper()])

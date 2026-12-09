@@ -116,10 +116,9 @@ class ProfilesPage(PageScaffold):
         if not quick_switch.enabled:
             self.shortcut_status.setText("The shortcut is off.")
         elif registered:
-            note = " KDE Plasma picks it up after you log out and back in." if "KDE Plasma" in registered else ""
-            self.shortcut_status.setText(f"{quick_switch.shortcut} now opens the switcher in {', '.join(registered)}.{note}")
+            self.shortcut_status.setText(f"{quick_switch.shortcut} now opens the switcher.")
         else:
-            self.shortcut_status.setText("No supported desktop was found to hold the shortcut.")
+            self.shortcut_status.setText("GNOME could not hold the shortcut.")
 
     def try_switcher(self) -> None:
         self.context.command_runner.spawn([*self.context.configuration.launch_command, "--switch-profile"])

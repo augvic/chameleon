@@ -33,13 +33,6 @@ def test_managed_block_is_replaced_not_duplicated(tmp_path: Path) -> None:
     assert text.startswith("font_size 9")
 
 
-def test_desktop_detector_reads_hyprland_and_aliases() -> None:
-    desktop = DesktopDetector({"XDG_CURRENT_DESKTOP": "ubuntu:GNOME", "XDG_SESSION_TYPE": "wayland"}).detect()
-    assert desktop.identifiers == ("gnome",)
-    desktop = DesktopDetector({"HYPRLAND_INSTANCE_SIGNATURE": "x"}).detect()
-    assert desktop.is_any("hyprland")
-
-
 def test_top_block_stays_below_existing_css_imports(tmp_path: Path) -> None:
     path = tmp_path / "gtk.css"
     path.write_text("@import 'colors.css';\n\nwindow { color: red; }\n")

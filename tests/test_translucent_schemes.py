@@ -105,7 +105,7 @@ def save_glass(actions) -> CustomScheme:  # type: ignore[no-untyped-def]
     return actions.save_custom_scheme.execute("Glass", "#10202a", "#162c38", "#0b1820", "#e6f2f5", opacity=80, blur=50)  # type: ignore[no-any-return]
 
 
-def test_a_translucent_scheme_reaches_gtk_qt_and_the_compositor(configuration: Configuration, command_runner: FakeCommandRunner, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_a_translucent_scheme_reaches_gtk_and_qt(configuration: Configuration, command_runner: FakeCommandRunner, monkeypatch: pytest.MonkeyPatch) -> None:
     install_adw_gtk3(configuration)
     install_kvantum(configuration, monkeypatch)
     actions = build(configuration, command_runner)
@@ -127,13 +127,10 @@ def test_a_translucent_scheme_reaches_gtk_qt_and_the_compositor(configuration: C
     svg = (kvantum / name / f"{name}.svg").read_text()
     assert 'id="window-normal"' in svg and "fill:#10202a;fill-opacity:0.80" in svg
     assert "style=kvantum" in (configuration.config_home / "qt6ct" / "qt6ct.conf").read_text()
-    hyprland = (configuration.config_home / "hypr" / "chameleon.conf").read_text()
-    assert "decoration:blur:enabled = true" in hyprland and "decoration:blur:size = 8" in hyprland
     # An opaque scheme goes back to the usual Qt style, with no translucent theme left behind.
     appearance.themes.color_scheme = "adwaita:dark"
     assert not actions.apply_appearance.execute(appearance).failures
     assert "style=kvantum" not in (configuration.config_home / "qt6ct" / "qt6ct.conf").read_text()
-    assert "decoration:blur" not in (configuration.config_home / "hypr" / "chameleon.conf").read_text()
 
 
 def test_blur_my_shell_blurs_behind_apps_and_gives_back_what_the_user_had(configuration: Configuration) -> None:

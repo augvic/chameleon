@@ -61,7 +61,7 @@ def test_packages_install_at_once_through_pkexec_and_only_where_the_distribution
     assert not PackageInstaller(FakeCommandRunner({"apt-get"}), tmp_path).can_install("kvantum")
 
 
-def test_only_missing_add_ons_that_matter_on_this_desktop_are_offered(configuration: Configuration, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_only_missing_add_ons_are_offered(configuration: Configuration, monkeypatch: pytest.MonkeyPatch) -> None:
     os_release(configuration.system_root, "ID=arch\n")
     monkeypatch.setattr("chameleon.catalog.kvantum_themes.STYLE_PLUGINS", ())
     monkeypatch.setattr("chameleon.catalog.qt_platform_themes.PLUGIN_DIRECTORIES", ())
@@ -70,7 +70,7 @@ def test_only_missing_add_ons_that_matter_on_this_desktop_are_offered(configurat
     environment = Environment(configuration, runner)
     math = ColorMath()
     catalog = Catalog(configuration, environment, CustomSchemeCodec(math), math, CustomSchemeBuilder(math))
-    # Hyprland: no GNOME extensions; every package is missing here.
+    # The fake gsettings answers for the GNOME extensions, so they count as installed; every package is missing.
     assert [add_on.key for add_on in catalog.add_ons.missing()] == ["kvantum", "adw-gtk3", "qt6ct", "breeze"]
     themes = configuration.data_dirs[0] / "themes" / "adw-gtk3" / "gtk-3.0"
     themes.mkdir(parents=True)

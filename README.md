@@ -4,12 +4,12 @@
 
 # Chameleon
 
-**One place to make every Linux app look the way you want — on any desktop.**
+**One place to make GNOME and every app on it look the way you want.**
 
 [![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![PySide6](https://img.shields.io/badge/PySide6-Qt%206-41CD52?logo=qt&logoColor=white)](https://doc.qt.io/qtforpython-6/)
 [![Shell](https://img.shields.io/badge/Shell-Bash-4EAA25?logo=gnubash&logoColor=white)](https://www.gnu.org/software/bash/)
-[![Linux](https://img.shields.io/badge/Linux-any%20desktop-FCC624?logo=linux&logoColor=black)](#-supported-desktops)
+[![GNOME](https://img.shields.io/badge/Desktop-GNOME-4A86CF?logo=gnome&logoColor=white)](#-supported-desktop)
 [![AppImage](https://img.shields.io/badge/Packaged%20as-AppImage-1793D1?logo=appimage&logoColor=white)](#-install)
 [![mypy](https://img.shields.io/badge/mypy-strict-2A6DB2)](https://mypy.readthedocs.io/)
 [![Architecture](https://img.shields.io/badge/Architecture-FCA-8A2BE2)](fractal-component-architecture)
@@ -21,9 +21,11 @@
 
 ## 🦎 What is Chameleon?
 
-Theming Linux is scattered across a dozen places: GSettings for GNOME, `settings.ini` and `gtk.css` for GTK 3 and 4, `kdeglobals` and color schemes for KDE, qt5ct/qt6ct for Qt elsewhere, Kvantum, `environment.d`, fontconfig, Xcursor, portals… Change one and the others drift apart, and apps end up half dark, half light.
+Theming GNOME is scattered across a dozen places: GSettings, the Shell theme, `settings.ini` and `gtk.css` for GTK 3 and 4, `kdeglobals` and color schemes for KDE apps, qt5ct/qt6ct and Kvantum for Qt, `environment.d`, fontconfig, Xcursor, portals… Change one and the others drift apart, and apps end up half dark, half light.
 
-Chameleon centralizes all of it behind a few simple choices. You pick **light or dark for GTK**, a **color scheme for Qt**, **one accent color**, your icons, cursor and fonts. Chameleon works out everything behind them and writes it to every place each toolkit actually reads, so GNOME apps, KDE apps, Qt apps, terminals and the desktop itself all match.
+Chameleon centralizes all of it behind a few simple choices. You pick **light or dark for GTK**, a **color scheme for Qt**, **one accent color**, your icons, cursor and fonts. Chameleon works out everything behind them and writes it to every place each toolkit actually reads, so GNOME itself, GTK apps, KDE and Qt apps and terminals all match.
+
+Chameleon is made for GNOME only: every desktop themes itself in its own way, and doing one of them well beats patching many.
 
 It previews before applying, backs up your original configuration first, and can always put it back.
 
@@ -31,18 +33,18 @@ It previews before applying, backs up your original configuration first, and can
 
 | | Feature | What it does |
 | --- | --- | --- |
-| 🌗 | **Color schemes** | Light or dark for GTK (GTK 2/3/4, libadwaita **and the GNOME shell itself**). Any installed color scheme for Qt, including every Kvantum scheme, applied to all Qt apps **and to the whole KDE Plasma desktop**. |
+| 🌗 | **Color schemes** | Light or dark for GTK (GTK 2/3/4, libadwaita **and the GNOME shell itself**). Any installed color scheme for Qt, including every Kvantum scheme, applied to all Qt and KDE apps. |
 | 🧪 | **Custom schemes** | Design your own scheme from four colors (background, surface, header bar, text), starting from Adwaita or any installed scheme, with a live preview. One scheme drives both GTK (libadwaita and GTK 3 colors over Adwaita) and Qt (a complete KDE color scheme). |
 | 🎨 | **Accent color** | One color, from presets or a full color picker, used as accent and selection everywhere: GTK CSS, libadwaita, GSettings, Qt palettes and KDE color schemes. Custom colors are remembered exactly. |
-| 🖼️ | **Wallpaper** | One picture for the desktop, lock screen and login screen, or a different one for each, picked from a gallery of installed backgrounds or any file. Works on GNOME, Cinnamon, MATE, KDE Plasma, Hyprland (hyprpaper, swww, hyprlock), Sway (swaylock) and Xfce. |
-| 🔐 | **Login screen** | Detects the login service and applies your interface font, icon theme, cursor and accent color on GDM, SDDM, LightDM (GTK and Slick greeters) and greetd (ReGreet). It also sets a background where the greeter supports one. User-only icon and cursor themes and TrueType or OpenType fonts are copied where the greeter can read them. Chameleon asks for the administrator password when the login screen changes, including when switching profiles, or uses the standing permission granted through the Profiles page. |
+| 🖼️ | **Wallpaper** | One picture for the desktop and the lock screen, or a different one for each, picked from a gallery of installed backgrounds or any file. |
+| 🔐 | **Login screen** | Gives GDM your color scheme, interface font, icon theme, cursor and accent color. User-only icon and cursor themes and TrueType or OpenType fonts are copied where GDM can read them. Chameleon asks for the administrator password when the login screen changes, including when switching profiles, or uses the standing permission granted through the Profiles page. |
 | 📁 | **Folder colors** | Folders automatically take the accent color in any SVG icon theme, through a small derived theme. No root needed. |
-| 🖼️ | **Icons** | Pick an icon theme once for GTK, Qt, KDE and XSETTINGS, with a live sample grid. |
-| 🖱️ | **Cursors** | Theme and size for GTK, Qt, KDE, Hyprland (`hyprctl setcursor`), Sway (`seat xcursor_theme`), XWayland, the session and the login screen, with real cursor previews. |
+| 🖼️ | **Icons** | Pick an icon theme once for GNOME, GTK, Qt and KDE apps, with a live sample grid. |
+| 🖱️ | **Cursors** | Theme and size for GNOME, GTK, Qt and KDE apps, XWayland, the session and the login screen, with real cursor previews. |
 | 🔤 | **Fonts** | Interface, document, monospace and title fonts, text scaling, antialiasing, hinting, fontconfig defaults, and per-app fonts for **kitty**, **foot** and **Ghostty**. |
-| 💬 | **Dialogs** | Choose which desktop draws file pickers, screenshots, app choosers and other `xdg-desktop-portal` dialogs, overall or one by one. |
+| 💬 | **Dialogs** | Choose whether GNOME or KDE draws file pickers, screenshots, app choosers and other `xdg-desktop-portal` dialogs, overall or one by one. |
 | 👀 | **Live Preview** | A GTK and a Qt window side by side, drawn with your accent, scheme, fonts, folders and cursors, updating while you edit. |
-| ⚡ | **Profile switcher** | A keyboard shortcut (Super+Alt+P by default) brings up your profiles on screen with their wallpaper and accent color, starting on the one in use. Press it again to move on, like Alt+Tab; releasing the keys, Enter or a click switches behind a veil that fades to black and back onto the new look. Registered automatically in GNOME, KDE Plasma, Hyprland and Sway. The switcher stays running in the background, so it appears instantly, with a tray icon that opens Chameleon and switches profiles from a menu. |
+| ⚡ | **Profile switcher** | A keyboard shortcut (Super+Alt+P by default) brings up your profiles on screen with their wallpaper and accent color, starting on the one in use. Press it again to move on, like Alt+Tab; releasing the keys, Enter or a click switches behind a veil that fades to black and back onto the new look. Registered automatically as a GNOME shortcut. The switcher stays running in the background, so it appears instantly, with a tray icon that opens Chameleon and switches profiles from a menu. |
 | 💾 | **Profiles** | Save, load, import and export complete looks as JSON. |
 | 🛟 | **Backups** | Your original configuration is saved before the first Apply, a snapshot before every Apply, and any snapshot can be restored. |
 | 🪞 | **Self-theming** | Chameleon wears the scheme, accent and font it applies, the moment you click Apply. |
@@ -56,11 +58,10 @@ You make the simple choices; Chameleon makes the technical ones for you:
 - **KDE color schemes** are rebuilt complete: groups a scheme leaves out (such as `Header`) are filled in so nothing renders white-on-white, and your accent is applied on top.
 - **The appearance portal** always answers from GTK's settings, so libadwaita apps follow your GTK choice even when KDE draws the dialogs.
 - **Custom schemes** keep Adwaita and only change its colors, through the named colors libadwaita and GTK 3 support, so apps never break; for Qt they become a regular KDE color scheme.
-- **Every target is always written**, whether or not that desktop is running right now, so switching desktops later just works.
 
-## 🖥️ Supported desktops
+## 🖥️ Supported desktop
 
-GNOME · KDE Plasma · Hyprland · Sway and other wlroots compositors · Xfce · Cinnamon · MATE · LXQt · and anything else that reads the standard files.
+GNOME, on Wayland or X11, with GDM as the login screen. Elsewhere Chameleon says it only themes GNOME and changes nothing.
 
 <details>
 <summary><b>Everything Chameleon writes</b></summary>
@@ -73,17 +74,14 @@ GNOME · KDE Plasma · Hyprland · Sway and other wlroots compositors · Xfce ·
 | GTK 4 / libadwaita | `~/.config/gtk-4.0/settings.ini`, `gtk.css`, `gtk-dark.css` |
 | Qt 5 / Qt 6 | `~/.config/qt5ct/`, `~/.config/qt6ct/` with a generated palette |
 | Kvantum | `~/.config/Kvantum/kvantum.kvconfig` |
-| KDE apps & Plasma | `~/.config/kdeglobals`, a generated `~/.local/share/color-schemes/Chameleon-*.colors`, Plasma's own tools inside Plasma |
-| Hyprland | `~/.config/hypr/chameleon.conf`, sourced from `hyprland.conf` |
-| Sway | a marked `seat * xcursor_theme` block in `~/.config/sway/config` |
-| XSETTINGS | `~/.config/xsettingsd/xsettingsd.conf` |
+| KDE apps | `~/.config/kdeglobals`, a generated `~/.local/share/color-schemes/Chameleon-*.colors` |
 | Cursor fallback | `~/.icons/default/index.theme` |
 | Session | `~/.config/environment.d/90-chameleon.conf` |
 | Fonts | `~/.config/fontconfig/conf.d/50-chameleon.conf` |
 | Portals | `~/.config/xdg-desktop-portal/portals.conf` |
 | Terminals | a marked block in kitty, foot and Ghostty configs |
-| Wallpaper | GSettings (GNOME, Cinnamon, MATE), `plasma-apply-wallpaperimage` and `kscreenlockerrc`, `~/.config/hypr/hyprpaper.conf` and `hyprlock.conf`, `~/.config/swaylock/config`, Sway's `output * bg`, xfconf |
-| Login screen | through `chameleon-login-screen` and `pkexec` (with standing permission: `/usr/local/libexec/chameleon-login-screen` and `/etc/polkit-1/rules.d/50-chameleon-login-screen.rules`): `/usr/share/backgrounds/chameleon/` and the greeter's config (SDDM theme's `.user` file, LightDM greeter `.conf`, `/etc/greetd/regreet.toml`); GDM `/etc/dconf/db/gdm.d/90-chameleon`; SDDM `/etc/sddm.conf.d/zz-chameleon.conf` and the `sddm` user's `kdeglobals`; the `lightdm` user's `gtk.css`; `/etc/greetd/regreet.css`; user-only icon and cursor themes copied to `/usr/share/icons/` and fonts to `/usr/local/share/fonts/chameleon-login/` |
+| Wallpaper | GSettings (`org.gnome.desktop.background` and `org.gnome.desktop.screensaver`) |
+| Login screen | through `chameleon-login-screen` and `pkexec` (with standing permission: `/usr/local/libexec/chameleon-login-screen` and `/etc/polkit-1/rules.d/50-chameleon-login-screen.rules`): `/etc/dconf/db/gdm.d/90-chameleon`, GNOME Shell's theme rebuilt in the scheme's colors, user-only icon and cursor themes copied to `/usr/share/icons/` and fonts to `/usr/local/share/fonts/chameleon-login/` |
 
 `chameleon --list-targets` shows what is detected on your machine.
 
@@ -101,7 +99,7 @@ chmod +x Chameleon-*-x86_64.AppImage
 ./Chameleon-*-x86_64.AppImage
 ```
 
-Chameleon adds itself to your application menu the first time it runs, on any desktop that follows the freedesktop menu standard (GNOME, KDE Plasma, Xfce, Cinnamon, and launchers such as rofi or fuzzel). Whenever you move it or run a newer AppImage, the menu entry, the profile switcher shortcut and its autostart follow it on their own. `--integrate` does the same without opening the window.
+Chameleon adds itself to GNOME's app grid the first time it runs. Whenever you move it or run a newer AppImage, the menu entry, the profile switcher shortcut and its autostart follow it on their own. `--integrate` does the same without opening the window.
 
 > **Note:** Qt apps switch platform theme at your next login. Chameleon tells you when that is needed.
 
@@ -147,7 +145,7 @@ APPIMAGETOOL=~/Apps/appimagetool-x86_64.AppImage ./packaging/appimage/build.sh
 
 ## ⌨️ Command line
 
-Handy in a compositor's autostart:
+Handy in scripts and autostart:
 
 ```bash
 chameleon --apply ~/looks/night.json     # apply a profile without opening the window
@@ -175,12 +173,11 @@ chameleon/                      dev level: packaging, tests, tooling
     ├── synchronization/        turns the simple choices into per-toolkit decisions
     ├── backends/               one component per target, all honoring the Backend protocol
     │   ├── gnome_settings/  gtk2/  gtk3/  gtk4/  qt_ct/  kvantum/
-    │   ├── kde_plasma/  kde_applications/  kde_scheme_writer/
-    │   ├── hyprland/  sway/  xsettings/  cursor_fallback/  session_environment/
+    │   ├── gnome_shell_theme/  gtk_scheme_theme/  kvantum_scheme_theme/  tiling_my_gnome/
+    │   ├── kde_applications/  kde_scheme_writer/  cursor_fallback/  session_environment/
     │   ├── fontconfig/  xdg_portal/
-    │   ├── login_screen/       system_cursor_theme/
-    │   ├── wallpaper/          gnome_wallpaper/  plasma_wallpaper/  hyprland_wallpaper/
-    │   │                       sway_wallpaper/  xfce_wallpaper/
+    │   ├── login_screen/       system_font/  system_icon_theme/
+    │   ├── wallpaper/          gnome_wallpaper/
     │   └── app_fonts/          kitty/  foot/  ghostty/
     ├── serialization/          versioned, validated JSON profiles and custom schemes
     ├── actions/                one use case each: apply, capture, backups, profiles, custom schemes, preview
@@ -207,7 +204,7 @@ Adding a new target means one folder under `backends/` and one line in `Backends
 Type checking runs in `strict` mode with explicit `Any` disallowed. Commits follow the FCA convention `<type>(<changed components>): <description>`, for example:
 
 ```text
-feat(backends/hyprland): Added hyprcursor support.
+feat(gnome_shell_theme): Drew the overview in the scheme's colors.
 ```
 
 ## 🚀 Releases
@@ -233,6 +230,6 @@ Chameleon is released under the [MIT License](LICENSE). The [Fractal Component A
 
 <div align="center">
 
-Made with 🦎 for a Linux desktop that looks like one piece.
+Made with 🦎 for a GNOME desktop that looks like one piece.
 
 </div>

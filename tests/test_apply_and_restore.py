@@ -33,7 +33,6 @@ def build(configuration: Configuration, runner: FakeCommandRunner) -> Actions:
     builder = QtPaletteBuilder(math)
     scheme_builder = CustomSchemeBuilder(math)
     synchronization = Synchronization(
-        environment.desktop,
         catalog.qt_styles,
         catalog.qt_platform_themes,
         catalog.kvantum_themes,
@@ -74,9 +73,6 @@ def test_apply_writes_toolkits_and_restore_original_undoes_it(configuration: Con
     gtk3_settings = configuration.config_home / "gtk-3.0" / "settings.ini"
     gtk3_settings.parent.mkdir(parents=True)
     gtk3_settings.write_text("[Settings]\ngtk-theme-name=Breeze\n")
-    hyprland_conf = configuration.config_home / "hypr" / "hyprland.conf"
-    hyprland_conf.parent.mkdir(parents=True)
-    hyprland_conf.write_text("monitor = ,preferred,auto,1\n")
     actions = build(configuration, command_runner)
 
     appearance = Appearance(name="Test")
@@ -92,7 +88,6 @@ def test_apply_writes_toolkits_and_restore_original_undoes_it(configuration: Con
     assert command_runner.gsettings_values[f"{INTERFACE}/gtk-theme"] == "'Adwaita-dark'"
     assert command_runner.gsettings_values[f"{INTERFACE}/color-scheme"] == "'prefer-dark'"
     assert "Inherits=Bibata" in (configuration.home / ".icons" / "default" / "index.theme").read_text()
-    assert "source =" in hyprland_conf.read_text()
     qt6ct = configuration.config_home / "qt6ct"
     assert "active_colors=" in (qt6ct / "colors" / "Chameleon.conf").read_text()
     assert "custom_palette=true" in (qt6ct / "qt6ct.conf").read_text()
@@ -214,15 +209,14 @@ def test_a_kde_scheme_dresses_gtk_apps_too(configuration: Configuration, command
     assert build(configuration, command_runner).capture_appearance.execute().themes.color_scheme == "BreezeDark"
 
 
-def test_every_target_is_written_without_creating_hyprland_conf(configuration: Configuration, command_runner: FakeCommandRunner) -> None:
+def test_every_target_is_written_and_nothing_for_other_desktops(configuration: Configuration, command_runner: FakeCommandRunner) -> None:
     appearance = Appearance()
     appearance.cursors.theme = "Bibata"
     report = build(configuration, command_runner).apply_appearance.execute(appearance)
     written = {result.target for result in report.results if result.succeeded}
-    assert {"gtk2", "gtk3", "gtk4", "qt5ct", "qt6ct", "hyprland", "xsettings", "kde_applications", "fontconfig"} <= written
-    hypr = configuration.config_home / "hypr"
-    assert (hypr / "chameleon.conf").is_file()
-    assert not (hypr / "hyprland.conf").exists()
+    assert {"gtk2", "gtk3", "gtk4", "qt5ct", "qt6ct", "kde_applications", "fontconfig"} <= written
+    for other in ("hypr", "sway", "xsettingsd"):
+        assert not (configuration.config_home / other).exists()
 
 
 def test_kvantum_scheme_switches_qt_to_the_matching_kvantum_theme(
@@ -259,27 +253,6 @@ def test_portal_settings_always_follow_gtk_even_with_kde_dialogs(configuration: 
     preferred = IniEditor().read(configuration.config_home / "xdg-desktop-portal" / "portals.conf")["preferred"]
     assert preferred["default"] == "kde"
     assert preferred["org.freedesktop.impl.portal.Settings"] == "gtk"
-
-
-def test_plasma_applies_the_generated_scheme_to_the_whole_desktop(tmp_path: Path, command_runner: FakeCommandRunner) -> None:
-    home = tmp_path / "plasma-home"
-    home.mkdir()
-    share = tmp_path / "plasma-share"
-    (share / "color-schemes").mkdir(parents=True)
-    (share / "color-schemes" / "BreezeLight.colors").write_text("[Colors:Window]\nBackgroundNormal=239,240,241\n")
-    configuration = Configuration({"HOME": str(home), "XDG_DATA_DIRS": str(share), "XDG_CURRENT_DESKTOP": "KDE", "CHAMELEON_SYSTEM_ROOT": str(tmp_path / "root")})
-    configuration.ensure_directories()
-    configuration.config_home.mkdir(parents=True, exist_ok=True)
-    (configuration.config_home / "plasmarc").write_text("[Theme]\nname=breeze-dark\n")
-    command_runner.programs.add("kwriteconfig6")
-    appearance = Appearance()
-    appearance.themes.color_scheme = "BreezeLight"
-    report = build(configuration, command_runner).apply_appearance.execute(appearance)
-    assert not report.failures, report.failures
-    applied = [call for call in command_runner.calls if call[0] == "plasma-apply-colorscheme"]
-    assert len(applied) == 1 and applied[0][1].startswith("Chameleon-")
-    assert ["plasma-apply-desktoptheme", "default"] in command_runner.calls
-    assert generated_scheme(configuration, applied[0][1])["General"]["X-Chameleon-Base"] == "BreezeLight"
 
 
 def test_icon_theme_without_svg_folders_is_used_as_is(configuration: Configuration, command_runner: FakeCommandRunner) -> None:

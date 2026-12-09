@@ -9,7 +9,7 @@ from ....widgets import ChoiceCombo, CursorStrip, FormSection, PageScaffold
 
 class CursorsPage(PageScaffold):
     def __init__(self, context: UiContext) -> None:
-        super().__init__("Cursors", "Pointer theme and size for GTK, Qt, X11/XWayland, Hyprland and KDE.")
+        super().__init__("Cursors", "Pointer theme and size for GNOME, GTK and Qt apps.")
         self.context = context
         section = FormSection("Cursor theme")
         self.themes = QListWidget()

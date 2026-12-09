@@ -37,6 +37,11 @@ class Cli:
         options = self.parser().parse_known_args(arguments)[0]
         return bool(options.apply or options.capture or options.restore_original or options.list_targets or options.integrate) or "-h" in arguments or "--help" in arguments
 
+    def changes_the_desktop(self, arguments: list[str]) -> bool:
+        """Applying, capturing or restoring a look; listing targets and help work anywhere."""
+        options = self.parser().parse_known_args(arguments)[0]
+        return bool(options.apply or options.capture or options.restore_original or options.integrate)
+
     def run(self, arguments: list[str], targets: list[tuple[str, str, bool]]) -> int:
         options = self.parser().parse_args(arguments)
         try:

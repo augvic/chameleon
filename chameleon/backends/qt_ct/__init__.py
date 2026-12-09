@@ -3,20 +3,19 @@ from pathlib import Path
 from ...configuration import Configuration
 from ...environment import CommandRunner, IniEditor
 from ...formatting import FontFormatter
-from ...models import Appearance, Desktop, ToolkitChoices
+from ...models import Appearance, ToolkitChoices
 from ...palette import QtPaletteBuilder
 
 FILE_CHOOSER = "org.freedesktop.impl.portal.FileChooser"
 
 
 class QtCt:
-    """qt5ct / qt6ct: how Qt applications are themed outside KDE Plasma."""
+    """qt5ct / qt6ct: how Qt applications are themed on GNOME."""
 
     def __init__(
         self,
         version: int,
         configuration: Configuration,
-        desktop: Desktop,
         command_runner: CommandRunner,
         ini_editor: IniEditor,
         font_formatter: FontFormatter,
@@ -27,7 +26,6 @@ class QtCt:
         self.label = f"Qt {version} (qt{version}ct)"
         self.description = f"~/.config/qt{version}ct: style, icons, fonts and a palette generated from the color scheme and accent color. Always kept up to date; Qt apps use it when the platform theme is qt{version}ct."
         self.directory = configuration.config_home / f"qt{version}ct"
-        self.desktop = desktop
         self.command_runner = command_runner
         self.ini_editor = ini_editor
         self.font_formatter = font_formatter

@@ -60,7 +60,7 @@ class WallpaperPage(PageScaffold):
         self.add(section)
 
     def build_lock_section(self) -> None:
-        section = FormSection("Lock screen", "Used by GNOME, KDE Plasma, hyprlock and swaylock.")
+        section = FormSection("Lock screen", "Shown by GNOME when the screen is locked.")
         self.lock_screen = ImageChoice(self.thumbnailer, with_same_option=True)
         self.lock_screen.image_chosen.connect(lambda path: self.store_and_set("lock_screen", path))
         self.lock_screen.same_toggled.connect(lambda same: self.set_same("lock_screen", same))
@@ -73,19 +73,11 @@ class WallpaperPage(PageScaffold):
         self.login_screen = ImageChoice(self.thumbnailer, with_same_option=True)
         self.login_screen.image_chosen.connect(lambda path: self.store_and_set("login_screen", path))
         self.login_screen.same_toggled.connect(lambda same: self.set_same("login_screen", same))
-        follows = " It also takes your cursor and accent color." if manager.supports_appearance else ""
-        if manager.supports_background:
-            section.add_wide(self.login_screen)
-            note = QLabel(
-                f"Changes to the login screen ask for your administrator password, in the system's own prompt, unless you "
-                f"allowed them in Profiles.{follows}"
-            )
-            note.setObjectName("sectionCaption")
-        else:
-            self.login_screen.hide()
-            still = " Your cursor and accent color are still applied to it, with your administrator password unless you allowed it in Profiles." if manager.supports_appearance else ""
-            note = QLabel(f"The login screen background can't be set here. {manager.reason}{still}")
-            note.setObjectName("notice")
+        # GDM's background lives in GNOME Shell's compiled theme, which updates put back: it is not set here.
+        self.login_screen.hide()
+        still = " Your color scheme, cursor, icons and accent color are still applied to it, with your administrator password unless you allowed it in Profiles." if manager.supports_appearance else ""
+        note = QLabel(f"The login screen background can't be set here. {manager.reason}{still}")
+        note.setObjectName("notice")
         note.setWordWrap(True)
         section.add_wide(note)
         self.add(section)

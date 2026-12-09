@@ -5,7 +5,7 @@ from pathlib import Path
 
 from PySide6.QtCore import QTimer
 from PySide6.QtGui import QIcon
-from PySide6.QtWidgets import QApplication
+from PySide6.QtWidgets import QApplication, QMessageBox
 
 from ..actions import Actions
 from ..backends import Backends
@@ -65,6 +65,14 @@ class Ui:
         self.custom_scheme_builder = custom_scheme_builder
         self.command_runner = command_runner
         self.preferences = preferences
+
+    @staticmethod
+    def refuse(arguments: list[str], message: str) -> int:
+        """Outside GNOME Chameleon only says why it does nothing."""
+        application = QApplication(arguments)
+        application.setApplicationName("Chameleon")
+        QMessageBox.warning(None, "Chameleon", message)
+        return 1
 
     def run(self, arguments: list[str]) -> int:
         application = self.create_application(arguments)

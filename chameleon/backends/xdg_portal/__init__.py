@@ -53,10 +53,7 @@ class XdgPortal:
 
     def settings_backend(self) -> str:
         """Apps ask the Settings portal whether to be light or dark. It must answer from where Chameleon writes the GTK
-        color scheme (GSettings), even when another desktop's portal draws the dialogs, or libadwaita apps get the
-        other desktop's scheme."""
-        if self.desktop.is_any("kde"):
-            return ""
+        color scheme (GSettings), even when KDE's portal draws the dialogs, or libadwaita apps get KDE's scheme."""
         offering = {backend.name for backend in self.portal_backends.available() if SETTINGS in backend.interfaces}
         return next((name for name in ("gnome", "gtk") if name in offering), "")
 

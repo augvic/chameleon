@@ -13,6 +13,8 @@ from .palette import ColorMath, CustomSchemeBuilder, QtPaletteBuilder, SvgRecolo
 from .serialization import AppearanceCodec, CustomSchemeCodec
 from .synchronization import Synchronization
 
+NOT_GNOME = "Chameleon themes GNOME only, and this session is not GNOME."
+
 
 class Chameleon:
     """Composition root: every component is built here, in dependency order, and nowhere else."""
@@ -46,7 +48,6 @@ class Chameleon:
         self.svg_recolorer = SvgRecolorer(self.color_math)
         self.codec = AppearanceCodec(self.color_math)
         self.synchronization = Synchronization(
-            self.environment.desktop,
             self.catalog.qt_styles,
             self.catalog.qt_platform_themes,
             self.catalog.kvantum_themes,
@@ -84,10 +85,17 @@ class Chameleon:
 
     def run(self, arguments: list[str]) -> int:
         cli = Cli(self.actions, self.codec)
+        gnome = self.environment.desktop.is_any("gnome")
         if cli.wants_cli(arguments):
+            if not gnome and cli.changes_the_desktop(arguments):
+                sys.stderr.write(f"{NOT_GNOME}\n")
+                return 1
             targets = [(backend.key, backend.label, backend.is_available()) for backend in self.backends.all]
             return cli.run(arguments, targets)
         from .ui import Ui
+
+        if not gnome:
+            return Ui.refuse([sys.argv[0]], NOT_GNOME)
 
         ui = Ui(
             self.configuration,

@@ -9,15 +9,11 @@ SNAPSHOT_KEYS: tuple[tuple[str, str], ...] = (
     ("org.gnome.desktop.background", "picture-options"),
     ("org.gnome.desktop.screensaver", "picture-uri"),
     ("org.gnome.desktop.screensaver", "picture-options"),
-    ("org.cinnamon.desktop.background", "picture-uri"),
-    ("org.cinnamon.desktop.background", "picture-options"),
-    ("org.mate.background", "picture-filename"),
-    ("org.mate.background", "picture-options"),
 )
 
 
 class GnomeWallpaper:
-    """GNOME and its relatives (Cinnamon, MATE) keep the wallpaper in GSettings; schemas that are not installed are skipped."""
+    """GNOME keeps the desktop and lock screen backgrounds in GSettings."""
 
     def __init__(self, gsettings: GSettings) -> None:
         self.gsettings = gsettings
@@ -46,7 +42,3 @@ class GnomeWallpaper:
         self.gsettings.set_together(
             "org.gnome.desktop.screensaver", "/org/gnome/desktop/screensaver/", {"picture-uri": lock_screen.as_uri(), "picture-options": option}
         )
-        self.gsettings.set_string("org.cinnamon.desktop.background", "picture-uri", desktop.as_uri())
-        self.gsettings.set_string("org.cinnamon.desktop.background", "picture-options", option)
-        self.gsettings.set_string("org.mate.background", "picture-filename", str(desktop))
-        self.gsettings.set_string("org.mate.background", "picture-options", option)
