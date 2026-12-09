@@ -82,7 +82,7 @@ class Backends:
             KdeApplications(
                 configuration, environment.desktop, environment.ini_editor, font_formatter, scheme_writer, environment.command_runner, environment.open_windows,
             ),
-            Hyprland(configuration, environment.desktop, environment.command_runner, environment.managed_block),
+            Hyprland(configuration, environment.desktop, environment.command_runner, environment.managed_block, BorderGradient()),
             Sway(configuration, environment.desktop, environment.command_runner),
             Xsettings(configuration, environment.desktop, environment.command_runner, font_formatter),
             CursorFallback(configuration, environment.ini_editor),
