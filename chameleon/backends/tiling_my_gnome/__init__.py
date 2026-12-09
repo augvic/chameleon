@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from ...environment import TilingSettings
+from ...environment import ExtensionSettings
 from ...models import Appearance, ToolkitChoices
 from ...palette import BorderGradient
 from ...palette.border_gradient import DEFAULT_ANGLE
@@ -13,7 +13,7 @@ class TilingMyGnome:
     label = "Tiling My Gnome"
     description = "Window border colors of the Tiling My Gnome extension (active-border and inactive-border)."
 
-    def __init__(self, tiling_settings: TilingSettings, border_gradient: BorderGradient) -> None:
+    def __init__(self, tiling_settings: ExtensionSettings, border_gradient: BorderGradient) -> None:
         self.tiling_settings = tiling_settings
         self.border_gradient = border_gradient
 

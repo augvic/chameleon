@@ -8,7 +8,7 @@ from .ini_editor import IniEditor
 from .login_screen_helper import LoginScreenHelper
 from .managed_block import ManagedBlock
 from .subprocess_command_runner import SubprocessCommandRunner
-from .tiling_settings import TilingSettings
+from .extension_settings import ExtensionSettings
 from .xcursor_reader import XcursorReader
 
 
@@ -21,7 +21,9 @@ class Environment:
         self.ini_editor = IniEditor()
         self.managed_block = ManagedBlock(configuration.managed_marker)
         self.xcursor_reader = XcursorReader()
-        self.tiling_settings = TilingSettings(self.command_runner, [configuration.data_home, *configuration.data_dirs])
+        data_directories = [configuration.data_home, *configuration.data_dirs]
+        self.tiling_settings = ExtensionSettings(self.command_runner, data_directories, "tiling-my-gnome@augvic", "org.gnome.shell.extensions.tiling-my-gnome")
+        self.blur_settings = ExtensionSettings(self.command_runner, data_directories, "blur-my-shell@aunetx", "org.gnome.shell.extensions.blur-my-shell")
         self.display_manager: DisplayManager = DisplayManagerDetector(configuration.system_root).detect()
         self.login_screen_helper = LoginScreenHelper(self.command_runner, configuration.system_root)
 
@@ -30,12 +32,12 @@ __all__ = [
     "CommandRunner",
     "DesktopDetector",
     "DisplayManagerDetector",
+    "ExtensionSettings",
     "Environment",
     "GSettings",
     "IniEditor",
     "LoginScreenHelper",
     "ManagedBlock",
     "SubprocessCommandRunner",
-    "TilingSettings",
     "XcursorReader",
 ]

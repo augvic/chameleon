@@ -6,6 +6,8 @@ from ..preferences import Preferences
 from ..palette import AccentStylesheet, BorderGradient, ColorMath, CustomSchemeBuilder, QtPaletteBuilder
 from .app_fonts import AppFonts
 from .backend import Backend
+from .blur_my_shell import BlurMyShell
+from .blur_my_shell.variant_dictionary import VariantDictionary
 from .cursor_fallback import CursorFallback
 from .fontconfig import Fontconfig
 from .gnome_settings import GnomeSettings
@@ -76,6 +78,7 @@ class Backends:
             self.app_fonts,
             Wallpaper(configuration, environment.desktop, environment.command_runner, environment.gsettings, environment.managed_block),
             self.tiling_my_gnome,
+            BlurMyShell(environment.blur_settings, VariantDictionary()),
             self.login_screen,
         ]
 
@@ -93,6 +96,7 @@ __all__ = [
     "AppFonts",
     "Backend",
     "Backends",
+    "BlurMyShell",
     "CursorFallback",
     "Fontconfig",
     "GnomeSettings",
