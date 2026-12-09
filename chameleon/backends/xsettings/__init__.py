@@ -38,7 +38,7 @@ class Xsettings:
     def render(self, appearance: Appearance, toolkits: ToolkitChoices) -> str:
         fonts = appearance.fonts
         entries: list[tuple[str, str]] = []
-        entries.append(("Net/ThemeName", f'"{toolkits.gtk_theme}"'))
+        entries.append(("Net/ThemeName", f'"{toolkits.live_gtk_theme}"'))
         if appearance.icons.theme:
             entries.append(("Net/IconThemeName", f'"{appearance.icons.theme}"'))
         if appearance.cursors.theme:

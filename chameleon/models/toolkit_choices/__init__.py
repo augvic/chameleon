@@ -20,3 +20,8 @@ class ToolkitChoices:
     gtk_icon_theme: str = ""
     qt_icon_theme: str = ""
 
+    @property
+    def live_gtk_theme(self) -> str:
+        """The theme name for settings that open apps watch (GSettings, XSettings). GTK 3 apps only switch between
+        light and dark live when the theme name changes; the prefer-dark flag is read once, at start."""
+        return f"{self.gtk_theme}-dark" if self.gtk_dark and self.gtk_theme == "Adwaita" else self.gtk_theme

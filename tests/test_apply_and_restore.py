@@ -88,7 +88,8 @@ def test_apply_writes_toolkits_and_restore_original_undoes_it(configuration: Con
     settings = gtk3_settings.read_text()
     assert "gtk-theme-name=Adwaita" in settings and "gtk-application-prefer-dark-theme=1" in settings
     assert "gtk-application-prefer-dark-theme=1" in (configuration.config_home / "gtk-4.0" / "settings.ini").read_text()
-    assert command_runner.gsettings_values[f"{INTERFACE}/gtk-theme"] == "'Adwaita'"
+    # Open GTK 3 apps only switch to dark live when the theme name changes.
+    assert command_runner.gsettings_values[f"{INTERFACE}/gtk-theme"] == "'Adwaita-dark'"
     assert command_runner.gsettings_values[f"{INTERFACE}/color-scheme"] == "'prefer-dark'"
     assert "Inherits=Bibata" in (configuration.home / ".icons" / "default" / "index.theme").read_text()
     assert "source =" in hyprland_conf.read_text()

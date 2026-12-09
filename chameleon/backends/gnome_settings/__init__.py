@@ -63,7 +63,7 @@ class GnomeSettings:
         self.gsettings.set_string(INTERFACE, "accent-color", self.color_math.nearest_gnome_accent(appearance.colors.accent))
 
     def apply_themes(self, appearance: Appearance, toolkits: ToolkitChoices) -> None:
-        self.gsettings.set_string(INTERFACE, "gtk-theme", toolkits.gtk_theme)
+        self.gsettings.set_string(INTERFACE, "gtk-theme", toolkits.live_gtk_theme)
         if appearance.icons.theme:
             self.gsettings.set_string(INTERFACE, "icon-theme", appearance.icons.theme)
         if appearance.cursors.theme:
