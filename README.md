@@ -19,6 +19,26 @@
 
 ---
 
+## 🔄 Becoming Theme My GNOME
+
+Chameleon is moving into a native GNOME Shell extension, **Theme My GNOME** (`theme_my_gnome/`, TypeScript), that
+keeps everything it does and reads its profiles and color schemes as they are. Until the move is done, the AppImage
+below is what to install. Progress:
+
+- [x] Project: build, tests and packing (`make build`, `make test`, `make pack`, `make install`)
+- [x] Base: profiles and color schemes (models and their JSON format), color math, border gradients
+- [ ] Palette: custom scheme builder, accent styles, Qt palettes, icon and Kvantum recoloring
+- [ ] Catalogs: installed GTK, icon, cursor and Kvantum themes, color schemes, fonts, wallpapers, portals
+- [ ] Synchronization: from the simple choices to every toolkit's settings
+- [ ] Targets: GNOME settings, Shell theme (loaded by the extension itself), GTK, Qt and KDE apps, Kvantum, fonts,
+      cursors, portals, terminals, wallpaper, Tiling My GNOME, GDM
+- [ ] Shell: apply transition, quick switcher, reopening apps where they were, blur
+- [ ] Preferences: schemes and their editor, accent, wallpaper, borders, icons, cursors, fonts, dialogs, profiles, backups
+- [ ] Migration from Chameleon, add-ons, translations
+
+The extension is built with `make` and needs `node` and `npm`, `glib-compile-schemas`, `gjs` (tests), `msgfmt`
+(translations) and `zip` (`make pack`). The test suite compares its results with Chameleon's (`tests/fixtures/`).
+
 ## 🦎 What is Chameleon?
 
 Theming GNOME is scattered across a dozen places: GSettings, the Shell theme, `settings.ini` and `gtk.css` for GTK 3 and 4, `kdeglobals` and color schemes for KDE apps, qt5ct/qt6ct and Kvantum for Qt, `environment.d`, fontconfig, Xcursor, portals… Change one and the others drift apart, and apps end up half dark, half light.

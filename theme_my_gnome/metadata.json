@@ -1,0 +1,10 @@
+{
+  "uuid": "theme-my-gnome@augvic",
+  "name": "Theme My GNOME",
+  "description": "One place to theme GNOME and every app on it: color schemes for GTK and Qt with translucency and blur, accent color, icons, cursors, fonts, wallpaper, the login screen, and profiles you switch between with a shortcut.",
+  "shell-version": ["51"],
+  "settings-schema": "org.gnome.shell.extensions.theme-my-gnome",
+  "gettext-domain": "theme-my-gnome",
+  "version-name": "0.1.0",
+  "url": "https://github.com/augvic/theme-my-gnome"
+}

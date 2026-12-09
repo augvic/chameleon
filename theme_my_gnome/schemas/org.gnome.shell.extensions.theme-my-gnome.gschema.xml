@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist gettext-domain="theme-my-gnome">
+  <schema id="org.gnome.shell.extensions.theme-my-gnome" path="/org/gnome/shell/extensions/theme-my-gnome/">
+    <key name="current-profile" type="s">
+      <default>''</default>
+      <summary>The profile in use</summary>
+      <description>Path of the profile last applied, so the quick switcher opens on it.</description>
+    </key>
+    <key name="quick-switch-enabled" type="b">
+      <default>true</default>
+      <summary>Whether the quick switcher shortcut is on</summary>
+    </key>
+    <key name="quick-switch" type="as">
+      <default><![CDATA[['<Super><Alt>p']]]></default>
+      <summary>Shortcut that opens the quick switcher</summary>
+    </key>
+    <key name="reopen-apps" type="s">
+      <choices>
+        <choice value="ask"/>
+        <choice value="always"/>
+        <choice value="never"/>
+      </choices>
+      <default>'ask'</default>
+      <summary>Whether a new look closes and reopens the apps that need it</summary>
+    </key>
+    <key name="login-screen-unattended" type="b">
+      <default>false</default>
+      <summary>Whether the login screen may be updated without asking for the password</summary>
+    </key>
+    <key name="declined-add-ons" type="as">
+      <default>[]</default>
+      <summary>Add-ons the user asked not to be offered again</summary>
+    </key>
+  </schema>
+</schemalist>

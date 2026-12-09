@@ -20,3 +20,7 @@ packaging/appimage/tools/
 .vscode/
 *.swp
 .DS_Store
+
+# Theme My GNOME (TypeScript extension)
+node_modules/
+*.shell-extension.zip
