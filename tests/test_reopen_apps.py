@@ -331,3 +331,47 @@ def test_sway_windows_are_read_from_the_tree_with_their_workspace() -> None:
     runner = Replies({"get_tree": json.dumps(tree)})
     windows = SwayWindows(runner).windows()
     assert [(window.app, window.workspace, window.floating) for window in windows] == [("org.gnome.Nautilus", "2: web", False), ("Pavucontrol", "2: web", True)]
+
+
+def test_a_service_s_process_is_ended_through_systemd_so_it_is_not_restarted_in_the_old_look(tmp_path: Path) -> None:
+    child = subprocess.Popen(["sleep", "30"])
+    processes = tmp_path / "proc"
+    folder = processes / str(child.pid)
+    folder.mkdir(parents=True)
+    (folder / "cgroup").write_text("0::/user.slice/user-1000.slice/user@1000.service/app.slice/gnome-software.service\n")
+    runner = FakeCommandRunner()
+    AppProcesses(runner, processes, os.getuid()).end([child.pid])
+    child.wait()
+    assert runner.calls[0] == ["systemctl", "--user", "stop", "--no-block", "gnome-software.service"]
+    assert runner.calls[-1] == ["systemctl", "--user", "reset-failed", "gnome-software.service"]
+    # Apps started from a menu run in a scope, and the desktop's own services are never stopped.
+    for unit in ("app-gnome-org.gnome.Calculator-12.scope", "org.gnome.Shell@user.service"):
+        (folder / "cgroup").write_text(f"0::/user.slice/user-1000.slice/user@1000.service/app.slice/{unit}\n")
+        assert AppProcesses(runner, processes, os.getuid()).service(child.pid) == ""
+
+
+class RestartingProcesses(FakeProcesses):
+    """Software comes back under a new process while the change is applied, as GNOME Shell's search starts it."""
+
+    def __init__(self, processes: Path) -> None:
+        super().__init__(processes)
+        self.executables = {1: "/usr/bin/gnome-software", 2: "/usr/bin/python3.14"}
+
+    def executable(self, pid: int) -> str:
+        return self.executables.get(pid, "")
+
+    def running_executables(self, executables: set[str]) -> list[int]:
+        return [pid for pid, executable in {7: "/usr/bin/gnome-software", 8: "/usr/bin/python3.14"}.items() if executable in executables]
+
+
+def test_apps_started_again_while_the_change_is_applied_are_ended_before_reopening(configuration: Configuration, tmp_path: Path) -> None:
+    processes = tmp_path / "proc"
+    process(processes, 1, "libadwaita-1")
+    process(processes, 2, "libadwaita-1")
+    app_processes = RestartingProcesses(processes)
+    reopen = ReopenApps(configuration, FakeOpenWindows(FakeManager([])), DesktopEntries(configuration), app_processes, [])  # type: ignore[arg-type]
+    relaunches = [AppRelaunch("software", "Software", Path("/s.desktop"), ("s",), (), (1,), background=True),
+                  AppRelaunch("script", "Script", Path("/p.desktop"), (), (), (2,), background=True)]
+    reopen.around(relaunches, lambda: None)
+    # The new Software is ended; a Python process is not taken for the Python app that was closed.
+    assert app_processes.ended == [1, 2, 7]

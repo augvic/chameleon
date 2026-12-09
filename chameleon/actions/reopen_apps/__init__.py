@@ -1,3 +1,4 @@
+import re
 import threading
 import time
 from collections import Counter
@@ -18,6 +19,8 @@ RESTART_LIBRARIES = ("libadwaita-1", "libgtk-4.so", "libQt6Widgets", "libQt5Widg
 SKIPPED_CATEGORIES = frozenset({"TerminalEmulator"})
 # Words in a command line that start an app with no window, to wait in the background (GNOME Software, EasyEffects).
 BACKGROUND_OPTIONS = frozenset({"--gapplication-service", "--service-mode", "--hide-window", "--background", "--hidden", "--minimized", "--tray", "--daemon"})
+# Programs that run other programs: a process of one says nothing of which app it is.
+INTERPRETER = re.compile(r"^(python[0-9.]*|perl[0-9.]*|ruby[0-9.]*|node|nodejs|java|gjs(-console)?|sh|bash|dash|zsh|env|bwrap|flatpak.*|electron[0-9]*|qemu.*|wine.*|mono)$")
 # Apps whose process is not gone even after a kill (one stuck in the kernel) are reopened once they are, for this long.
 LATE_EXIT_SECONDS = 60.0
 # Reopening waits for the apps' windows to be back before the change counts as done, so the screen is shown again
@@ -105,10 +108,17 @@ class ReopenApps:
         """Runs the operation with those apps ended, and starts them again after it."""
         if not relaunches:
             return operation()
+        ended = {pid for relaunch in relaunches for pid in relaunch.pids}
+        executables = {executable for pid in ended if (executable := self.app_processes.executable(pid)) and not self.is_interpreter(executable)}
         self.close(relaunches)
         try:
             return operation()
         finally:
+            # Something may have started one of these apps again meanwhile (GNOME Shell's search asks Software and
+            # Files over D-Bus): it holds the old look, and opening the app would only show its window.
+            restarted = [pid for pid in self.app_processes.running_executables(executables) if pid not in ended]
+            if restarted:
+                self.app_processes.end(restarted)
             self.reopen(relaunches)
 
     def close(self, relaunches: list[AppRelaunch]) -> None:
@@ -118,6 +128,10 @@ class ReopenApps:
             # A window whose process the desktop does not know can only be closed, as its close button would.
             manager.close(unknown)
         self.app_processes.end([pid for relaunch in relaunches for pid in relaunch.pids])
+
+    def is_interpreter(self, executable: str) -> bool:
+        """Programs that run many unrelated things (scripts, sandboxes): a new process of one is not the same app."""
+        return INTERPRETER.match(Path(executable).name) is not None
 
     def reopen(self, relaunches: list[AppRelaunch]) -> None:
         ended = [relaunch for relaunch in relaunches if not self.is_running(relaunch)]
