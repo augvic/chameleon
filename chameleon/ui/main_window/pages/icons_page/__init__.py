@@ -11,7 +11,8 @@ class IconsPage(PageScaffold):
     def __init__(self, context: UiContext) -> None:
         super().__init__(
             "Icons",
-            "The icon theme for applications, files and the desktop. Folders take the color chosen on the Accent Color page in any SVG icon theme.",
+            "The icon theme for applications, files and the desktop. Themes that come in light and dark variants are listed once: "
+            "Chameleon uses the variant that suits each color scheme. Folders take the color chosen on the Accent Color page in any SVG icon theme.",
         )
         self.context = context
         theme_section = FormSection("Icon theme")
@@ -32,27 +33,30 @@ class IconsPage(PageScaffold):
         self.themes.blockSignals(True)
         self.themes.clear()
         lookup = self.context.catalog.icon_lookup
-        for entry in self.context.catalog.icon_themes.available():
-            item = QListWidgetItem(entry.name)
-            item.setData(Qt.ItemDataRole.UserRole, entry.name)
-            path = lookup.find(entry.name, ("folder",), 32)
+        for family in self.context.catalog.icon_families.available():
+            item = QListWidgetItem(family.name)
+            item.setData(Qt.ItemDataRole.UserRole, family.name)
+            if len(family.members) > 1:
+                item.setToolTip("Variants: " + ", ".join(family.members))
+            path = lookup.find(family.light, ("folder",), 32)
             if path is not None:
                 item.setIcon(QIcon(str(path)))
             self.themes.addItem(item)
         self.themes.blockSignals(False)
 
     def refresh(self) -> None:
-        icons = self.context.draft.appearance.icons
+        family = self.context.catalog.icon_families.family_name(self.context.draft.appearance.icons.theme)
         self.themes.blockSignals(True)
         for row in range(self.themes.count()):
             item = self.themes.item(row)
-            if item is not None and item.data(Qt.ItemDataRole.UserRole) == icons.theme:
+            if item is not None and item.data(Qt.ItemDataRole.UserRole) == family:
                 self.themes.setCurrentRow(row)
         self.themes.blockSignals(False)
         self.render_samples()
 
     def render_samples(self) -> None:
-        theme = self.context.draft.appearance.icons.theme
+        # The samples show the variant GTK apps will use with the chosen GTK color scheme.
+        theme = self.context.synchronization.toolkits(self.context.draft.appearance).gtk_icon_theme
         accent = self.context.draft.appearance.colors.accent
         factory = self.context.pixmap_factory
         pixmaps: list[tuple[str, QPixmap]] = []

@@ -1,3 +1,4 @@
+import dataclasses
 import logging
 
 from ...backends import Backend
@@ -31,8 +32,8 @@ class ApplyAppearance:
         report = ApplyReport()
         self.ensure_original_backup()
         report.backup_identifier = self.create_backup.execute(f"Before applying “{appearance.name}”", automatic=True).identifier
-        resolved = self.synchronization.resolve(appearance, self.prepare_folder_colors(appearance, report))
-        toolkits = self.synchronization.toolkits(appearance)
+        toolkits = self.prepare_folder_colors(appearance, self.synchronization.toolkits(appearance), report)
+        resolved = self.synchronization.resolve(appearance, toolkits.gtk_icon_theme)
         for backend in self.backends:
             if backend.key in skipping or not backend.is_available():
                 continue
@@ -43,17 +44,25 @@ class ApplyAppearance:
         if not self.list_backups.has_original():
             self.create_backup.execute("Original configuration", is_original=True)
 
-    def prepare_folder_colors(self, appearance: Appearance, report: ApplyReport) -> str | None:
-        """Folders take the accent color in any icon theme drawn with SVG; themes without SVG folders keep their own."""
-        if not appearance.icons.theme:
-            return None
-        try:
-            name = self.folder_theme_builder.build(appearance.icons.theme, appearance.colors.accent)
-        except SafeError as error:
-            report.results.append(BackendResult("folder_colors", "Folder colors", True, error.message))
-            return None
-        report.results.append(BackendResult("folder_colors", "Folder colors", True))
-        return name
+    def prepare_folder_colors(self, appearance: Appearance, toolkits: ToolkitChoices, report: ApplyReport) -> ToolkitChoices:
+        """Folders take the accent color in any icon theme drawn with SVG, in the variant each toolkit uses; themes
+        without SVG folders keep their own."""
+        variants = [variant for variant in dict.fromkeys((toolkits.gtk_icon_theme, toolkits.qt_icon_theme)) if variant]
+        if not variants:
+            return toolkits
+        built: dict[str, str] = {}
+        problem = ""
+        for variant in variants:
+            try:
+                built[variant] = self.folder_theme_builder.build(variant, appearance.colors.accent)
+            except SafeError as error:
+                built[variant], problem = variant, error.message
+        report.results.append(BackendResult("folder_colors", "Folder colors", True, problem))
+        return dataclasses.replace(
+            toolkits,
+            gtk_icon_theme=built.get(toolkits.gtk_icon_theme, toolkits.gtk_icon_theme),
+            qt_icon_theme=built.get(toolkits.qt_icon_theme, toolkits.qt_icon_theme),
+        )
 
     def apply_one(self, backend: Backend, resolved: Appearance, toolkits: ToolkitChoices) -> BackendResult:
         try:

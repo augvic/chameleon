@@ -58,8 +58,9 @@ class KdeApplications:
         _name, scheme = self.scheme_writer.write(toolkits.kde_color_scheme, appearance.colors.accent)
         sections = self.kdeglobals_sections(scheme)
         self.merge(sections, "General", self.general_values(appearance))
-        if appearance.icons.theme:
-            self.merge(sections, "Icons", {"Theme": appearance.icons.theme})
+        icon_theme = toolkits.qt_icon_theme or appearance.icons.theme
+        if icon_theme:
+            self.merge(sections, "Icons", {"Theme": icon_theme})
         kde = self.ini_editor.read(self.path).get("KDE", {})
         automatic_look_and_feel = kde.get(AUTOMATIC_LOOK_AND_FEEL, "").lower() in ("true", "on", "yes", "1")
         settings: dict[str, str | None] = {"widgetStyle": toolkits.qt_style}

@@ -77,13 +77,14 @@ class KdePlasma:
 
     def apply_style_and_icons(self, appearance: Appearance, toolkits: ToolkitChoices) -> None:
         self.write("kdeglobals", "KDE", "widgetStyle", toolkits.qt_style)
-        if not appearance.icons.theme:
+        icon_theme = toolkits.qt_icon_theme or appearance.icons.theme
+        if not icon_theme:
             return
-        self.write("kdeglobals", "Icons", "Theme", appearance.icons.theme)
+        self.write("kdeglobals", "Icons", "Theme", icon_theme)
         (self.configuration.cache_home / "icon-cache.kcache").unlink(missing_ok=True)
         helper = next((path for path in CHANGE_ICONS_HELPERS if Path(path).exists()), None)
         if helper:
-            self.command_runner.run([helper, appearance.icons.theme])
+            self.command_runner.run([helper, icon_theme])
 
     def apply_cursor(self, appearance: Appearance) -> None:
         if not appearance.cursors.theme:

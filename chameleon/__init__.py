@@ -53,6 +53,7 @@ class Chameleon:
             self.catalog.kvantum_themes,
             self.catalog.custom_schemes,
             self.custom_scheme_builder,
+            self.catalog.icon_families,
         )
         self.backends = Backends(
             self.configuration,

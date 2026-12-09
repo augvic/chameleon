@@ -126,7 +126,7 @@ class CustomSchemeEditor(QDialog):
         draft = CustomScheme(self.name.text() or "Preview", "preview", **colors)
         appearance = self.context.draft.appearance
         preview_colors: SchemeColors = self.context.scheme_palette.custom(appearance, draft)
-        self.preview.show_appearance(preview_colors, appearance, appearance.icons.theme)
+        self.preview.show_appearance(preview_colors, appearance, self.context.synchronization.custom_scheme_icon_theme(appearance, draft))
 
     def save(self) -> None:
         colors = self.colors()

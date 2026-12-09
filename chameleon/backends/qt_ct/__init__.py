@@ -64,7 +64,7 @@ class QtCt:
         uses_portal = bool(appearance.portals.interfaces.get(FILE_CHOOSER) or appearance.portals.default)
         return {
             "style": toolkits.qt_style,
-            "icon_theme": appearance.icons.theme or None,
+            "icon_theme": toolkits.qt_icon_theme or appearance.icons.theme or None,
             "custom_palette": "true",
             "color_scheme_path": str(self.scheme_file),
             "standard_dialogs": "xdgdesktopportal" if uses_portal else "default",

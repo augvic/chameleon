@@ -40,6 +40,7 @@ def build(configuration: Configuration, runner: FakeCommandRunner) -> Actions:
         catalog.kvantum_themes,
         catalog.custom_schemes,
         scheme_builder,
+        catalog.icon_families,
     )
     preferences = Preferences(configuration)
     backends = Backends(configuration, environment, catalog, formatter, math, builder, scheme_builder, preferences)

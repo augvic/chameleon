@@ -48,7 +48,7 @@ class Actions:
     ) -> None:
         self.build_backup_actions(configuration, backends)
         self.build_profile_actions(configuration, codec)
-        self.capture_appearance = CaptureAppearance(configuration, environment, catalog.icon_themes, font_formatter, color_math)
+        self.capture_appearance = CaptureAppearance(configuration, environment, catalog.icon_themes, catalog.icon_families, font_formatter, color_math)
         self.apply_appearance = ApplyAppearance(
             backends.all,
             synchronization,

@@ -65,8 +65,8 @@ class PreviewWindow(QDialog):
         custom_qt = self.context.catalog.custom_schemes.find_by_kde_name(toolkits.kde_color_scheme)
         self.qt_caption.setText(f"Qt — {custom_qt.name if custom_qt else toolkits.kde_color_scheme}")
         palette = self.context.scheme_palette
-        self.gtk.show_appearance(palette.gtk(appearance, toolkits.gtk_dark, toolkits.gtk_custom), appearance, appearance.icons.theme)
-        self.qt.show_appearance(palette.qt(appearance, toolkits.kde_color_scheme, toolkits.qt_dark), appearance, appearance.icons.theme)
+        self.gtk.show_appearance(palette.gtk(appearance, toolkits.gtk_dark, toolkits.gtk_custom), appearance, toolkits.gtk_icon_theme)
+        self.qt.show_appearance(palette.qt(appearance, toolkits.kde_color_scheme, toolkits.qt_dark), appearance, toolkits.qt_icon_theme)
         theme = appearance.cursors.theme
         self.cursors.set_images(self.context.catalog.cursor_themes.preview_images(theme, appearance.cursors.size) if theme else [])
 

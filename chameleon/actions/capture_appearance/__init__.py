@@ -1,7 +1,7 @@
 import re
 from urllib.parse import unquote
 
-from ...catalog import IconThemes
+from ...catalog import IconFamilies, IconThemes
 from ...catalog.kde_color_schemes import GENERATED_PREFIX
 from ...configuration import Configuration
 from ...environment import Environment
@@ -24,12 +24,14 @@ class CaptureAppearance:
         configuration: Configuration,
         environment: Environment,
         icon_themes: IconThemes,
+        icon_families: IconFamilies,
         font_formatter: FontFormatter,
         color_math: ColorMath,
     ) -> None:
         self.configuration = configuration
         self.environment = environment
         self.icon_themes = icon_themes
+        self.icon_families = icon_families
         self.font_formatter = font_formatter
         self.color_math = color_math
         self.border_gradient = BorderGradient()
@@ -157,8 +159,10 @@ class CaptureAppearance:
             appearance.colors.accent = self.color_math.from_rgb(tuple(float(channel) for channel in channels[:3]))  # type: ignore[arg-type]
 
     def capture_icons(self, appearance: Appearance) -> None:
+        """The system holds a variant, maybe with recolored folders; the profile keeps the family it belongs to."""
         if appearance.icons.theme:
-            appearance.icons.theme = self.icon_themes.generated_base(appearance.icons.theme) or appearance.icons.theme
+            variant = self.icon_themes.generated_base(appearance.icons.theme) or appearance.icons.theme
+            appearance.icons.theme = self.icon_families.family_name(variant)
 
     def capture_portals(self, appearance: Appearance) -> None:
         preferred = self.environment.ini_editor.read(self.configuration.config_home / "xdg-desktop-portal" / "portals.conf").get("preferred", {})

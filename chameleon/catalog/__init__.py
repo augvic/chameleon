@@ -5,6 +5,7 @@ from .cursor_themes import CursorThemes
 from .custom_schemes import CustomSchemes
 from .font_families import FontFamilies
 from .gtk_themes import GtkThemes
+from .icon_families import IconFamilies
 from .icon_lookup import IconLookup
 from .icon_themes import IconThemes
 from .kde_color_schemes import KdeColorSchemes
@@ -22,6 +23,7 @@ class Catalog:
         self.gtk_themes = GtkThemes(self.theme_directories)
         self.icon_themes = IconThemes(self.theme_directories)
         self.icon_lookup = IconLookup(self.icon_themes)
+        self.icon_families = IconFamilies(self.icon_themes, self.theme_directories)
         self.cursor_themes = CursorThemes(self.icon_themes, environment.xcursor_reader)
         self.qt_styles = QtStyles()
         self.kvantum_themes = KvantumThemes(configuration)
@@ -39,6 +41,7 @@ __all__ = [
     "CustomSchemes",
     "FontFamilies",
     "GtkThemes",
+    "IconFamilies",
     "IconLookup",
     "IconThemes",
     "KdeColorSchemes",
