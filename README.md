@@ -34,6 +34,8 @@ below is what to install. Progress:
       fonts, cursors, session environment, portals, terminals, wallpaper, Tiling My GNOME, the Shell's overview stylesheet
       (put on GNOME Shell's own theme by the extension, so User Themes is no longer needed) and GDM, whose root helper
       takes over Chameleon's: its permission and files are removed or adopted
+- [x] Actions: applying with a report per target, folders in the accent color, backups and restoring, capturing the current look,
+  profiles (save, load, import, export), custom schemes, wallpapers, the login screen on its own
 - [ ] Shell: apply transition, quick switcher, reopening apps where they were, blur
 - [ ] Preferences: schemes and their editor, accent, wallpaper, borders, icons, cursors, fonts, dialogs, profiles, backups
 - [ ] Migration from Chameleon, add-ons, translations

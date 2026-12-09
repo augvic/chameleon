@@ -61,6 +61,32 @@ export class FileSystem {
         GLib.mkdir_with_parents(path, 0o755);
     }
 
+    /** Copies a file, keeping its permissions and times. */
+    copy(source: string, target: string): void {
+        this.makeDirectories(GLib.path_get_dirname(target));
+        Gio.File.new_for_path(source).copy(Gio.File.new_for_path(target), Gio.FileCopyFlags.OVERWRITE | Gio.FileCopyFlags.ALL_METADATA, null, null);
+    }
+
+    /** Moves an entry within one filesystem, all at once. */
+    rename(source: string, target: string): void {
+        Gio.File.new_for_path(source).move(Gio.File.new_for_path(target), Gio.FileCopyFlags.NONE, null, null);
+    }
+
+    /** A new empty folder with a unique name, made from a template ending in XXXXXX. */
+    makeTemporaryDirectory(template: string): string {
+        this.makeDirectories(GLib.path_get_dirname(template));
+        for (let attempt = 0; attempt < 100; attempt++) {
+            const path = template.replace('XXXXXX', GLib.uuid_string_random().slice(0, 8));
+            try {
+                Gio.File.new_for_path(path).make_directory(null);
+                return path;
+            } catch {
+                continue;
+            }
+        }
+        throw new Error(`Could not create a folder like ${template}`);
+    }
+
     /** Deletes a folder and everything in it, without following links out of it. */
     removeTree(path: string): void {
         const file = Gio.File.new_for_path(path);

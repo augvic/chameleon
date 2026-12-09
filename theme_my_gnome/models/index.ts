@@ -13,3 +13,6 @@ export { ToolkitChoices } from './toolkit_choices/index.js';
 export type { ToolkitChoicesFields } from './toolkit_choices/index.js';
 export { CommandResult } from './command_result/index.js';
 export { DisplayManager } from './display_manager/index.js';
+export { ApplyReport, BackendResult } from './apply_report/index.js';
+export { BackupEntry } from './backup_entry/index.js';
+export { ProfileEntry } from './profile_entry/index.js';

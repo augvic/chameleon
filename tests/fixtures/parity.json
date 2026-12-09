@@ -1107,6 +1107,13 @@
     ]
    ],
    [
+    "Folders",
+    "usr-share/icons/Folders",
+    [
+     "icons"
+    ]
+   ],
+   [
     "hicolor",
     "usr-share/icons/hicolor",
     [
@@ -1145,6 +1152,7 @@
   "icons": [
    "breeze",
    "breeze-dark",
+   "Folders",
    "Papirus",
    "Papirus-Dark",
    "Papirus-Light",
@@ -1165,6 +1173,14 @@
     [
      "breeze",
      "breeze-dark"
+    ]
+   ],
+   [
+    "Folders",
+    "Folders",
+    "Folders",
+    [
+     "Folders"
     ]
    ],
    [
@@ -1919,5 +1935,111 @@
     "#eff0f1,#dfe0e1,#d0d1d2,#c5c6c7,#232629,#606365"
    ]
   }
- ]
+ ],
+ "folder_theme": {
+  "name": "ThemeMyGnome-Folders-eced6ac36f3b69e8",
+  "files": {
+   "48x48/places/folder-documents.svg": "<svg><path style=\"fill:#e66100\"/><path fill=\"#884e23\"/><path style=\"fill:#ffffff\"/></svg>",
+   "48x48/places/folder.svg": "<svg><path style=\"fill:#e66100\"/><path fill=\"#884e23\"/><path style=\"fill:#ffffff\"/></svg>",
+   "48x48/places/user-home.svg": "<svg><path style=\"fill:#e66100\"/><path fill=\"#884e23\"/><path style=\"fill:#ffffff\"/></svg>",
+   "index.theme": "[Icon Theme]\nName=ThemeMyGnome-Folders-eced6ac36f3b69e8\nComment=Folders with folders recolored by Theme My GNOME\nInherits=Folders,hicolor\nDirectories=48x48/places,scalable/places\nX-Theme-My-Gnome-Base=Folders\nX-Theme-My-Gnome-Color=#e66100\n\n[48x48/places]\nSize=48\nContext=Places\nType=Fixed\n\n[scalable/places]\nSize=64\nContext=Places\nType=Scalable\nMinSize=16\nMaxSize=256\n\n",
+   "scalable/places/folder-open.svg": "<svg><path style=\"fill:#e66100;stroke:#d05800\"/></svg>"
+  }
+ },
+ "capture_seeds": {
+  ".config/gtk-3.0/settings.ini": "[Settings]\ngtk-theme-name=Adwaita-dark\ngtk-icon-theme-name=Old\ngtk-cursor-theme-size=40\ngtk-font-name=Inter Display 10.5\n",
+  ".config/gtk-3.0/gtk.css": "/* >>> chameleon >>> */\n/* chameleon-scheme: custom:glass */\n@define-color accent_color #E66100;\n/* <<< chameleon <<< */\n",
+  ".config/kdeglobals": "[General]\nColorScheme=Chameleon-12345678\n",
+  ".local/share/color-schemes/Chameleon-12345678.colors": "[General]\nX-Chameleon-Base=KvNord\n",
+  ".config/xdg-desktop-portal/portals.conf": "[preferred]\ndefault=gnome\norg.freedesktop.impl.portal.FileChooser=kde\nother=x\n"
+ },
+ "capture_settings": {
+  "org.gnome.desktop.interface/icon-theme": "'Chameleon-Folders-0123456789abcdef'",
+  "org.gnome.desktop.interface/cursor-theme": "'Bibata'",
+  "org.gnome.desktop.interface/cursor-size": "32",
+  "org.gnome.desktop.interface/color-scheme": "'prefer-dark'",
+  "org.gnome.desktop.interface/accent-color": "'teal'",
+  "org.gnome.desktop.interface/font-name": "'Inter 11.5'",
+  "org.gnome.desktop.interface/monospace-font-name": "'Fira Code 12'",
+  "org.gnome.desktop.interface/text-scaling-factor": "1.25",
+  "org.gnome.desktop.interface/font-antialiasing": "'rgba'",
+  "org.gnome.desktop.interface/font-hinting": "'none'",
+  "org.gnome.desktop.wm.preferences/titlebar-font": "'Cantarell Bold 11'",
+  "org.gnome.desktop.background/picture-uri": "'file:///home/me/My%20Pictures/beach.png'",
+  "org.gnome.desktop.background/picture-options": "'spanned'",
+  "org.gnome.desktop.screensaver/picture-uri": "'file:///home/me/My%20Pictures/beach.png'",
+  "org.gnome.shell.extensions.tiling-my-gnome/active-border": "'rgba(33ccffee) rgba(00ff99ee) 45deg'",
+  "org.gnome.shell.extensions.tiling-my-gnome/inactive-border": "'rgba(595959aa)'"
+ },
+ "captured": {
+  "name": "Current system",
+  "themes": {
+   "color_scheme": "custom:glass"
+  },
+  "colors": {
+   "accent": "#e66100"
+  },
+  "icons": {
+   "theme": "Papirus"
+  },
+  "cursors": {
+   "theme": "Bibata",
+   "size": 32
+  },
+  "fonts": {
+   "interface": {
+    "family": "Inter",
+    "size": 11.5
+   },
+   "document": {
+    "family": "Cantarell",
+    "size": 11
+   },
+   "monospace": {
+    "family": "Fira Code",
+    "size": 12.0
+   },
+   "window_title": {
+    "family": "Cantarell Bold",
+    "size": 11.0
+   },
+   "scaling": 1.25,
+   "antialiasing": "rgba",
+   "hinting": "none",
+   "app_fonts": []
+  },
+  "portals": {
+   "default": "gnome",
+   "interfaces": {
+    "org.freedesktop.impl.portal.FileChooser": "kde"
+   }
+  },
+  "wallpaper": {
+   "desktop": "/home/me/My Pictures/beach.png",
+   "lock_screen": "",
+   "login_screen": "",
+   "fit": "spanned"
+  },
+  "window_borders": {
+   "focused": [
+    "#33ccffee",
+    "#00ff99ee"
+   ],
+   "unfocused": [
+    "#595959aa"
+   ]
+  }
+ },
+ "saved_schemes": {
+  "slugs": [
+   "my-glass",
+   "my-glass-2"
+  ],
+  "files": {
+   ".local/share/theme-my-gnome/schemes/my-glass-2.json": "{\n  \"format\": \"theme-my-gnome-color-scheme\",\n  \"version\": 1,\n  \"name\": \"My Glass!\",\n  \"background\": \"#f4efe6\",\n  \"surface\": \"#fffaf2\",\n  \"header\": \"#e8dfd0\",\n  \"text\": \"#2b2620\",\n  \"opacity\": 100,\n  \"blur\": 0\n}\n",
+   ".local/share/theme-my-gnome/schemes/my-glass.json": "{\n  \"format\": \"theme-my-gnome-color-scheme\",\n  \"version\": 1,\n  \"name\": \"My Glass!\",\n  \"background\": \"#10202a\",\n  \"surface\": \"#162c38\",\n  \"header\": \"#0b1820\",\n  \"text\": \"#e6f2f5\",\n  \"opacity\": 75,\n  \"blur\": 30\n}\n",
+   ".local/share/color-schemes/Custom-my-glass-2.colors": "[ColorEffects:Disabled]\nColorEffect=0\nContrastAmount=0.65\nContrastEffect=1\nIntensityAmount=0.1\nIntensityEffect=2\n\n[ColorEffects:Inactive]\nChangeSelectionColor=true\nEnable=false\n\n[Colors:Window]\nBackgroundNormal=244,239,230\nBackgroundAlternate=234,229,220\nForegroundNormal=43,38,32\nForegroundInactive=123,118,111\nForegroundActive=43,38,32\nForegroundLink=61,174,233\nForegroundVisited=155,89,182\nDecorationFocus=208,203,194\nDecorationHover=208,203,194\nForegroundNegative=218,68,83\nForegroundNeutral=246,116,0\nForegroundPositive=39,174,96\n\n[Colors:View]\nBackgroundNormal=255,250,242\nBackgroundAlternate=244,239,231\nForegroundNormal=43,38,32\nForegroundInactive=128,123,116\nForegroundActive=43,38,32\nForegroundLink=61,174,233\nForegroundVisited=155,89,182\nDecorationFocus=208,203,194\nDecorationHover=208,203,194\nForegroundNegative=218,68,83\nForegroundNeutral=246,116,0\nForegroundPositive=39,174,96\n\n[Colors:Button]\nBackgroundNormal=234,229,221\nBackgroundAlternate=224,219,212\nForegroundNormal=43,38,32\nForegroundInactive=119,114,108\nForegroundActive=43,38,32\nForegroundLink=61,174,233\nForegroundVisited=155,89,182\nDecorationFocus=208,203,194\nDecorationHover=208,203,194\nForegroundNegative=218,68,83\nForegroundNeutral=246,116,0\nForegroundPositive=39,174,96\n\n[Colors:Selection]\nBackgroundNormal=43,38,32\nBackgroundAlternate=53,48,42\nForegroundNormal=244,239,230\nForegroundInactive=164,159,151\nForegroundActive=244,239,230\nForegroundLink=61,174,233\nForegroundVisited=155,89,182\nDecorationFocus=208,203,194\nDecorationHover=208,203,194\nForegroundNegative=218,68,83\nForegroundNeutral=246,116,0\nForegroundPositive=39,174,96\n\n[Colors:Tooltip]\nBackgroundNormal=232,223,208\nBackgroundAlternate=223,214,199\nForegroundNormal=43,38,32\nForegroundInactive=119,112,102\nForegroundActive=43,38,32\nForegroundLink=61,174,233\nForegroundVisited=155,89,182\nDecorationFocus=208,203,194\nDecorationHover=208,203,194\nForegroundNegative=218,68,83\nForegroundNeutral=246,116,0\nForegroundPositive=39,174,96\n\n[Colors:Complementary]\nBackgroundNormal=232,223,208\nBackgroundAlternate=223,214,199\nForegroundNormal=43,38,32\nForegroundInactive=119,112,102\nForegroundActive=43,38,32\nForegroundLink=61,174,233\nForegroundVisited=155,89,182\nDecorationFocus=208,203,194\nDecorationHover=208,203,194\nForegroundNegative=218,68,83\nForegroundNeutral=246,116,0\nForegroundPositive=39,174,96\n\n[Colors:Header]\nBackgroundNormal=232,223,208\nBackgroundAlternate=223,214,199\nForegroundNormal=43,38,32\nForegroundInactive=119,112,102\nForegroundActive=43,38,32\nForegroundLink=61,174,233\nForegroundVisited=155,89,182\nDecorationFocus=208,203,194\nDecorationHover=208,203,194\nForegroundNegative=218,68,83\nForegroundNeutral=246,116,0\nForegroundPositive=39,174,96\n\n[Colors:Header][Inactive]\nBackgroundNormal=244,239,230\nBackgroundAlternate=234,229,220\nForegroundNormal=43,38,32\nForegroundInactive=123,118,111\nForegroundActive=43,38,32\nForegroundLink=61,174,233\nForegroundVisited=155,89,182\nDecorationFocus=208,203,194\nDecorationHover=208,203,194\nForegroundNegative=218,68,83\nForegroundNeutral=246,116,0\nForegroundPositive=39,174,96\n\n[General]\nColorScheme=Custom-my-glass-2\nName=My Glass! (Custom)\n\n[WM]\nactiveBackground=232,223,208\nactiveForeground=43,38,32\ninactiveBackground=244,239,230\ninactiveForeground=123,118,111\n",
+   ".local/share/color-schemes/Custom-my-glass.colors": "[ColorEffects:Disabled]\nColorEffect=0\nContrastAmount=0.65\nContrastEffect=1\nIntensityAmount=0.1\nIntensityEffect=2\n\n[ColorEffects:Inactive]\nChangeSelectionColor=true\nEnable=false\n\n[Colors:Window]\nBackgroundNormal=16,32,42\nBackgroundAlternate=27,42,52\nForegroundNormal=230,242,245\nForegroundInactive=144,158,164\nForegroundActive=230,242,245\nForegroundLink=61,174,233\nForegroundVisited=155,89,182\nDecorationFocus=55,70,79\nDecorationHover=55,70,79\nForegroundNegative=218,68,83\nForegroundNeutral=246,116,0\nForegroundPositive=39,174,96\n\n[Colors:View]\nBackgroundNormal=22,44,56\nBackgroundAlternate=32,54,65\nForegroundNormal=230,242,245\nForegroundInactive=147,163,169\nForegroundActive=230,242,245\nForegroundLink=61,174,233\nForegroundVisited=155,89,182\nDecorationFocus=55,70,79\nDecorationHover=55,70,79\nForegroundNegative=218,68,83\nForegroundNeutral=246,116,0\nForegroundPositive=39,174,96\n\n[Colors:Button]\nBackgroundNormal=43,64,75\nBackgroundAlternate=52,73,84\nForegroundNormal=230,242,245\nForegroundInactive=155,171,177\nForegroundActive=230,242,245\nForegroundLink=61,174,233\nForegroundVisited=155,89,182\nDecorationFocus=55,70,79\nDecorationHover=55,70,79\nForegroundNegative=218,68,83\nForegroundNeutral=246,116,0\nForegroundPositive=39,174,96\n\n[Colors:Selection]\nBackgroundNormal=230,242,245\nBackgroundAlternate=219,231,235\nForegroundNormal=16,32,42\nForegroundInactive=102,116,123\nForegroundActive=16,32,42\nForegroundLink=61,174,233\nForegroundVisited=155,89,182\nDecorationFocus=55,70,79\nDecorationHover=55,70,79\nForegroundNegative=218,68,83\nForegroundNeutral=246,116,0\nForegroundPositive=39,174,96\n\n[Colors:Tooltip]\nBackgroundNormal=11,24,32\nBackgroundAlternate=22,35,43\nForegroundNormal=230,242,245\nForegroundInactive=142,155,160\nForegroundActive=230,242,245\nForegroundLink=61,174,233\nForegroundVisited=155,89,182\nDecorationFocus=55,70,79\nDecorationHover=55,70,79\nForegroundNegative=218,68,83\nForegroundNeutral=246,116,0\nForegroundPositive=39,174,96\n\n[Colors:Complementary]\nBackgroundNormal=11,24,32\nBackgroundAlternate=22,35,43\nForegroundNormal=230,242,245\nForegroundInactive=142,155,160\nForegroundActive=230,242,245\nForegroundLink=61,174,233\nForegroundVisited=155,89,182\nDecorationFocus=55,70,79\nDecorationHover=55,70,79\nForegroundNegative=218,68,83\nForegroundNeutral=246,116,0\nForegroundPositive=39,174,96\n\n[Colors:Header]\nBackgroundNormal=11,24,32\nBackgroundAlternate=22,35,43\nForegroundNormal=230,242,245\nForegroundInactive=142,155,160\nForegroundActive=230,242,245\nForegroundLink=61,174,233\nForegroundVisited=155,89,182\nDecorationFocus=55,70,79\nDecorationHover=55,70,79\nForegroundNegative=218,68,83\nForegroundNeutral=246,116,0\nForegroundPositive=39,174,96\n\n[Colors:Header][Inactive]\nBackgroundNormal=16,32,42\nBackgroundAlternate=27,42,52\nForegroundNormal=230,242,245\nForegroundInactive=144,158,164\nForegroundActive=230,242,245\nForegroundLink=61,174,233\nForegroundVisited=155,89,182\nDecorationFocus=55,70,79\nDecorationHover=55,70,79\nForegroundNegative=218,68,83\nForegroundNeutral=246,116,0\nForegroundPositive=39,174,96\n\n[General]\nColorScheme=Custom-my-glass\nName=My Glass! (Custom)\n\n[WM]\nactiveBackground=11,24,32\nactiveForeground=230,242,245\ninactiveBackground=16,32,42\ninactiveForeground=144,158,164\n"
+  }
+ }
 }

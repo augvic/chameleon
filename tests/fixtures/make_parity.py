@@ -121,6 +121,15 @@ cursor.parent.mkdir(parents=True, exist_ok=True)
 cursor.write_bytes(xcursor([24, 32, 48]))
 (system / share / "icons/Bibata/cursors/pointer").write_bytes(xcursor([24]))
 write(f"{share}/icons/Bibata/index.theme", "[Icon Theme]\nName=Bibata\n")
+write(f"{share}/icons/Folders/index.theme", (
+    "[Icon Theme]\nName=Folders\nInherits=hicolor\nDirectories=48x48/places,48x48/apps,scalable/places\n\n"
+    "[48x48/places]\nSize=48\nContext=Places\nType=Fixed\n\n[48x48/apps]\nSize=48\nContext=Applications\n\n"
+    "[scalable/places]\nSize=64\nContext=Places\nType=Scalable\nMinSize=16\nMaxSize=256\n"
+))
+for icon in ("folder.svg", "folder-documents.svg", "user-home.svg", "folder-red.svg", "network-server.svg"):
+    write(f"{share}/icons/Folders/48x48/places/{icon}", '<svg><path style="fill:#5294e2"/><path fill="#4877b1"/><path style="fill:#ffffff"/></svg>')
+write(f"{share}/icons/Folders/48x48/apps/folder.svg", '<svg><path style="fill:#5294e2"/></svg>')
+write(f"{share}/icons/Folders/scalable/places/folder-open.svg", '<svg><path style="fill:#3daee9;stroke:#1d99f3"/></svg>')
 write(f"{share}/color-schemes/BreezeDark.colors", "[Colors:Window]\nBackgroundNormal=32,35,38\nForegroundNormal=252,252,252\n\n[Colors:View]\nBackgroundNormal=20,22,24\n\n[Colors:Header]\nBackgroundNormal=41,44,48\n")
 write(f"{share}/color-schemes/BreezeLight.colors", "[Colors:Window]\nBackgroundNormal=239,240,241\nForegroundNormal=35,38,41\n")
 write(f"{share}/color-schemes/KvNord.colors", "[Colors:Window]\nBackgroundNormal=46,52,64\nForegroundNormal=216,222,233\n# comment=1\n")
@@ -507,6 +516,78 @@ with tempfile.TemporaryDirectory() as scratch:
         appearance.fonts.interface = FontSpec("NoSuchFamilyAnywhere", 10.5)
         requests.append({"scheme": scheme, "accent": accent, "icons": icons, "cursor": cursor, "arguments": login.request(appearance, synchronization.toolkits(appearance))})
     out["login_requests"] = requests
+
+# ── Actions: folder colors, capturing the current look, custom schemes ──
+from chameleon.actions.apply_appearance.folder_theme_builder import FolderThemeBuilder
+from chameleon.actions.capture_appearance import CaptureAppearance
+from chameleon.actions.save_custom_scheme import SaveCustomScheme
+from chameleon.catalog import CustomSchemes
+from chameleon.palette import SvgRecolorer
+from chameleon.serialization import AppearanceCodec as Codec
+
+with tempfile.TemporaryDirectory() as scratch:
+    folder_configuration = Configuration({"HOME": scratch, "XDG_DATA_DIRS": f"{root}/{share}"})
+    folder_catalog = Catalog(folder_configuration, Environment(folder_configuration), CustomSchemeCodec(math), math, Builder(math))
+    built = FolderThemeBuilder(folder_configuration, folder_catalog.icon_themes, SvgRecolorer(math), Settings()).build("Folders", "#e66100")  # type: ignore[arg-type]
+    out["folder_theme"] = {
+        "name": built.replace("Chameleon-Folders", "ThemeMyGnome-Folders"),
+        "files": {str(path.relative_to(Path(scratch) / ".local/share/icons" / built)): path.read_text(encoding="utf-8").replace(
+            "X-Chameleon-", "X-Theme-My-Gnome-").replace("recolored by Chameleon", "recolored by Theme My GNOME").replace("Chameleon-Folders", "ThemeMyGnome-Folders")
+            for path in sorted((Path(scratch) / ".local/share/icons" / built).rglob("*")) if path.is_file()},
+    }
+
+CAPTURE_SEEDS = {
+    ".config/gtk-3.0/settings.ini": "[Settings]\ngtk-theme-name=Adwaita-dark\ngtk-icon-theme-name=Old\ngtk-cursor-theme-size=40\ngtk-font-name=Inter Display 10.5\n",
+    ".config/gtk-3.0/gtk.css": "/* >>> chameleon >>> */\n/* chameleon-scheme: custom:glass */\n@define-color accent_color #E66100;\n/* <<< chameleon <<< */\n",
+    ".config/kdeglobals": "[General]\nColorScheme=Chameleon-12345678\n",
+    ".local/share/color-schemes/Chameleon-12345678.colors": "[General]\nX-Chameleon-Base=KvNord\n",
+    ".config/xdg-desktop-portal/portals.conf": "[preferred]\ndefault=gnome\norg.freedesktop.impl.portal.FileChooser=kde\nother=x\n",
+}
+CAPTURE_SETTINGS = {
+    "org.gnome.desktop.interface/icon-theme": "'Chameleon-Folders-0123456789abcdef'",
+    "org.gnome.desktop.interface/cursor-theme": "'Bibata'",
+    "org.gnome.desktop.interface/cursor-size": "32",
+    "org.gnome.desktop.interface/color-scheme": "'prefer-dark'",
+    "org.gnome.desktop.interface/accent-color": "'teal'",
+    "org.gnome.desktop.interface/font-name": "'Inter 11.5'",
+    "org.gnome.desktop.interface/monospace-font-name": "'Fira Code 12'",
+    "org.gnome.desktop.interface/text-scaling-factor": "1.25",
+    "org.gnome.desktop.interface/font-antialiasing": "'rgba'",
+    "org.gnome.desktop.interface/font-hinting": "'none'",
+    "org.gnome.desktop.wm.preferences/titlebar-font": "'Cantarell Bold 11'",
+    "org.gnome.desktop.background/picture-uri": "'file:///home/me/My%20Pictures/beach.png'",
+    "org.gnome.desktop.background/picture-options": "'spanned'",
+    "org.gnome.desktop.screensaver/picture-uri": "'file:///home/me/My%20Pictures/beach.png'",
+    "org.gnome.shell.extensions.tiling-my-gnome/active-border": "'rgba(33ccffee) rgba(00ff99ee) 45deg'",
+    "org.gnome.shell.extensions.tiling-my-gnome/inactive-border": "'rgba(595959aa)'",
+}
+out["capture_seeds"], out["capture_settings"] = CAPTURE_SEEDS, CAPTURE_SETTINGS
+ALL_KEYS["org.gnome.shell.extensions.tiling-my-gnome"] = "active-border inactive-border"
+with tempfile.TemporaryDirectory() as scratch:
+    for relative_path, text in CAPTURE_SEEDS.items():
+        seed = Path(scratch) / relative_path
+        seed.parent.mkdir(parents=True, exist_ok=True)
+        seed.write_text(text, encoding="utf-8")
+    (Path(scratch) / ".local/share/icons/Chameleon-Folders-0123456789abcdef").mkdir(parents=True)
+    (Path(scratch) / ".local/share/icons/Chameleon-Folders-0123456789abcdef/index.theme").write_text("[Icon Theme]\nX-Chameleon-Base=Papirus-Dark\nDirectories=48x48/places\n")
+    capture_configuration = Configuration({"HOME": scratch, "XDG_DATA_DIRS": f"{root}/{share}"})
+    capture_settings = Settings()
+    capture_settings.values.update(CAPTURE_SETTINGS)
+    capture_environment = Environment(capture_configuration, capture_settings)  # type: ignore[arg-type]
+    capture_catalog = Catalog(capture_configuration, capture_environment, CustomSchemeCodec(math), math, Builder(math))
+    captured = CaptureAppearance(capture_configuration, capture_environment, capture_catalog.icon_themes, capture_catalog.icon_families, FontFormatter(), math).execute()
+    out["captured"] = json.loads(Codec(math).dumps(captured))["appearance"]
+
+with tempfile.TemporaryDirectory() as scratch:
+    scheme_configuration = Configuration({"HOME": scratch})
+    saver = SaveCustomScheme(scheme_configuration, CustomSchemes(scheme_configuration, CustomSchemeCodec(math)), CustomSchemeCodec(math), Builder(math), math)
+    first = saver.execute("My Glass!", "#10202A", "#162c38", "#0b1820", "#e6f2f5", opacity=75, blur=30)
+    second = saver.execute("My Glass!", "#f4efe6", "#fffaf2", "#e8dfd0", "#2b2620")
+    out["saved_schemes"] = {
+        "slugs": [first.slug, second.slug],
+        "files": {str(path.relative_to(scratch)).replace("/chameleon/", "/theme-my-gnome/"): path.read_text(encoding="utf-8").replace("chameleon-color-scheme", "theme-my-gnome-color-scheme")
+                  for path in sorted(Path(scratch).rglob("*")) if path.is_file()},
+    }
 
 target = Path(__file__).with_name("parity.json")
 target.write_text(json.dumps(out, indent=1) + "\n", encoding="utf-8")

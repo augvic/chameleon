@@ -474,6 +474,128 @@ for (const { scheme, accent, icons, cursor, arguments: wanted } of parity.login_
     files.removeTree(refusalRoot);
 }
 
+// ── Actions: folder colors, capturing the current look, schemes, backups and profiles ──
+const actions = await import(`file://${root}/actions/index.js`);
+const { Logger } = await import(`file://${root}/logger/index.js`);
+{
+    const home = GLib.dir_make_tmp('theme-my-gnome-XXXXXX');
+    const actionConfiguration = new Configuration({ HOME: home, XDG_DATA_DIRS: `${system}/usr-share` });
+    const commands = [];
+    const folderBuilder = new actions.FolderThemeBuilder(actionConfiguration, iconThemes, recolorer, { run: argv => { commands.push(argv); return new CommandResult(0, '', ''); } }, files);
+    const name = folderBuilder.build('Folders', '#e66100');
+    check('folder theme named like Chameleon', name === parity.folder_theme.name, name);
+    const themeDirectory = `${home}/.local/share/icons/${name}`;
+    same('folder theme files', Object.fromEntries(walk(themeDirectory).map(([file, path]) => [file, files.readText(path)])), parity.folder_theme.files);
+    check('icon cache refreshed', commands.length === 1 && commands[0][0] === 'gtk-update-icon-cache' && commands[0][3].endsWith(`/${name}`));
+    check('built once', folderBuilder.build('Folders', '#e66100') === name && commands.length === 1);
+    check('no staging left', files.list(`${home}/.local/share/icons`).length === 1);
+    let refused = false;
+    try { folderBuilder.build(name, '#e66100'); } catch (error) { refused = error.message.includes('regular icon theme'); }
+    check('a folder theme is not a base', refused);
+    files.removeTree(home);
+}
+{
+    const home = GLib.dir_make_tmp('theme-my-gnome-XXXXXX');
+    for (const [relativePath, text] of Object.entries(parity.capture_seeds))
+        files.writeText(`${home}/${relativePath}`, text);
+    files.writeText(`${home}/.local/share/icons/Chameleon-Folders-0123456789abcdef/index.theme`, '[Icon Theme]\nX-Chameleon-Base=Papirus-Dark\nDirectories=48x48/places\n');
+    const captureConfiguration = new Configuration({ HOME: home, XDG_DATA_DIRS: `${system}/usr-share` });
+    const captureSettings = new MemorySettings();
+    const captureTiling = new MemoryTiling();
+    for (const [key, value] of Object.entries(parity.capture_settings)) {
+        if (key.startsWith('org.gnome.shell.extensions.tiling-my-gnome/'))
+            captureTiling.values[key.split('/')[1]] = value;
+        else
+            captureSettings.values[key] = value;
+    }
+    const captureDirectories = new catalogs.ThemeDirectories(captureConfiguration, files);
+    const captureIcons = new catalogs.IconThemes(captureDirectories, files, ini, sorting);
+    const capture = new actions.CaptureAppearance(captureConfiguration, captureSettings, captureTiling, ini, captureIcons,
+        new catalogs.IconFamilies(captureIcons, captureDirectories, files, sorting), fonts, gradient, appearances, files);
+    same('captures the current look like Chameleon', JSON.parse(codec.dumps(capture.execute())).appearance, parity.captured);
+    files.removeTree(home);
+}
+{
+    const home = GLib.dir_make_tmp('theme-my-gnome-XXXXXX');
+    const schemeConfiguration = new Configuration({ HOME: home });
+    const saver = new actions.SaveCustomScheme(schemeConfiguration, new catalogs.CustomSchemes(schemeConfiguration, files, schemes, sorting), schemes, builder, math, files);
+    const first = saver.execute({ name: 'My Glass!', background: '#10202A', surface: '#162c38', header: '#0b1820', text: '#e6f2f5', opacity: 75, blur: 30 });
+    const second = saver.execute({ name: 'My Glass!', background: '#f4efe6', surface: '#fffaf2', header: '#e8dfd0', text: '#2b2620' });
+    same('saved scheme slugs', [first.slug, second.slug], parity.saved_schemes.slugs);
+    same('saved scheme files', Object.fromEntries(walk(home).map(([file, path]) => [file, files.readText(path)]).sort()), Object.fromEntries(Object.entries(parity.saved_schemes.files).sort()));
+    let unreadable = false;
+    try { saver.execute({ name: 'Bad', background: '#ffffff', surface: '#ffffff', header: '#ffffff', text: '#eeeeee' }); } catch (error) { unreadable = error.message.includes('contrast'); }
+    check('unreadable schemes are refused', unreadable);
+    new actions.DeleteCustomScheme(schemeConfiguration, new catalogs.CustomSchemes(schemeConfiguration, files, schemes, sorting), files).execute(first);
+    check('deleting a scheme takes its KDE scheme too', !files.exists(`${home}/.local/share/color-schemes/Custom-my-glass.colors`) && !files.exists(`${home}/.local/share/theme-my-gnome/schemes/my-glass.json`));
+    files.removeTree(home);
+}
+{
+    const home = GLib.dir_make_tmp('theme-my-gnome-XXXXXX');
+    const backupConfiguration = new Configuration({ HOME: home });
+    const managed = `${home}/.config/example.conf`;
+    const missing = `${home}/.config/later.conf`;
+    const settingsSeen = [];
+    const fake = (key, available = true) => ({
+        key, label: key, description: '', isAvailable: () => available, managedFiles: () => [managed, missing],
+        snapshotSettings: () => ({ [`${key}/value`]: 'old' }), restoreSettings: values => settingsSeen.push([key, values]),
+        apply: appearance => { if (key === 'broken') throw new Error('boom'); files.writeText(managed, `applied ${appearance.icons.theme}\n`); files.writeText(missing, 'new\n'); },
+    });
+    const backendsUsed = [fake('first'), fake('broken'), fake('away', false)];
+    files.writeText(managed, 'before\n');
+    const create = new actions.CreateBackup(backupConfiguration, backendsUsed, files);
+    const list = new actions.ListBackups(backupConfiguration, files);
+    const logger = new Logger('test');
+    logger.error = () => {};
+    const apply = new actions.ApplyAppearance(backendsUsed, synchronization, { build: (variant, color) => `${variant}+${color}` }, create, list, appearances, logger);
+    const look = appearances.create();
+    look.name = 'Glass';
+    look.icons.theme = 'Papirus';
+    const report = apply.execute(look);
+    const backups = list.execute();
+    check('the original is kept first, then one before applying', backups.length === 2 && backups[0].isOriginal && backups[1].label === 'Before applying “Glass”' && report.backupIdentifier === backups[1].identifier, JSON.stringify(backups));
+    same('each target reported', report.results.map(result => [result.target, result.succeeded]), [['folder_colors', true], ['first', true], ['broken', false]]);
+    check('targets get the recolored folders', (files.readText(managed) ?? '').startsWith('applied Papirus'), files.readText(managed));
+    const manifest = JSON.parse(files.readText(`${backups[0].path}/manifest.json`));
+    same('the manifest reads like Chameleon\'s', [Object.keys(manifest), manifest.files, Object.keys(manifest.settings)],
+        [['identifier', 'created_at', 'label', 'is_original', 'automatic', 'files', 'settings'], [{ path: managed, existed: true, stored: '0000' }, { path: missing, existed: false, stored: '0001' }], ['first', 'broken']]);
+    new actions.RestoreBackup(backupConfiguration, backendsUsed, files, logger).execute('original');
+    check('restoring brings files back and takes new ones away', files.readText(managed) === 'before\n' && !files.exists(missing));
+    same('restoring gives targets their settings', settingsSeen.map(([key]) => key), ['first', 'broken']);
+    let kept = false;
+    try { new actions.DeleteBackup(backupConfiguration, files).execute('original'); } catch (error) { kept = error.message.includes('original'); }
+    check('the original backup cannot be deleted', kept);
+    new actions.DeleteBackup(backupConfiguration, files).execute(backups[1].identifier);
+    check('a backup can be deleted', list.execute().length === 1);
+    for (let index = 0; index < 17; index++)
+        create.execute(`automatic ${index}`, false, true);
+    check('automatic backups are pruned to fifteen', list.execute().length === 16, String(list.execute().length));
+    files.removeTree(home);
+}
+{
+    const home = GLib.dir_make_tmp('theme-my-gnome-XXXXXX');
+    const profileConfiguration = new Configuration({ HOME: home });
+    const save = new actions.SaveProfile(profileConfiguration, codec, files);
+    const look = appearances.create();
+    look.name = 'Évening Glow!';
+    look.colors.accent = '#e66100';
+    const saved = save.execute(look);
+    check('profiles are named by slug', saved.path.endsWith('/theme-my-gnome/profiles/vening-glow.json'), saved.path);
+    const exported = new actions.ExportProfile(codec, files).execute(look, `${home}/out/share.txt`);
+    check('exports end in .json', exported === `${home}/out/share.json`);
+    const untitled = appearances.create();
+    files.writeText(`${home}/Night Owl.json`, codec.dumps(untitled));
+    const imported = new actions.ImportProfile(codec, save, files).execute(`${home}/Night Owl.json`);
+    check('imported untitled profiles take the file name', imported.name === 'Night Owl');
+    const listed = new actions.ListProfiles(profileConfiguration, files).execute();
+    // Sorted as Chameleon sorted them: by code point, so accented names come last.
+    same('profiles listed by name', listed.map(profile => profile.name), ['Night Owl', 'Évening Glow!']);
+    check('a profile loads back', new actions.LoadProfile(codec, files).execute(listed[1]).colors.accent === '#e66100');
+    new actions.DeleteProfile(files).execute(listed[0]);
+    check('a profile can be deleted', new actions.ListProfiles(profileConfiguration, files).execute().length === 1);
+    files.removeTree(home);
+}
+
 const canRebuild = GLib.find_program_in_path('glib-compile-resources') !== null
     && GLib.spawn_command_line_sync("python3 -c 'from gi.repository import Gio'")[3] === 0;
 if (canRebuild) {
