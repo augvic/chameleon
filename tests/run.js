@@ -596,6 +596,195 @@ const { Logger } = await import(`file://${root}/logger/index.js`);
     files.removeTree(home);
 }
 
+// ── Reopening apps around a change: desktop entries, /proc, windows ──────
+const { AppProcesses } = await import(`file://${root}/environment/index.js`);
+{
+    const home = GLib.dir_make_tmp('theme-my-gnome-XXXXXX');
+    const reopenConfiguration = new Configuration({ HOME: home, XDG_DATA_DIRS: `${home}/none` });
+    const entryFile = (name, text) => files.writeText(`${home}/.local/share/applications/${name}`, `[Desktop Entry]\nType=Application\n${text}`);
+    entryFile('org.gnome.Calculator.desktop', 'Name=Calculator\nExec=gnome-calculator %U\nCategories=GNOME;Utility;\n');
+    entryFile('firefox.desktop', 'Name=Firefox\nExec=firefox %u\nStartupWMClass=Navigator\n');
+    entryFile('org.gnome.Console.desktop', 'Name=Console\nExec=kgx\nCategories=System;TerminalEmulator;\n');
+    entryFile('org.gnome.Nautilus.desktop', 'Name=Files\nExec=nautilus --new-window\n');
+    entryFile('org.kde.dolphin.desktop', 'Name=Dolphin\nExec=dolphin %u\n');
+    entryFile('bitwarden.desktop', 'Name=Bitwarden\nExec=bitwarden\n');
+    entryFile('org.gnome.Software.desktop', 'Name=Software\nExec=gnome-software %U\n');
+    entryFile('org.keepassxc.KeePassXC.desktop', 'Name=KeePassXC\nExec=keepassxc\n');
+    entryFile('org.gnome.Ptyxis.desktop', 'Name=Ptyxis\nExec=ptyxis\nCategories=TerminalEmulator;\n');
+    const entries = new catalogs.DesktopEntries(reopenConfiguration, ini, files);
+    const calculator = entries.find('org.gnome.Calculator.desktop');
+    check('desktop entries by id', calculator?.name === 'Calculator' && eq(calculator.command, ['gnome-calculator']));
+    check('desktop entries without the suffix', entries.find('org.gnome.Calculator')?.path === calculator.path);
+    check('desktop entries by window class', entries.find('Navigator')?.name === 'Firefox');
+    check('desktop entries keep categories', entries.find('org.gnome.Console').categories.includes('TerminalEmulator'));
+    check('unknown apps have no entry', entries.find('no.such.App') === null);
+
+    const proc = `${home}/proc`;
+    const processFolder = (pid, libraries, unit = `app-gnome-x-${pid}.scope`, command = 'x', executable = '') => {
+        files.writeText(`${proc}/${pid}/maps`, `/usr/lib/${libraries}.so\n`);
+        files.writeText(`${proc}/${pid}/cgroup`, `0::/user.slice/user@1000.service/app.slice/${unit}\n`);
+        files.writeText(`${proc}/${pid}/cmdline`, `${command.split(' ').join('\0')}\0`);
+        files.writeText(`${proc}/${pid}/stat`, `${pid} (x y) S 1 2 3\n`);
+        if (executable)
+            Gio.File.new_for_path(`${proc}/${pid}/exe`).make_symbolic_link(executable, null);
+    };
+    /** Virtual time: every wait passes at once. */
+    class FakeClock {
+        constructor() { this.time = 0; }
+        now() { return this.time; }
+        sleep(milliseconds) { this.time += milliseconds; return Promise.resolve(); }
+    }
+    /** Kills by taking the process's folder away, unless it is stuck. */
+    class FakeControl {
+        constructor(stuck = new Set()) { this.stuck = stuck; this.calls = []; this.killed = []; }
+        kill(pids) { this.killed.push(...pids); for (const pid of pids) if (!this.stuck.has(pid)) files.removeTree(`${proc}/${pid}`); }
+        stopUnit(unit) { this.calls.push(['stop', unit]); }
+        resetFailedUnit(unit) { this.calls.push(['reset-failed', unit]); }
+    }
+    class FakeWindows {
+        constructor(listed) { this.listed = listed; this.closed = []; this.placed = []; }
+        windows() { return this.listed; }
+        close(apps) { this.closed.push([...apps]); }
+        place(plan) { this.placed.push(plan.map(window => window.app)); }
+    }
+    class FakeLauncher {
+        constructor(windows) { this.windows = windows; this.opened = []; this.started = []; }
+        open(relaunch) { this.opened.push(relaunch.app); this.windows.listed = [...this.windows.listed, ...relaunch.windows]; }
+        startInBackground(command) { this.started.push([...command]); }
+    }
+    const window = (app, pid) => ({ app, pid, x: 10, y: 20, width: 300, height: 200, workspace: 1, maximized: false, fullscreen: false, minimized: false });
+    const uid = new Gio.Credentials().get_unix_user();
+    const setup = ({ listed = [], stuck = new Set(), autostart = [] } = {}) => {
+        const clock = new FakeClock();
+        const control = new FakeControl(stuck);
+        const windows = new FakeWindows(listed);
+        const launcher = new FakeLauncher(windows);
+        const processes = new AppProcesses(files, control, clock, uid, -1, proc);
+        return { clock, control, windows, launcher, processes, reopen: new actions.ReopenApps(windows, entries, processes, launcher, clock, files, autostart) };
+    };
+
+    processFolder(1, 'libadwaita-1');
+    processFolder(2, 'libQt6Widgets');
+    processFolder(3, 'libadwaita-1');
+    processFolder(4, 'libgtk-3');
+    processFolder(6, 'libadwaita-1');
+    {
+        const { reopen } = setup({ listed: [window('org.gnome.Nautilus.desktop', 1), window('org.kde.dolphin', 2), window('org.gnome.Console.desktop', 3),
+            window('bitwarden.desktop', 4), window('unknown.App', 6)] });
+        same('only apps that need a restart and can come back are offered',
+            reopen.candidates().filter(relaunch => !relaunch.background).map(relaunch => [relaunch.app, relaunch.name, relaunch.pids]),
+            [['org.gnome.Nautilus.desktop', 'Files', [1]], ['org.kde.dolphin', 'Dolphin', [2]]]);
+    }
+    files.removeTree(proc);
+
+    const autostart = `${home}/autostart`;
+    files.writeText(`${autostart}/org.keepassxc.KeePassXC.desktop`, '[Desktop Entry]\nExec=keepassxc\n');
+    processFolder(10, 'libadwaita-1', 'app-gnome-org.gnome.Software-10.scope', 'gnome-software --gapplication-service');
+    processFolder(11, 'libadwaita-1', 'dbus-:1.2-org.gnome.Nautilus@0.service', 'nautilus --gapplication-service');
+    processFolder(12, 'libQt6Widgets', 'app-flatpak-org.keepassxc.KeePassXC-12.scope', 'keepassxc');
+    processFolder(13, 'libadwaita-1', 'app-gnome-org.gnome.Calculator-13.scope', 'gnome-calculator');
+    processFolder(14, 'libadwaita-1', 'app-org.gnome.Ptyxis-14.scope', 'ptyxis --gapplication-service');
+    processFolder(15, 'libgtk-3.so.0', 'app-gnome-org.gnome.Evolution\\x2dalarm\\x2dnotify-15.scope', 'evolution-alarm-notify');
+    processFolder(16, 'libadwaita-1', 'xdg-desktop-portal-gnome.service', 'xdg-desktop-portal-gnome');
+    processFolder(17, 'libQt6Widgets', 'app-org.kde.dolphin@autostart.service', 'dolphin --daemon');
+    processFolder(18, 'libadwaita-1', 'app-gnome-org.gnome.Software-10.scope', 'gnome-software-helper');
+    {
+        const { reopen } = setup({ listed: [window('org.gnome.Calculator.desktop', 13)], autostart: [autostart] });
+        // Software and Dolphin come back in the background as they ran; KeePassXC as it starts at login; Files when
+        // D-Bus next needs it. The calculator has a window; terminals, GTK 3 apps and desktop services are left alone.
+        same('apps in the background are found through their systemd unit',
+            reopen.candidates().filter(relaunch => relaunch.background).map(relaunch => [relaunch.name, relaunch.pids, relaunch.command]),
+            [['Software', [10, 18], ['gnome-software', '--gapplication-service']], ['Files', [11], []], ['KeePassXC', [12], ['keepassxc']], ['Dolphin', [17], ['dolphin', '--daemon']]]);
+    }
+    files.removeTree(proc);
+
+    processFolder(1, 'libadwaita-1');
+    processFolder(2, 'libQt6Widgets');
+    processFolder(3, 'libadwaita-1', 'gnome-software.service');
+    processFolder(4, 'libadwaita-1');
+    {
+        const { reopen, control, windows, launcher } = setup({ stuck: new Set([2]) });
+        const relaunch = (app, pid, extra = {}) => ({ app, name: app, desktopFile: `/${app}.desktop`, command: ['x'], windows: [window(app, pid)], pids: pid ? [pid] : [], background: false, ...extra });
+        const relaunches = [relaunch('quick', 1), relaunch('stuck', 2),
+            relaunch('software', 3, { command: ['gnome-software', '--gapplication-service'], windows: [], background: true }),
+            relaunch('files', 4, { command: [], windows: [], background: true }), relaunch('no-pid', 0)];
+        const steps = [];
+        const result = await reopen.around(relaunches, async () => { steps.push('applied'); return 'report'; });
+        check('the change runs between ending and reopening', result === 'report' && eq(steps, ['applied']));
+        same('apps are killed and windows without a process closed', [control.killed, windows.closed], [[1, 2, 3, 4], [['no-pid']]]);
+        same('a service is stopped before the kill and forgiven after', control.calls, [['stop', 'gnome-software.service'], ['reset-failed', 'gnome-software.service']]);
+        same('windows are put back, background apps started as they ran', [windows.placed, launcher.opened, launcher.started],
+            [[['quick', 'no-pid']], ['quick', 'no-pid'], [['gnome-software', '--gapplication-service']]]);
+        files.removeTree(`${proc}/2`);
+        for (let turn = 0; turn < 5; turn++)
+            await Promise.resolve();
+        same('a process still there after the kill is reopened once it is gone', launcher.opened, ['quick', 'no-pid', 'stuck']);
+    }
+    files.removeTree(proc);
+
+    processFolder(1, 'libadwaita-1', 'app-gnome-x-1.scope', 'x', '/usr/bin/gnome-software');
+    processFolder(2, 'libadwaita-1', 'app-gnome-x-2.scope', 'x', '/usr/bin/python3.14');
+    processFolder(7, 'libadwaita-1', 'app-gnome-x-7.scope', 'x', '/usr/bin/gnome-software');
+    processFolder(8, 'libadwaita-1', 'app-gnome-x-8.scope', 'x', '/usr/bin/python3.14');
+    {
+        const { reopen, control } = setup();
+        const background = (app, pid) => ({ app, name: app, desktopFile: `/${app}.desktop`, command: [], windows: [], pids: [pid], background: true });
+        await reopen.around([background('software', 1), background('script', 2)], async () => {
+            files.removeTree(`${proc}/1`);
+            files.removeTree(`${proc}/2`);
+        });
+        // The new Software is ended; a Python process is not taken for the Python app that was closed.
+        same('apps started again meanwhile are ended before reopening', control.killed, [1, 2, 7]);
+    }
+    files.removeTree(proc);
+
+    processFolder(30, 'libadwaita-1');
+    {
+        const { reopen, clock, windows } = setup();
+        const arrivals = [['files', 3], ['files', 30], ['calculator', 5]];
+        let lists = 0;
+        windows.windows = () => { lists++; return arrivals.filter(([, after]) => lists > after).map(([app], index) => window(app, 100 + index)); };
+        const relaunch = (app, count) => ({ app, name: app, desktopFile: '/x', command: ['x'], windows: Array.from({ length: count }, () => window(app, 30)), pids: [], background: false });
+        await reopen.waitForWindows([relaunch('files', 2), relaunch('calculator', 1)]);
+        // Every app shows a window after five lists; Files then gets one more second for its second window.
+        check('waiting for windows gives several windows a little longer', clock.now() >= 1000 && clock.now() < 2000, String(clock.now()));
+        clock.time = 0;
+        await reopen.waitForWindows([relaunch('never', 1)]);
+        check('an app that never shows a window cannot hold the screen', clock.now() >= 8000 && clock.now() < 8200, String(clock.now()));
+    }
+    {
+        const unreaped = `${proc}/40`;
+        files.writeText(`${unreaped}/stat`, '40 (gone) Z 1 2 3\n');
+        check('unreaped processes count as gone', !new AppProcesses(files, new FakeControl(), new FakeClock(), uid, -1, proc).isRunning(40));
+        files.writeText(`${unreaped}/cgroup`, '0::/user.slice/user@1000.service/app.slice/org.gnome.Shell@user.service\n');
+        check("the desktop's own services are never stopped", new AppProcesses(files, new FakeControl(), new FakeClock(), uid, -1, proc).service(40) === '');
+    }
+    files.removeTree(home);
+}
+
+// ── The worker, end to end ───────────────────────────────────────────────
+{
+    const { WorkerClient } = await import(`file://${root}/environment/index.js`);
+    const home = GLib.dir_make_tmp('theme-my-gnome-XXXXXX');
+    const profile = appearances.create();
+    profile.name = 'Glass';
+    profile.colors.accent = '#e66100';
+    profile.wallpaper.desktop = '/pictures/glass.png';
+    files.writeText(`${home}/.local/share/theme-my-gnome/profiles/glass.json`, codec.dumps(profile));
+    files.writeText(`${home}/.local/share/theme-my-gnome/profiles/broken.json`, '{');
+    GLib.setenv('XDG_DATA_HOME', `${home}/.local/share`, true);
+    GLib.setenv('XDG_CONFIG_HOME', `${home}/.config`, true);
+    GLib.setenv('XDG_DATA_DIRS', `${system}/usr-share`, true);
+    const quiet = { info: () => {}, warn: () => {}, error: () => {} };
+    const described = await new WorkerClient(`${root}/worker.js`, quiet).run({ command: 'describe' });
+    same('the worker describes the profiles for the switcher', described.profiles.map(summary => [summary.name, summary.accent, summary.wallpaper, summary.dark]),
+        [['Glass', '#e66100', '/pictures/glass.png', false]]);
+    let refused = '';
+    try { await new WorkerClient(`${root}/worker.js`, quiet).run({ command: 'apply', profile: '{', skipping: [] }); } catch (error) { refused = error.message; }
+    check('the worker reports what went wrong', refused.length > 0, refused);
+    files.removeTree(home);
+}
+
 const canRebuild = GLib.find_program_in_path('glib-compile-resources') !== null
     && GLib.spawn_command_line_sync("python3 -c 'from gi.repository import Gio'")[3] === 0;
 if (canRebuild) {

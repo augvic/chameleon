@@ -14,3 +14,4 @@ export { QT_STYLE_PLUGIN_DIRECTORIES, QtStyles } from './qt_styles/index.js';
 export { Sorting } from './sorting/index.js';
 export { ThemeDirectories } from './theme_directories/index.js';
 export { Wallpapers } from './wallpapers/index.js';
+export { DesktopEntries } from './desktop_entries/index.js';

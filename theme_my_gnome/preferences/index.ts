@@ -30,6 +30,15 @@ export class Preferences {
         this.settings.set_boolean('login-screen-unattended', allowed);
     }
 
+    /** The stylesheet laid over GNOME Shell's theme by the last look applied, or '' for none. */
+    shellStylesheet(): string {
+        return this.settings.get_string('shell-stylesheet');
+    }
+
+    setShellStylesheet(path: string): void {
+        this.settings.set_string('shell-stylesheet', path);
+    }
+
     declinedAddOns(): Set<string> {
         return new Set(this.settings.get_strv('declined-add-ons'));
     }

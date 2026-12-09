@@ -1,0 +1,4 @@
+// What only exists inside GNOME Shell: kept apart so the worker and the tests never load Meta, Shell or St.
+export { ShellLauncher } from './shell_launcher/index.js';
+export { StShellStyles } from './shell_styles/index.js';
+export { ShellWindows } from './shell_windows/index.js';

@@ -61,6 +61,24 @@ export class FileSystem {
         GLib.mkdir_with_parents(path, 0o755);
     }
 
+    /** The user id owning the entry, or null when it is gone. */
+    owner(path: string): number | null {
+        try {
+            return Gio.File.new_for_path(path).query_info('unix::uid', Gio.FileQueryInfoFlags.NOFOLLOW_SYMLINKS, null).get_attribute_uint32('unix::uid');
+        } catch {
+            return null;
+        }
+    }
+
+    /** Where a symbolic link points, or null when it is none or cannot be read. */
+    linkTarget(path: string): string | null {
+        try {
+            return Gio.File.new_for_path(path).query_info('standard::symlink-target', Gio.FileQueryInfoFlags.NOFOLLOW_SYMLINKS, null).get_symlink_target();
+        } catch {
+            return null;
+        }
+    }
+
     /** Copies a file, keeping its permissions and times. */
     copy(source: string, target: string): void {
         this.makeDirectories(GLib.path_get_dirname(target));

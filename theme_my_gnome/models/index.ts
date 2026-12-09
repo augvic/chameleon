@@ -16,3 +16,7 @@ export { DisplayManager } from './display_manager/index.js';
 export { ApplyReport, BackendResult } from './apply_report/index.js';
 export { BackupEntry } from './backup_entry/index.js';
 export { ProfileEntry } from './profile_entry/index.js';
+export type { AppProcess } from './app_process/index.js';
+export type { AppRelaunch } from './app_relaunch/index.js';
+export type { DesktopEntry } from './desktop_entry/index.js';
+export type { OpenWindow } from './open_window/index.js';

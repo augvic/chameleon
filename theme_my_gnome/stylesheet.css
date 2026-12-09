@@ -1,1 +1,48 @@
 /* Shell-side styles of Theme My GNOME. */
+
+/* The quick switcher's cards. */
+.theme-my-gnome-card {
+    spacing: 8px;
+    padding: 4px;
+}
+
+.theme-my-gnome-thumbnail {
+    border-radius: 10px;
+}
+
+.theme-my-gnome-thumbnail.dark {
+    background-color: #242424;
+}
+
+.theme-my-gnome-thumbnail.light {
+    background-color: #fafafa;
+}
+
+.theme-my-gnome-card-name {
+    font-weight: bold;
+}
+
+.theme-my-gnome-card-details {
+    spacing: 6px;
+    font-size: smaller;
+}
+
+.theme-my-gnome-accent {
+    width: 10px;
+    height: 10px;
+    border-radius: 5px;
+}
+
+/* The question before reopening apps. */
+.theme-my-gnome-reopen-apps {
+    padding: 0 24px 12px;
+}
+
+.theme-my-gnome-reopen-note {
+    padding: 0 24px 12px;
+    font-size: smaller;
+}
+
+.theme-my-gnome-reopen .check-box {
+    padding: 0 24px 12px;
+}

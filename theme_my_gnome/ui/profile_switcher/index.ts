@@ -1,0 +1,232 @@
+import Gio from 'gi://Gio';
+import Meta from 'gi://Meta';
+import Shell from 'gi://Shell';
+
+import * as Main from 'resource:///org/gnome/shell/ui/main.js';
+
+import type { ReopenApps } from '../../actions/index.js';
+import type { Clock, FileSystem, ProfileSummary, WorkerClient, WorkerReplies } from '../../environment/index.js';
+import type { Logger } from '../../logger/index.js';
+import type { Preferences } from '../../preferences/index.js';
+import type { StShellStyles } from '../../shell_environment/index.js';
+import type { ReopenPrompt } from '../reopen_prompt/index.js';
+import type { ScreenFade } from '../screen_fade/index.js';
+import { ProfileSwitcherPopup } from './switcher_popup/index.js';
+
+const SHORTCUT_KEY = 'quick-switch';
+const VEIL_IN_MILLISECONDS = 320;
+const VEIL_OUT_MILLISECONDS = 600;
+const MINIMUM_VEIL_MILLISECONDS = 350;
+/** GNOME Shell cross-fades a new wallpaper for about a second; it finishes behind the black veil. */
+const WALLPAPER_SETTLE_MILLISECONDS = 1100;
+/** The Shell and open apps redraw in their new colors shortly after the settings change. */
+const DESKTOP_SETTLE_MILLISECONDS = 500;
+/** Never leave the screen dark for long, even if applying hangs. */
+const APPLY_TIMEOUT_MILLISECONDS = 12_000;
+
+type Applied = WorkerReplies['apply'];
+
+/**
+ * Switching profiles never shows anything half done: the whole screen first fades to black, and only then is the
+ * profile applied, so panels and apps reload unseen; once everything has settled, the screen fades back in, finished.
+ * The quick switcher opens on the shortcut; Theme My GNOME's own window asks for a switch over D-Bus.
+ */
+export class ProfileSwitcher {
+    private profiles: ProfileSummary[] | null = null;
+    private loading: Promise<ProfileSummary[]> | null = null;
+    private popup: InstanceType<typeof ProfileSwitcherPopup> | null = null;
+    private busy = false;
+    private bound = false;
+    private settingsChanged = 0;
+    private monitor: Gio.FileMonitor | null = null;
+
+    constructor(
+        private readonly settings: Gio.Settings,
+        private readonly preferences: Preferences,
+        private readonly worker: WorkerClient,
+        private readonly reopenApps: ReopenApps,
+        private readonly prompt: ReopenPrompt,
+        private readonly fade: ScreenFade,
+        private readonly shellStyles: StShellStyles,
+        private readonly clock: Clock,
+        private readonly fileSystem: FileSystem,
+        private readonly logger: Logger,
+        private readonly profilesDirectory: string,
+    ) {}
+
+    enable(): void {
+        const stylesheet = this.preferences.shellStylesheet();
+        if (stylesheet)
+            this.shellStyles.load(stylesheet);
+        this.settingsChanged = this.settings.connect('changed', (_settings, key: string) => {
+            if (key === SHORTCUT_KEY || key === 'quick-switch-enabled')
+                this.bindShortcut();
+        });
+        this.bindShortcut();
+        this.fileSystem.makeDirectories(this.profilesDirectory);
+        this.monitor = Gio.File.new_for_path(this.profilesDirectory).monitor_directory(Gio.FileMonitorFlags.NONE, null);
+        this.monitor.connect('changed', () => {
+            this.profiles = null;
+        });
+        void this.summaries();
+    }
+
+    disable(): void {
+        this.unbindShortcut();
+        if (this.settingsChanged)
+            this.settings.disconnect(this.settingsChanged);
+        this.settingsChanged = 0;
+        this.monitor?.cancel();
+        this.monitor = null;
+        this.popup?.destroy();
+        this.popup = null;
+        this.prompt.destroy();
+        this.fade.destroy();
+        this.shellStyles.clear();
+    }
+
+    /** Switches to the profile saved at this path, as the quick switcher would. */
+    async switchTo(path: string): Promise<void> {
+        const profile = (await this.summaries()).find(candidate => candidate.path === path);
+        if (profile === undefined)
+            throw new Error(`No profile is saved at ${path}.`);
+        await this.apply(profile);
+    }
+
+    private bindShortcut(): void {
+        this.unbindShortcut();
+        if (!this.preferences.quickSwitch().enabled)
+            return;
+        const action = Main.wm.addKeybinding(SHORTCUT_KEY, this.settings, Meta.KeyBindingFlags.NONE, Shell.ActionMode.NORMAL | Shell.ActionMode.OVERVIEW,
+            (_display: Meta.Display, _window: Meta.Window, _event: unknown, binding: Meta.KeyBinding) => void this.pressed(action, binding));
+        this.bound = action !== Meta.KeyBindingAction.NONE;
+    }
+
+    private unbindShortcut(): void {
+        if (this.bound)
+            Main.wm.removeKeybinding(SHORTCUT_KEY);
+        this.bound = false;
+    }
+
+    private summaries(): Promise<ProfileSummary[]> {
+        if (this.profiles !== null)
+            return Promise.resolve(this.profiles);
+        this.loading ??= this.worker.run({ command: 'describe' }).then(reply => {
+            this.profiles = reply.profiles;
+            return reply.profiles;
+        }).catch(error => {
+            this.logger.error('Could not read the profiles', error);
+            return [];
+        }).finally(() => {
+            this.loading = null;
+        });
+        return this.loading;
+    }
+
+    private async pressed(action: number, binding: Meta.KeyBinding): Promise<void> {
+        if (this.busy || this.popup !== null)
+            return;
+        const profiles = await this.summaries();
+        if (profiles.length < 2) {
+            Main.notify('Theme My GNOME', 'Save at least two profiles to switch between them.');
+            return;
+        }
+        const current = Math.max(0, profiles.findIndex(profile => profile.path === this.preferences.currentProfile()));
+        const popup = new ProfileSwitcherPopup(profiles, current, action, {
+            chosen: index => {
+                this.popup = null;
+                void this.apply(profiles[index]!).catch(error => this.logger.error('Switching profiles failed', error));
+            },
+            cancelled: () => {
+                this.popup = null;
+            },
+        });
+        this.popup = popup;
+        if (!popup.show(false, binding.get_name(), binding.get_mask()))
+            popup.destroy();
+    }
+
+    /** Whether open apps need reopening to show the profile; reapplying the profile in use counts, to fix what did not take. */
+    private lookChanges(profile: ProfileSummary, current: ProfileSummary | undefined): boolean {
+        return current === undefined || current.path === profile.path || current.look !== profile.look;
+    }
+
+    private async apply(profile: ProfileSummary): Promise<void> {
+        if (this.busy)
+            return;
+        this.busy = true;
+        try {
+            await this.switchProfile(profile);
+        } finally {
+            this.busy = false;
+            this.profiles = null;
+        }
+    }
+
+    private async switchProfile(profile: ProfileSummary): Promise<void> {
+        const current = (this.profiles ?? []).find(candidate => candidate.path === this.preferences.currentProfile());
+        this.logger.info(`${current?.path === profile.path ? 'Reapplying' : 'Switching to'} ${profile.name}`);
+        const relaunches = this.lookChanges(profile, current) ? await this.prompt.choose() : [];
+        if (relaunches === null) {
+            this.logger.info('Switching cancelled');
+            return;
+        }
+        const text = this.fileSystem.readText(profile.path);
+        if (text === null) {
+            Main.notifyError('Theme My GNOME', `Could not read the profile ${profile.name}.`);
+            return;
+        }
+        const skipping = await this.updateLoginScreenFirst(text);
+        await this.fade.down(VEIL_IN_MILLISECONDS);
+        const blackAt = this.clock.now();
+        const settle = Math.max(DESKTOP_SETTLE_MILLISECONDS, current?.wallpaper !== profile.wallpaper ? WALLPAPER_SETTLE_MILLISECONDS : 0);
+        let appliedAt = 0;
+        const work = this.reopenApps.around(relaunches, () => this.worker.run({ command: 'apply', profile: text, skipping })).then(reply => {
+            appliedAt = this.clock.now();
+            this.finish(profile, reply);
+            return reply;
+        });
+        work.catch(error => {
+            appliedAt = this.clock.now();
+            this.logger.error('Applying the profile failed', error);
+        });
+        await Promise.race([work.catch(() => null), this.clock.sleep(APPLY_TIMEOUT_MILLISECONDS)]);
+        if (appliedAt === 0)
+            this.logger.warn('Applying the profile is taking too long; showing the screen again');
+        const now = this.clock.now();
+        const wait = appliedAt === 0 ? 0 : Math.max(MINIMUM_VEIL_MILLISECONDS - (now - blackAt), settle - (now - appliedAt));
+        if (wait > 0)
+            await this.clock.sleep(wait);
+        await this.fade.up(VEIL_OUT_MILLISECONDS);
+    }
+
+    /**
+     * The login screen needs the administrator password: it is updated on its own before the screen goes dark, so the
+     * system's password dialog is in plain sight.
+     */
+    private async updateLoginScreenFirst(profile: string): Promise<string[]> {
+        try {
+            if (!(await this.worker.run({ command: 'login-screen-needs-password', profile })).needsPassword)
+                return [];
+            const { result } = await this.worker.run({ command: 'update-login-screen', profile });
+            if (!result.succeeded)
+                this.logger.warn(`The login screen was not updated: ${result.message}`);
+        } catch (error) {
+            this.logger.error('Updating the login screen failed', error);
+        }
+        return ['login_screen'];
+    }
+
+    private finish(profile: ProfileSummary, reply: Applied): void {
+        this.preferences.setCurrentProfile(profile.path);
+        if (reply.shellStylesheet !== null) {
+            if (reply.shellStylesheet)
+                this.shellStyles.load(reply.shellStylesheet);
+            else
+                this.shellStyles.clear();
+            this.preferences.setShellStylesheet(reply.shellStylesheet);
+        }
+        for (const failure of reply.results.filter(result => !result.succeeded))
+            this.logger.warn(`${failure.label} failed: ${failure.message}`);
+    }
+}

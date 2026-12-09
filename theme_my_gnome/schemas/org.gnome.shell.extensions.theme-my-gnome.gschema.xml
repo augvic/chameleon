@@ -27,6 +27,11 @@
       <default>false</default>
       <summary>Whether the login screen may be updated without asking for the password</summary>
     </key>
+    <key name="shell-stylesheet" type="s">
+      <default>''</default>
+      <summary>The stylesheet laid over GNOME Shell's theme</summary>
+      <description>Written when a look is applied, and loaded again each time the extension starts.</description>
+    </key>
     <key name="declined-add-ons" type="as">
       <default>[]</default>
       <summary>Add-ons the user asked not to be offered again</summary>

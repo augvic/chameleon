@@ -11,6 +11,8 @@ export { ImportProfile } from './import_profile/index.js';
 export { ListBackups } from './list_backups/index.js';
 export { ListProfiles } from './list_profiles/index.js';
 export { LoadProfile } from './load_profile/index.js';
+export { ReopenApps } from './reopen_apps/index.js';
+export type { AppLauncher, OpenWindows } from './reopen_apps/index.js';
 export { RestoreBackup } from './restore_backup/index.js';
 export { SaveCustomScheme } from './save_custom_scheme/index.js';
 export type { SchemeChoice } from './save_custom_scheme/index.js';
