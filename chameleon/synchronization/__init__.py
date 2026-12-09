@@ -3,10 +3,13 @@ import copy
 import hashlib
 
 from ..catalog import ColorSchemes, GtkThemes, IconFamilies, KvantumThemes, QtPlatformThemes, QtStyles
-from ..models import Appearance, CustomScheme, Desktop, ToolkitChoices
+from ..models import Appearance, ColorSchemeEntry, CustomScheme, Desktop, ToolkitChoices
 from ..palette import CustomSchemeBuilder
 
 GTK_THEME = "Adwaita"
+# Kvantum's GNOME-like themes, the base of a translucent scheme's Qt theme (KvantumSchemeTheme draws it).
+TRANSLUCENT_BASES = {False: ("KvGnome",), True: ("KvGnomeDark",)}
+TRANSLUCENT_PREFIX = "Chameleon-Qt-"
 
 
 class Synchronization:
@@ -45,7 +48,7 @@ class Synchronization:
         """One scheme dresses every toolkit: Qt gets its KDE scheme, GTK gets Adwaita in its light or dark form with
         the scheme's colors laid over it, and its background decides what counts as dark everywhere else."""
         scheme = self.color_schemes.find(appearance.themes.color_scheme)
-        kvantum_theme = self.kvantum_theme(scheme.kde_name)
+        kvantum_theme = self.translucent_kvantum_theme(scheme, appearance.colors.accent) or self.kvantum_theme(scheme.kde_name)
         icons = appearance.icons.theme
         return ToolkitChoices(
             gtk_theme=GTK_THEME,
@@ -76,8 +79,19 @@ class Synchronization:
         """Named after what it shows: open GTK apps restyle only when the theme name changes."""
         if not self.adw_gtk3(dark):
             return ""
-        key = "|".join([str(dark), colors.background, colors.surface, colors.header, colors.text, accent.lower()])
+        key = "|".join([str(dark), colors.background, colors.surface, colors.header, colors.text, accent.lower(), str(colors.opacity)])
         return "Chameleon-GTK-" + hashlib.sha256(key.encode("utf-8")).hexdigest()[:10]
+
+    def translucent_kvantum_theme(self, scheme: ColorSchemeEntry, accent: str) -> str:
+        """The Kvantum theme Chameleon writes for a translucent custom scheme: only Kvantum's style draws Qt windows
+        with see-through backgrounds. Named after what it shows, as Qt apps read their theme once, when they start."""
+        colors = scheme.colors
+        if scheme.kind != "custom" or not colors.translucent or not self.kvantum_themes.style_installed():
+            return ""
+        if not any(base in self.kvantum_themes.available() for base in TRANSLUCENT_BASES[scheme.dark]):
+            return ""
+        key = "|".join([str(scheme.dark), colors.background, colors.surface, colors.header, colors.text, accent.lower(), str(colors.opacity), str(colors.blur)])
+        return TRANSLUCENT_PREFIX + hashlib.sha256(key.encode("utf-8")).hexdigest()[:10]
 
     def custom_scheme_icon_theme(self, appearance: Appearance, scheme: CustomScheme) -> str:
         """The icon variant a custom scheme gets, for previews of a scheme still being edited."""

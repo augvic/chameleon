@@ -138,7 +138,7 @@ def install_blur(configuration: Configuration) -> None:
 def test_blur_background_follows_the_style_only_where_text_does(configuration: Configuration) -> None:
     install_blur(configuration)
     runner = BlurRunner({"overview": 4, "dash-to-dock": 3, "panel": 2})
-    backend = BlurMyShell(ExtensionSettings(runner, [configuration.data_home], "blur-my-shell@aunetx", BLUR_SCHEMA), VariantDictionary(), ColorMath())
+    backend = BlurMyShell(ExtensionSettings(runner, [configuration.data_home], "blur-my-shell@aunetx", BLUR_SCHEMA), VariantDictionary(), ColorMath(), configuration.application_data / "application-blur.json")
     snapshot = backend.snapshot_settings()
     backend.apply(Appearance(), light_and_dark()[0])
     auto = {component: runner.values[(f"{BLUR_SCHEMA}.{component}", "pipeline-auto-mode")] for component, _key, _value in STYLED_COMPONENTS}
@@ -157,13 +157,13 @@ def test_blur_restores_backups_made_before_the_light_pipeline(configuration: Con
     install_blur(configuration)
     runner = BlurRunner({"overview": 4})
     runner.values[(f"{BLUR_SCHEMA}.overview", "pipeline-auto-mode")] = "true"
-    backend = BlurMyShell(ExtensionSettings(runner, [configuration.data_home], "blur-my-shell@aunetx", BLUR_SCHEMA), VariantDictionary(), ColorMath())
+    backend = BlurMyShell(ExtensionSettings(runner, [configuration.data_home], "blur-my-shell@aunetx", BLUR_SCHEMA), VariantDictionary(), ColorMath(), configuration.application_data / "application-blur.json")
     backend.restore_settings({"overview": "false"})
     assert runner.values[(f"{BLUR_SCHEMA}.overview", "pipeline-auto-mode")] == "false"
 
 
 def test_blur_not_available_without_the_extension(configuration: Configuration) -> None:
-    assert not BlurMyShell(ExtensionSettings(BlurRunner({}), [configuration.data_home], "blur-my-shell@aunetx", BLUR_SCHEMA), VariantDictionary(), ColorMath()).is_available()
+    assert not BlurMyShell(ExtensionSettings(BlurRunner({}), [configuration.data_home], "blur-my-shell@aunetx", BLUR_SCHEMA), VariantDictionary(), ColorMath(), configuration.application_data / "application-blur.json").is_available()
 
 
 class ShellRunner(FakeCommandRunner):

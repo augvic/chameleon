@@ -90,7 +90,7 @@ class ProfileSwitcher:
         self.service.confirm_requested.connect(self.commit)
         self.keys = SwitcherKeys(configuration, desktop, command_runner)
         self.fade = ScreenFade(configuration, command_runner)
-        self.reopen_prompt = ReopenPrompt(actions.reopen_apps, preferences)
+        self.reopen_prompt = ReopenPrompt(actions.reopen_apps, preferences, synchronization)
         self.relaunches: list[AppRelaunch] = []
         self.desktop_style = DesktopStyle(command_runner)
         self.desktop_style.changed.connect(self.update_tray)

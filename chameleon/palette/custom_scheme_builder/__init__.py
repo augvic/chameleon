@@ -2,6 +2,12 @@ from ...models import CustomScheme
 from ..color_math import ColorMath
 
 Sections = dict[str, dict[str, str]]
+# The backgrounds a translucent scheme lets the desktop show through: windows, views, header bars, sidebars and
+# cards. Popovers, menus and dialogs stay solid, as they float over other content they need to hide.
+GLASS = frozenset({
+    "window_bg_color", "view_bg_color", "headerbar_bg_color", "headerbar_backdrop_color", "sidebar_bg_color", "sidebar_backdrop_color",
+    "secondary_sidebar_bg_color", "card_bg_color", "theme_bg_color", "theme_base_color", "theme_unfocused_bg_color", "theme_unfocused_base_color",
+})
 STATUS_COLORS = {"ForegroundNegative": "#da4453", "ForegroundNeutral": "#f67400", "ForegroundPositive": "#27ae60"}
 
 
@@ -29,8 +35,19 @@ class CustomSchemeBuilder:
         text_contrast = abs(self.color_math.luminance(scheme.header) - self.color_math.luminance(scheme.text))
         return scheme.text if text_contrast > 0.35 else self.color_math.readable_foreground(scheme.header)
 
+    def glass(self, colors: dict[str, str], scheme: CustomScheme) -> dict[str, str]:
+        """The scheme's colors with the backgrounds in GLASS at the scheme's opacity, as rgba() both GTK 3 and GTK 4
+        read, in named colors and CSS variables alike."""
+        if not scheme.translucent:
+            return colors
+        return {name: self.rgba(value, scheme.alpha) if name in GLASS else value for name, value in colors.items()}
+
+    def rgba(self, color: str, alpha: float) -> str:
+        red, green, blue = (round(channel) for channel in self.color_math.to_rgb(color))
+        return f"rgba({red}, {green}, {blue}, {alpha:.2f})"
+
     def gtk4_rules(self, scheme: CustomScheme) -> list[str]:
-        named = self.libadwaita_colors(scheme)
+        named = self.glass(self.libadwaita_colors(scheme), scheme)
         rules = [f"@define-color {name} {value};" for name, value in named.items()]
         variables = " ".join(f"--{name.replace('_', '-')}: {value};" for name, value in named.items())
         rules.append(f":root {{ {variables} }}")
@@ -52,7 +69,7 @@ class CustomSchemeBuilder:
             "unfocused_borders": self.border(scheme),
             **self.libadwaita_colors(scheme),
         }
-        return [f"@define-color {name} {value};" for name, value in colors.items()]
+        return [f"@define-color {name} {value};" for name, value in self.glass(colors, scheme).items()]
 
     def libadwaita_colors(self, scheme: CustomScheme) -> dict[str, str]:
         header_text = self.header_text(scheme)

@@ -1,3 +1,4 @@
+from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QDialog,
     QDialogButtonBox,
@@ -5,11 +6,13 @@ from PySide6.QtWidgets import (
     QHBoxLayout,
     QLabel,
     QLineEdit,
+    QSlider,
     QVBoxLayout,
     QWidget,
 )
 
 from ......models import ColorSchemeEntry, CustomScheme
+from ......serialization.custom_scheme_codec import MINIMUM_OPACITY
 from .....context import UiContext
 from .....scheme_palette import SchemeColors
 from .....widgets import ChoiceCombo, ColorButton, MockWindow
@@ -56,7 +59,15 @@ class CustomSchemeEditor(QDialog):
         self.hex_labels: dict[str, QLabel] = {}
         for role, label, hint in COLOR_ROLES:
             form.addRow(label, self.color_row(role, hint))
+        self.opacity = self.slider_row(form, "Window opacity", MINIMUM_OPACITY, 100, 100, "%")
+        self.blur = self.slider_row(form, "Blur", 0, 100, 0, "")
+        self.opacity.valueChanged.connect(lambda _value: self.blur.setEnabled(self.opacity.value() < 100))
         column.addLayout(form)
+        glass = QLabel("Below 100%, GTK and Qt windows let the desktop show through their backgrounds, blurred as much as "
+                       "the Blur slider says; text stays solid.")
+        glass.setWordWrap(True)
+        glass.setObjectName("sectionCaption")
+        column.addWidget(glass)
         note = QLabel("The accent color is shared by every scheme and set on the Accent Color page.")
         note.setWordWrap(True)
         note.setObjectName("sectionCaption")
@@ -87,6 +98,23 @@ class CustomSchemeEditor(QDialog):
         self.hex_labels[role] = hex_label
         return holder
 
+    def slider_row(self, form: QFormLayout, label: str, lowest: int, highest: int, value: int, unit: str) -> QSlider:
+        holder = QWidget()
+        row = QHBoxLayout(holder)
+        row.setContentsMargins(0, 0, 0, 0)
+        slider = QSlider(Qt.Orientation.Horizontal)
+        slider.setRange(lowest, highest)
+        slider.setPageStep(10)
+        reading = QLabel()
+        reading.setMinimumWidth(44)
+        slider.valueChanged.connect(lambda number: reading.setText(f"{number}{unit}"))
+        slider.setValue(value)
+        reading.setText(f"{value}{unit}")
+        row.addWidget(slider, 1)
+        row.addWidget(reading)
+        form.addRow(label, holder)
+        return slider
+
     def start_choices(self) -> list[tuple[str, str]]:
         return [(entry.name, entry.identifier) for entry in self.context.catalog.color_schemes.available()]
 
@@ -97,8 +125,12 @@ class CustomSchemeEditor(QDialog):
             self.start_from(start)
             if base is not None:
                 self.name.setText(f"{base.name} (custom)")
+            self.blur.setEnabled(False)
             return
         self.name.setText(existing.name)
+        self.opacity.setValue(existing.opacity)
+        self.blur.setValue(existing.blur)
+        self.blur.setEnabled(existing.translucent)
         for role in self.buttons:
             self.buttons[role].set_color(getattr(existing, role))
         self.refresh_preview()
@@ -116,7 +148,7 @@ class CustomSchemeEditor(QDialog):
         colors = self.colors()
         for role, label in self.hex_labels.items():
             label.setText(colors[role])
-        draft = CustomScheme(self.name.text() or "Preview", "preview", **colors)
+        draft = CustomScheme(self.name.text() or "Preview", "preview", colors["background"], colors["surface"], colors["header"], colors["text"])
         appearance = self.context.draft.appearance
         preview_colors: SchemeColors = self.context.scheme_palette.custom(appearance, draft)
         self.preview.show_appearance(preview_colors, appearance, self.context.synchronization.custom_scheme_icon_theme(appearance, draft))
@@ -124,7 +156,10 @@ class CustomSchemeEditor(QDialog):
     def save(self) -> None:
         colors = self.colors()
         action = self.context.actions.save_custom_scheme
-        saved = self.context.error_reporter.run(self, lambda: action.execute(self.name.text(), replacing=self.existing, **colors))
+        opacity, blur = self.opacity.value(), self.blur.value()
+        saved = self.context.error_reporter.run(
+            self, lambda: action.execute(self.name.text(), replacing=self.existing, opacity=opacity, blur=blur if opacity < 100 else 0, **colors)
+        )
         if saved is not None:
             self.saved = saved
             self.accept()

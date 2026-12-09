@@ -48,10 +48,13 @@ class MainWindow(QMainWindow):
     def __init__(self, context: UiContext) -> None:
         super().__init__()
         self.context = context
+        # Always see-through: the window paints its own background, solid or at a translucent scheme's opacity
+        # (ApplicationTheme), and the attribute only takes effect when set before the window first shows.
+        self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
         self.preview_window: PreviewWindow | None = None
         self.transition: ApplyTransition[ApplyReport] = ApplyTransition(ScreenFade(context.configuration, context.command_runner))
         self.applied_wallpaper = context.draft.appearance.wallpaper.desktop
-        self.reopen_prompt = ReopenPrompt(context.actions.reopen_apps, context.preferences)
+        self.reopen_prompt = ReopenPrompt(context.actions.reopen_apps, context.preferences, context.synchronization)
         self.applied_look = self.reopen_prompt.look(context.draft.appearance)
         application = QApplication.instance()
         if application is not None:
@@ -107,6 +110,9 @@ class MainWindow(QMainWindow):
         body.addWidget(self.sidebar)
         body.addWidget(self.stack, 1)
         central = QWidget()
+        # The window's background, painted here: a see-through window paints none of its own (ApplicationTheme).
+        central.setObjectName("chameleonSurface")
+        central.setAttribute(Qt.WidgetAttribute.WA_StyledBackground)
         column = QVBoxLayout(central)
         column.setContentsMargins(0, 0, 0, 0)
         column.setSpacing(0)

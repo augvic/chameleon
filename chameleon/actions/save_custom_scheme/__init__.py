@@ -4,6 +4,7 @@ from ...errors import SafeError
 from ...models import CustomScheme
 from ...palette import ColorMath, CustomSchemeBuilder
 from ...serialization import CustomSchemeCodec
+from ...serialization.custom_scheme_codec import MINIMUM_OPACITY
 
 
 class SaveCustomScheme:
@@ -23,7 +24,9 @@ class SaveCustomScheme:
         self.builder = builder
         self.color_math = color_math
 
-    def execute(self, name: str, background: str, surface: str, header: str, text: str, replacing: CustomScheme | None = None) -> CustomScheme:
+    def execute(
+        self, name: str, background: str, surface: str, header: str, text: str, replacing: CustomScheme | None = None, opacity: int = 100, blur: int = 0,
+    ) -> CustomScheme:
         name = name.strip()
         if not name:
             raise SafeError("Give the color scheme a name.")
@@ -39,6 +42,8 @@ class SaveCustomScheme:
             surface=self.color_math.normalize(surface),
             header=self.color_math.normalize(header),
             text=self.color_math.normalize(text),
+            opacity=max(MINIMUM_OPACITY, min(100, opacity)),
+            blur=max(0, min(100, blur)),
         )
         path = self.custom_schemes.path(slug)
         path.parent.mkdir(parents=True, exist_ok=True)

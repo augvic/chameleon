@@ -4,6 +4,9 @@ from ...configuration import Configuration
 from ...environment import CommandRunner, ManagedBlock
 from ...models import Appearance, Desktop, ToolkitChoices
 
+# Hyprland's blur size at the scheme's strongest blur; 50 gives Hyprland's own default, 8.
+STRONGEST_BLUR_SIZE = 16
+
 
 class Hyprland:
     key = "hyprland"
@@ -51,4 +54,10 @@ class Hyprland:
             ]
         if toolkits.qt_platform_theme:
             lines.append(f"env = QT_QPA_PLATFORMTHEME,{toolkits.qt_platform_theme}")
+        palette = toolkits.palette
+        if palette is not None and palette.translucent:
+            # Hyprland blurs what shows through any translucent window; a translucent scheme sets how much.
+            lines.append(f"decoration:blur:enabled = {'true' if palette.blur > 0 else 'false'}")
+            if palette.blur > 0:
+                lines.append(f"decoration:blur:size = {max(1, round(palette.blur * STRONGEST_BLUR_SIZE / 100))}")
         return "\n".join(lines) + "\n"

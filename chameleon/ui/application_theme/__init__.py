@@ -7,6 +7,9 @@ from ...synchronization import Synchronization
 from ..scheme_palette import SchemeColors, SchemePalette
 from ..style_sheet import STYLE_SHEET
 
+# How much of their own opacity the sidebar and section cards keep over a translucent window.
+LAYER = 0.4
+
 
 class ApplicationTheme:
     """Chameleon is a Qt app too: it wears the Qt color scheme, accent color and interface font it applies, from
@@ -27,12 +30,30 @@ class ApplicationTheme:
         font = QFont(appearance.fonts.interface.family)
         font.setPointSizeF(max(1.0, appearance.fonts.interface.size * appearance.fonts.scaling))
         application.setFont(font)
-        application.setStyleSheet(STYLE_SHEET + self.sidebar_rule(colors, toolkits.qt_dark))
+        alpha = toolkits.palette.alpha if toolkits.palette is not None and toolkits.palette.translucent else 1.0
+        application.setStyleSheet(STYLE_SHEET + self.surface_rules(colors, toolkits.qt_dark, alpha))
 
-    def sidebar_rule(self, colors: SchemeColors, dark: bool) -> str:
-        """The sidebar sits a step darker than the window, in light and dark schemes alike."""
+    def surface_rules(self, colors: SchemeColors, dark: bool, alpha: float) -> str:
+        """The main window paints its own background, at the scheme's opacity: Chameleon draws itself with Qt's own
+        style, which cannot make windows see-through, so a translucent scheme reaches it this way. The sidebar sits a
+        step darker than the window and sections on a card of the surface color, both as light layers over it when
+        translucent, as GTK and Kvantum draw them; pages let the window through. Dialogs and menus stay solid."""
         sidebar = self.color_math.mix(colors.window, "#000000", 0.22 if dark else 0.06)
-        return f"\nQFrame#sidebar {{ background: {sidebar}; }}\n"
+        layer = LAYER if alpha < 1.0 else 1.0
+        return (
+            f"\nQWidget#chameleonSurface {{ background: {self.rgba(colors.window, alpha)}; }}"
+            f"\nQFrame#sidebar {{ background: {self.rgba(sidebar, layer)}; }}"
+            f"\nQFrame#formSection {{ background: {self.rgba(colors.base, layer)}; }}"
+            # Lists in the window; drop-down lists are list views in popups of their own and stay solid.
+            f"\nQWidget#chameleonSurface QListWidget, QWidget#chameleonSurface QTreeWidget, QWidget#chameleonSurface QTableWidget"
+            f" {{ background: {self.rgba(colors.base, layer)}; }}"
+            "\nQWidget#chameleonSurface QListWidget#navigation { background: transparent; }"
+            "\nQScrollArea#page, QScrollArea#page > QWidget, QScrollArea#page > QWidget > QWidget { background: transparent; }\n"
+        )
+
+    def rgba(self, color: str, alpha: float) -> str:
+        red, green, blue = self.color_math.to_rgb(color)
+        return f"rgba({red}, {green}, {blue}, {round(alpha * 255)})"
 
     def palette(self, c: SchemeColors) -> QPalette:
         math = self.color_math

@@ -2,7 +2,7 @@ STYLE_SHEET = """
 QLabel#pageTitle { font-size: 20pt; font-weight: 600; }
 QLabel#pageCaption, QLabel#sectionCaption { color: palette(placeholder-text); }
 QLabel#sectionTitle { font-size: 12pt; font-weight: 600; }
-QFrame#formSection { background: palette(base); border: 1px solid palette(midlight); border-radius: 12px; }
+QFrame#formSection { border: 1px solid palette(midlight); border-radius: 12px; }
 QFrame#sidebar { border-right: 1px solid palette(midlight); }
 QListWidget#navigation { border: none; background: transparent; font-size: 11pt; outline: none; }
 QListWidget#navigation::item { padding: 8px 12px; margin: 2px 0; border-radius: 8px; }

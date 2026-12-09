@@ -21,6 +21,7 @@ from .kde_applications import KdeApplications
 from .kde_plasma import KdePlasma
 from .kde_scheme_writer import KdeSchemeWriter
 from .kvantum import Kvantum
+from .kvantum_scheme_theme import KvantumSchemeTheme
 from .login_screen import LoginScreen
 from .qt_ct import QtCt
 from .session_environment import SessionEnvironment
@@ -75,6 +76,8 @@ class Backends:
             self.qt_ct(5, configuration, environment, font_formatter, palette_builder),
             self.qt_ct(6, configuration, environment, font_formatter, palette_builder),
             KdePlasma(configuration, environment.desktop, environment.command_runner, font_formatter, color_math, environment.ini_editor, scheme_writer),
+            # Before Kvantum, which names it.
+            KvantumSchemeTheme(configuration, catalog.kvantum_themes, custom_scheme_builder, color_math),
             Kvantum(configuration, environment.ini_editor),
             KdeApplications(
                 configuration, environment.desktop, environment.ini_editor, font_formatter, scheme_writer, environment.command_runner, environment.open_windows,
@@ -89,7 +92,7 @@ class Backends:
             self.app_fonts,
             Wallpaper(configuration, environment.desktop, environment.command_runner, environment.gsettings, environment.managed_block),
             self.tiling_my_gnome,
-            BlurMyShell(environment.blur_settings, VariantDictionary(), color_math),
+            BlurMyShell(environment.blur_settings, VariantDictionary(), color_math, configuration.application_data / "application-blur.json"),
             self.login_screen,
         ]
 
@@ -122,6 +125,7 @@ __all__ = [
     "KdeSchemeWriter",
     "LoginScreen",
     "Kvantum",
+    "KvantumSchemeTheme",
     "QtCt",
     "SessionEnvironment",
     "Sway",

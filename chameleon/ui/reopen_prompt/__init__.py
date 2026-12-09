@@ -6,6 +6,7 @@ from PySide6.QtWidgets import QCheckBox, QDialog, QDialogButtonBox, QLabel, QVBo
 from ...actions import ReopenApps
 from ...models import Appearance, AppRelaunch
 from ...preferences import Preferences
+from ...synchronization import Synchronization
 
 # The answer "Not now" gives: apply, leaving the apps as they are. Rejecting (the close button, Escape) cancels.
 NOT_NOW = 2
@@ -16,13 +17,18 @@ class ReopenPrompt:
     already chose to always or never do it. Apps running in the background, with nothing open, are restarted without
     asking (unless the user chose never to). Closing the question (its close button or Escape) cancels the change."""
 
-    def __init__(self, reopen_apps: ReopenApps, preferences: Preferences) -> None:
+    def __init__(self, reopen_apps: ReopenApps, preferences: Preferences, synchronization: Synchronization) -> None:
         self.reopen_apps = reopen_apps
         self.preferences = preferences
+        self.synchronization = synchronization
 
-    def look(self, appearance: Appearance) -> tuple[str, str, str]:
-        """What open apps would show differently: the scheme, the icons and the accent."""
-        return appearance.themes.color_scheme, appearance.icons.theme, appearance.colors.accent.lower()
+    def look(self, appearance: Appearance) -> tuple[str, ...]:
+        """What open apps would show differently: the scheme, the icons and the accent, and what the scheme holds (the
+        GTK and Qt themes made from it are named after its colors and opacity), so editing the scheme in use counts."""
+        toolkits = self.synchronization.toolkits(appearance)
+        return (
+            appearance.themes.color_scheme, appearance.icons.theme, appearance.colors.accent.lower(), toolkits.gtk_scheme_theme, toolkits.kvantum_theme,
+        )
 
     def choose(self, parent: QWidget | None, before_asking: Callable[[], None] | None = None) -> list[AppRelaunch] | None:
         """The apps to close and reopen, or None when the user closed the question to cancel the change; before_asking

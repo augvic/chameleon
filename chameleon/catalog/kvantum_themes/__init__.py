@@ -26,5 +26,13 @@ class KvantumThemes:
             names.update(candidate.name for candidate in root.iterdir() if candidate.is_dir() and any(candidate.glob("*.kvconfig")))
         return sorted(names, key=str.lower)
 
+    def find(self, name: str) -> Path | None:
+        """The folder of an installed theme: the first root that has it, so the user's own copy wins."""
+        for root in self.roots():
+            folder = root / name
+            if (folder / f"{name}.kvconfig").is_file():
+                return folder
+        return None
+
     def style_installed(self) -> bool:
         return any(plugin.exists() for plugin in STYLE_PLUGINS)

@@ -7,6 +7,8 @@ from ...palette import ColorMath
 FORMAT_NAME = "chameleon-color-scheme"
 FORMAT_VERSION = 1
 COLOR_FIELDS = ("background", "surface", "header", "text")
+# The least window opacity a scheme may ask for: below it text loses the background it needs to be read.
+MINIMUM_OPACITY = 40
 
 
 class CustomSchemeCodec:
@@ -19,6 +21,8 @@ class CustomSchemeCodec:
             "version": FORMAT_VERSION,
             "name": scheme.name,
             **{field: getattr(scheme, field) for field in COLOR_FIELDS},
+            "opacity": scheme.opacity,
+            "blur": scheme.blur,
         }
         return json.dumps(document, indent=2, ensure_ascii=False) + "\n"
 
@@ -38,4 +42,12 @@ class CustomSchemeCodec:
             if not isinstance(value, str) or not self.color_math.is_valid(value):
                 raise ProfileFormatError(f"The color scheme's '{field}' color is missing or invalid.")
             colors[field] = self.color_math.normalize(value)
-        return CustomScheme(name=name.strip(), slug=slug, **colors)
+        # Schemes saved before windows could be translucent have neither: they stay opaque.
+        opacity = self.number(document.get("opacity"), 100, MINIMUM_OPACITY, 100)
+        blur = self.number(document.get("blur"), 0, 0, 100)
+        return CustomScheme(name=name.strip(), slug=slug, **colors, opacity=opacity, blur=blur)
+
+    def number(self, value: object, default: int, lowest: int, highest: int) -> int:
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            return default
+        return max(lowest, min(highest, round(value)))
