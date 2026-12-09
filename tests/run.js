@@ -300,6 +300,81 @@ same('KDE apps are told twice, then the KDE portal restarts', lastCalls, [
 same('palette then icons', bus.calls.slice(0, 2).map(call => call[2]), [[0, 0], [4, 0]]);
 files.removeTree(qtScratch);
 
+// ── Targets: fonts, cursors, session, portals, terminals, wallpaper, borders, Shell ──
+class MemoryTiling {
+    constructor() { this.values = { 'active-border': "'rgba(595959ff) rgba(00ff99ee) 120deg'" }; }
+    isAvailable() { return true; }
+    get(key) { return this.values[key] ?? null; }
+    getString(key) { const raw = this.get(key); return raw === null ? null : raw.replace(/^'|'$/g, ''); }
+    setRaw(key, value) { this.values[key] = value; return true; }
+    setString(key, value) { return this.setRaw(key, `'${value}'`); }
+}
+MemoryBus.prototype.setEnvironment = function (variables) { this.calls.push(['systemd', 'SetEnvironment', Object.entries(variables).map(([key, value]) => `${key}=${value}`)]); };
+const moreScratch = GLib.dir_make_tmp('theme-my-gnome-XXXXXX');
+for (const [relativePath, text] of Object.entries(parity.more_seeds))
+    files.writeText(`${moreScratch}/${relativePath}`, text);
+const moreConfiguration = new Configuration({ HOME: moreScratch, XDG_DATA_DIRS: `${system}/usr-share`, XDG_CURRENT_DESKTOP: 'GNOME' });
+const moreBus = new MemoryBus();
+const moreSettings = new MemorySettings();
+const tiling = new MemoryTiling();
+const launched = [];
+const moreTargets = [
+    new backends.Fontconfig(moreConfiguration, fonts, files, { spawn: argv => launched.push(argv) }),
+    new backends.CursorFallback(moreConfiguration, ini),
+    new backends.SessionEnvironment(moreConfiguration, files, moreBus),
+    new backends.XdgPortal(moreConfiguration, portals, files, moreBus),
+    new backends.AppFonts(moreConfiguration, block, fonts),
+    new backends.Wallpaper(moreSettings),
+    new backends.TilingMyGnome(tiling, gradient),
+];
+{
+    const appearance = appearances.create();
+    appearance.themes.colorScheme = 'adwaita:dark';
+    appearance.fonts.interface = { family: 'Inter & <Co>', size: 10.5 };
+    appearance.fonts.document = { family: 'Noto Serif', size: 11 };
+    appearance.fonts.monospace = { family: 'Fira Code', size: 12.5 };
+    appearance.fonts.hinting = 'none';
+    appearance.fonts.appFonts = [
+        { application: 'kitty', font: { family: 'Fira Code', size: 13 } }, { application: 'foot', font: { family: 'Iosevka', size: 11.5 } },
+        { application: 'ghostty', font: { family: 'JetBrains Mono', size: 12 } }, { application: 'unknown', font: { family: 'X', size: 9 } }];
+    appearance.cursors.theme = 'Bibata';
+    appearance.cursors.size = 32;
+    appearance.wallpaper.desktop = '/tmp/my pictures/beach.png';
+    appearance.wallpaper.fit = 'scaled';
+    appearance.windowBorders.focused = ['#33ccff', '#00ff99ee'];
+    appearance.windowBorders.unfocused = ['#595959'];
+    appearance.portals.default = 'kde';
+    appearance.portals.interfaces = { 'org.freedesktop.impl.portal.FileChooser': 'gnome', 'org.freedesktop.impl.portal.Print': '' };
+    const choices = synchronization.toolkits(appearance);
+    for (const target of moreTargets)
+        target.apply(appearance, choices);
+    const expectedMore = parity.targets_more;
+    const written = Object.fromEntries(walk(moreScratch).map(([name, path]) => [name, files.readText(path).replaceAll(moreScratch, '<home>').replaceAll(system, '<system>')]));
+    for (const name of new Set([...Object.keys(written), ...Object.keys(expectedMore.files)]))
+        check(`more: ${name}`, written[name] === expectedMore.files[name], `\n--- theme my gnome\n${written[name]}\n--- chameleon\n${expectedMore.files[name]}`);
+    same('wallpaper settings', Object.fromEntries(Object.entries(moreSettings.values).sort()), expectedMore.settings);
+    same('window borders', tiling.values, expectedMore.tiling);
+    same('session environment', moreBus.calls.find(call => call[1] === 'SetEnvironment')?.[2], expectedMore.environment);
+    check('portal restarted', moreBus.calls.some(call => call[2] === 'xdg-desktop-portal.service') === expectedMore.portal_restarted);
+    new backends.Fontconfig(moreConfiguration, fonts, files, { spawn: argv => launched.push(argv) }).restoreSettings();
+    same('font cache refreshed on restore', launched, [['fc-cache', '-f']]);
+}
+files.removeTree(moreScratch);
+
+const loaded = [];
+const shellStyles = { load: path => loaded.push(path), clear: () => loaded.push(null) };
+const shellScratch = GLib.dir_make_tmp('theme-my-gnome-XXXXXX');
+const shellTheme = new backends.GnomeShellTheme(new Configuration({ HOME: shellScratch }), `${root}/backends/gnome_shell_theme/overview.css.in`, math, files, shellStyles);
+for (const [slug, expected] of Object.entries(parity.shell_styles)) {
+    const scheme = new CustomScheme(...parity.schemes[slug].fields);
+    check(`shell stylesheet ${slug}`, shellTheme.stylesheet(scheme, builder.isDark(scheme)) === expected, shellTheme.stylesheet(scheme, builder.isDark(scheme)).slice(0, 300));
+}
+const glassChoices = synchronization.toolkits(Object.assign(appearances.create(), { themes: { colorScheme: 'custom:glass' } }));
+shellTheme.apply(appearances.create(), glassChoices);
+shellTheme.apply(appearances.create(), synchronization.toolkits(appearances.create()));
+check('shell stylesheet loaded, then replaced', loaded.length === 2 && loaded[0] !== loaded[1] && files.isFile(loaded[1]) && !files.exists(loaded[0]), JSON.stringify(loaded));
+files.removeTree(shellScratch);
+
 print(`${passed} passed, ${failures} failed`);
 if (failures > 0)
     System.exit(1);

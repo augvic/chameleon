@@ -1,8 +1,11 @@
+export { ExtensionSettings } from './extension_settings/index.js';
+export type { ExtensionSettingsStore } from './extension_settings/index.js';
 export { FileSystem } from './file_system/index.js';
 export { GSettings } from './gsettings/index.js';
 export type { SettingsStore } from './gsettings/index.js';
 export { IniEditor } from './ini_editor/index.js';
 export { LEGACY_MARKERS, MANAGED_MARKER, ManagedBlock } from './managed_block/index.js';
+export { ProcessLauncher } from './process_launcher/index.js';
 export { Programs } from './programs/index.js';
 export { SessionBus } from './session_bus/index.js';
 export type { SessionMessages } from './session_bus/index.js';

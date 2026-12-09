@@ -6,6 +6,8 @@ export interface SessionMessages {
     emitSignal(path: string, interfaceName: string, signal: string, parameters: GLib.Variant | null): void;
     /** Restarts a user service if it runs, as `systemctl --user try-restart`, in the background. */
     tryRestartUnit(unit: string): void;
+    /** Variables apps started from now on by systemd or D-Bus see, as `systemctl --user set-environment` does. */
+    setEnvironment(variables: Readonly<Record<string, string>>): void;
 }
 
 export class SessionBus implements SessionMessages {
@@ -21,5 +23,15 @@ export class SessionBus implements SessionMessages {
         Gio.DBus.session.call(
             'org.freedesktop.systemd1', '/org/freedesktop/systemd1', 'org.freedesktop.systemd1.Manager', 'TryRestartUnit',
             new GLib.Variant('(ss)', [unit, 'replace']), null, Gio.DBusCallFlags.NONE, -1, null, null);
+    }
+
+    setEnvironment(variables: Readonly<Record<string, string>>): void {
+        const assignments = Object.entries(variables).map(([key, value]) => `${key}=${value}`);
+        Gio.DBus.session.call(
+            'org.freedesktop.systemd1', '/org/freedesktop/systemd1', 'org.freedesktop.systemd1.Manager', 'SetEnvironment',
+            new GLib.Variant('(as)', [assignments]), null, Gio.DBusCallFlags.NONE, -1, null, null);
+        Gio.DBus.session.call(
+            'org.freedesktop.DBus', '/org/freedesktop/DBus', 'org.freedesktop.DBus', 'UpdateActivationEnvironment',
+            new GLib.Variant('(a{ss})', [variables]), null, Gio.DBusCallFlags.NONE, -1, null, null);
     }
 }

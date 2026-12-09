@@ -26,6 +26,7 @@ build: node_modules
 	npx tsc
 	cp $(SRC)/metadata.json $(BUILD)/
 	cp $(SRC)/stylesheet.css $(BUILD)/
+	cp $(SRC)/backends/gnome_shell_theme/overview.css.in $(BUILD)/backends/gnome_shell_theme/
 	mkdir -p $(BUILD)/schemas
 	cp $(SRC)/schemas/*.gschema.xml $(BUILD)/schemas/
 	glib-compile-schemas $(BUILD)/schemas
