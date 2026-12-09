@@ -7,7 +7,7 @@ from pathlib import Path
 class Configuration:
     application_name: str = "Chameleon"
     application_id: str = "io.github.chameleon"
-    version: str = "0.8.0"
+    version: str = "0.9.0"
     derived_icon_theme_name: str = "Chameleon-Folders"
     managed_marker: str = "chameleon"
     switcher_bus_name: str = "io.github.chameleon.Switcher"
