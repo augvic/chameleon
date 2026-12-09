@@ -61,7 +61,7 @@ class Actions:
         self.delete_custom_scheme = DeleteCustomScheme(configuration, catalog.custom_schemes)
         self.store_wallpaper = StoreWallpaper(configuration, catalog.wallpapers)
         self.register_switch_shortcut = RegisterSwitchShortcut(configuration, environment, preferences)
-        self.update_login_screen = UpdateLoginScreen(backends.login_screen)
+        self.update_login_screen = UpdateLoginScreen(backends.login_screen, synchronization)
         self.allow_unattended_login_screen = AllowUnattendedLoginScreen(environment.login_screen_helper, preferences)
         self.integrate_desktop = IntegrateDesktop(configuration, environment.command_runner, self.register_switch_shortcut)
 

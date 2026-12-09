@@ -11,11 +11,13 @@
 #       --accent '#rrggbb' --accent-foreground '#rrggbb' --gnome-accent NAME
 #       [--image FILE] [--sddm-theme NAME] [--cursor-theme NAME --cursor-size N]
 #       [--icon-theme NAME] [--font-name FONT | --sddm-font QFONT]
-#       [--copy-icon-theme FOLDER]... [--copy-font FILE]... [--sddm-colors]
+#       [--copy-icon-theme FOLDER]... [--copy-font FILE]... [--color-scheme light|dark]
+#       [--sddm-colors | --gtk-colors]
+#   --sddm-colors reads a KDE color scheme from standard input, --gtk-colors GTK named colors (@define-color lines).
 #   chameleon-login-screen uninstall
 set -eu
 umask 022
-HELPER_VERSION=2
+HELPER_VERSION=3
 PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 export PATH
 NL='
@@ -161,6 +163,17 @@ css_block() {
     rm -f "$temporary"
 }
 
+# read_gtk_colors: the scheme's GTK colors from standard input, only "@define-color name #rrggbb;" lines and one
+# ":root { --name: #rrggbb; ... }" rule, so nothing else can reach a stylesheet the login screen loads.
+read_gtk_colors() {
+    colors="$(head -c "$((MAX_COLORS_BYTES + 1))")"
+    [ "${#colors}" -le "$MAX_COLORS_BYTES" ] || fail "the GTK colors are too long"
+    if printf '%s\n' "$colors" | grep -Evq '^(@define-color [a-z_]+ #[0-9A-Fa-f]{6};|:root \{( --[a-z0-9-]+: #[0-9A-Fa-f]{6};)+ \}|)$'; then
+        fail "the GTK colors are not plain named colors"
+    fi
+    printf '%s\n' "$colors"
+}
+
 gtk3_rules() {
     printf '@define-color theme_selected_bg_color %s;\n@define-color theme_selected_fg_color %s;\n' "$ACCENT" "$ACCENT_FOREGROUND"
     printf '@define-color accent_color %s;\n@define-color accent_bg_color %s;\n@define-color accent_fg_color %s;\n' "$ACCENT" "$ACCENT" "$ACCENT_FOREGROUND"
@@ -280,6 +293,7 @@ apply_gdm() {
     fi
     {
         printf "[org/gnome/desktop/interface]\naccent-color='%s'\n" "$GNOME_ACCENT"
+        [ -z "$SCHEME" ] || printf "color-scheme='prefer-%s'\n" "$SCHEME"
         [ -z "$CURSOR" ] || printf "cursor-theme='%s'\ncursor-size=%s\n" "$CURSOR" "$CURSOR_SIZE"
         [ -z "$ICONS" ] || printf "icon-theme='%s'\n" "$ICONS"
         [ -z "$FONT" ] || printf "font-name='%s'\n" "$(escape_backslashes "$FONT" | sed "s/'/\\\\'/g")"
@@ -338,8 +352,15 @@ apply_lightdm() {
     fi
     [ -z "$FONT" ] || ini_set "$config" "$section" font-name "$(escape_backslashes "$FONT")"
     [ -z "$ICONS" ] || ini_set "$config" "$section" icon-theme-name "$ICONS"
-    # The greeters are GTK 3 programs, so they read their user's gtk.css.
-    gtk3_rules | write_user_file lightdm "$(greeter_home lightdm)/.config/gtk-3.0/gtk.css"
+    case "$SCHEME" in
+        dark) ini_set "$config" "$section" theme-name Adwaita-dark ;;
+        light) ini_set "$config" "$section" theme-name Adwaita ;;
+    esac
+    # The greeters are GTK 3 programs, so they read their user's gtk.css: the scheme's colors, then the accent.
+    {
+        [ -z "$GTK_COLOR_RULES" ] || printf '%s\n' "$GTK_COLOR_RULES"
+        gtk3_rules
+    } | write_user_file lightdm "$(greeter_home lightdm)/.config/gtk-3.0/gtk.css"
 }
 
 apply_regreet() {
@@ -348,7 +369,14 @@ apply_regreet() {
     [ -z "$CURSOR" ] || ini_set "$config" GTK cursor_theme_name "\"$CURSOR\""
     [ -z "$FONT" ] || ini_set "$config" GTK font_name "\"$(escape_backslashes "$FONT" | sed 's/"/\\"/g')\""
     [ -z "$ICONS" ] || ini_set "$config" GTK icon_theme_name "\"$ICONS\""
-    gtk4_rules | css_block "$ROOT/etc/greetd/regreet.css"
+    case "$SCHEME" in
+        dark) ini_set "$config" GTK application_prefer_dark_theme true ;;
+        light) ini_set "$config" GTK application_prefer_dark_theme false ;;
+    esac
+    {
+        [ -z "$GTK_COLOR_RULES" ] || printf '%s\n' "$GTK_COLOR_RULES"
+        gtk4_rules
+    } | css_block "$ROOT/etc/greetd/regreet.css"
 }
 
 uninstall() {
@@ -371,6 +399,7 @@ case "$command" in
 esac
 
 MANAGER="" ACCENT="" ACCENT_FOREGROUND="" GNOME_ACCENT="" IMAGE="" SDDM_THEME="" CURSOR="" CURSOR_SIZE=24 COLORS=no
+GTK_COLORS=no GTK_COLOR_RULES="" SCHEME=""
 ICONS="" FONT="" SDDM_FONT="" COPIES="" FONT_COPIES=""
 IMAGE_TARGET=""
 while [ $# -gt 0 ]; do
@@ -378,6 +407,11 @@ while [ $# -gt 0 ]; do
     case "$option" in
         --sddm-colors)
             COLORS=yes
+            shift
+            continue
+            ;;
+        --gtk-colors)
+            GTK_COLORS=yes
             shift
             continue
             ;;
@@ -390,6 +424,7 @@ while [ $# -gt 0 ]; do
         --accent) matches "$value" "$COLOR_PATTERN" && ACCENT="$value" ;;
         --accent-foreground) matches "$value" "$COLOR_PATTERN" && ACCENT_FOREGROUND="$value" ;;
         --gnome-accent) matches "$value" "$GNOME_ACCENTS" && GNOME_ACCENT="$value" ;;
+        --color-scheme) matches "$value" 'light|dark' && SCHEME="$value" ;;
         --image) matches "$value" '/[^[:cntrl:]]*' && IMAGE="$value" ;;
         --sddm-theme) matches "$value" "$NAME_PATTERN" && SDDM_THEME="$value" ;;
         --cursor-theme) matches "$value" "$NAME_PATTERN" && CURSOR="$value" ;;
@@ -403,6 +438,12 @@ while [ $# -gt 0 ]; do
     esac || fail "invalid value for $option"
 done
 [ -n "$MANAGER" ] || fail "--manager is required"
+[ "$COLORS" = no ] || [ "$GTK_COLORS" = no ] || fail "--sddm-colors and --gtk-colors both read standard input"
+# Read and checked before anything is written; a failure inside a pipeline would go unnoticed.
+if [ "$GTK_COLORS" = yes ]; then
+    case "$MANAGER" in lightdm-*|regreet) ;; *) fail "--gtk-colors is for LightDM and ReGreet" ;; esac
+    GTK_COLOR_RULES="$(read_gtk_colors)"
+fi
 [ -n "$ACCENT" ] && [ -n "$ACCENT_FOREGROUND" ] && [ -n "$GNOME_ACCENT" ] || fail "--accent, --accent-foreground and --gnome-accent are required"
 if [ -n "$SDDM_THEME" ] && [ ! -d "$ROOT/usr/share/sddm/themes/$SDDM_THEME" ]; then
     fail "there is no SDDM theme $SDDM_THEME"

@@ -54,6 +54,7 @@ class Backends:
             catalog.icon_themes,
             color_math,
             scheme_writer.composer,
+            custom_scheme_builder,
             font_formatter,
             environment.command_runner,
         )

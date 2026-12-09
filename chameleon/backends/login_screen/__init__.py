@@ -8,19 +8,19 @@ from ...environment import CommandRunner, LoginScreenHelper
 from ...errors import SafeError
 from ...formatting import FontFormatter
 from ...models import Appearance, DisplayManager, ToolkitChoices
-from ...palette import ColorMath
+from ...palette import ColorMath, CustomSchemeBuilder
 from ...preferences import Preferences
 from ..kde_scheme_writer.color_scheme_composer import ColorSchemeComposer
 from .system_font import SystemFont
 from .system_icon_theme import SystemIconTheme
 
 LOGIN_SCHEME = "ChameleonLogin"
-# KDE's own default colors, so SDDM's Breeze theme only changes its accent.
-SDDM_BASE_SCHEME = "BreezeLight"
 PLAIN_SECTION = re.compile(r"^[A-Za-z:]+(\]\[[A-Za-z]+)?$")
 PLAIN_KEY = re.compile(r"^[A-Za-z][A-Za-z0-9-]*$")
 PLAIN_VALUE = re.compile(r"^[A-Za-z0-9 ,.#_+-]*$")
 GREETERS: dict[str, str] = {"lightdm-gtk-greeter": "lightdm-gtk", "lightdm-slick-greeter": "lightdm-slick", "regreet": "regreet"}
+# GTK 3 greeters read GTK 3's named colors; ReGreet is a GTK 4 program.
+GTK3_GREETERS = ("lightdm-gtk", "lightdm-slick")
 
 
 class LoginScreen:
@@ -31,7 +31,7 @@ class LoginScreen:
 
     key = "login_screen"
     label = "Login screen"
-    description = "The display manager's background, cursor, accent color, interface font and icons, written with administrator rights."
+    description = "The display manager's color scheme, background, cursor, accent color, interface font and icons, written with administrator rights."
 
     def __init__(
         self,
@@ -42,6 +42,7 @@ class LoginScreen:
         icon_themes: IconThemes,
         color_math: ColorMath,
         scheme_composer: ColorSchemeComposer,
+        custom_scheme_builder: CustomSchemeBuilder,
         font_formatter: FontFormatter,
         command_runner: CommandRunner,
     ) -> None:
@@ -50,6 +51,7 @@ class LoginScreen:
         self.preferences = preferences
         self.color_math = color_math
         self.scheme_composer = scheme_composer
+        self.custom_scheme_builder = custom_scheme_builder
         self.icon_themes = icon_themes
         self.system_icon_theme = SystemIconTheme(configuration, icon_themes)
         self.system_font = SystemFont(configuration, command_runner)
@@ -70,21 +72,21 @@ class LoginScreen:
         return None
 
     def apply(self, appearance: Appearance, toolkits: ToolkitChoices) -> None:
-        self.update(appearance)
+        self.update(appearance, toolkits)
 
-    def update(self, appearance: Appearance) -> None:
-        arguments, colors = self.request(appearance)
+    def update(self, appearance: Appearance, toolkits: ToolkitChoices) -> None:
+        arguments, colors = self.request(appearance, toolkits)
         fingerprint = self.fingerprint(arguments, colors)
         if self.is_current(fingerprint):
             return
         self.helper.apply(arguments, colors, self.preferences.login_screen_unattended())
         self.state_file.write_text(fingerprint, encoding="utf-8")
 
-    def has_changes(self, appearance: Appearance) -> bool:
+    def has_changes(self, appearance: Appearance, toolkits: ToolkitChoices) -> bool:
         """Whether applying the appearance would change what the login screen shows."""
         if not self.is_available():
             return False
-        arguments, colors = self.request(appearance)
+        arguments, colors = self.request(appearance, toolkits)
         return not self.is_current(self.fingerprint(arguments, colors))
 
     def needs_password(self) -> bool:
@@ -99,14 +101,15 @@ class LoginScreen:
             return manager.key
         return GREETERS.get(manager.greeter, "")
 
-    def request(self, appearance: Appearance) -> tuple[list[str], str]:
-        """The helper's arguments, and the text it reads from its input (SDDM's colors)."""
+    def request(self, appearance: Appearance, toolkits: ToolkitChoices) -> tuple[list[str], str]:
+        """The helper's arguments, and the text it reads from its input (the scheme's colors)."""
         accent = self.color_math.normalize(appearance.colors.accent)
         arguments = [
             "--manager", self.manager(),
             "--accent", accent,
             "--accent-foreground", self.color_math.readable_foreground(accent),
             "--gnome-accent", self.color_math.nearest_gnome_accent(accent),
+            "--color-scheme", "dark" if toolkits.gtk_dark else "light",
         ]
         image = appearance.wallpaper.login_screen or appearance.wallpaper.desktop
         if self.display_manager.supports_background and image:
@@ -117,7 +120,7 @@ class LoginScreen:
             arguments += ["--cursor-theme", appearance.cursors.theme, "--cursor-size", str(appearance.cursors.size)]
         # The generated theme only changes folder icons. Using the base also keeps the request identical when the
         # switcher calls us before those folders are generated for the desktop.
-        icons = appearance.icons.theme
+        icons = toolkits.gtk_icon_theme or appearance.icons.theme
         if icons:
             icons = self.icon_themes.generated_base(icons) or icons
             arguments += ["--icon-theme", icons]
@@ -140,13 +143,18 @@ class LoginScreen:
             if theme and (self.system_root / "usr/share/sddm/themes" / theme).is_dir():
                 arguments += ["--sddm-theme", theme]
             arguments.append("--sddm-colors")
-            colors = self.sddm_colors(accent)
+            colors = self.sddm_colors(accent, toolkits.kde_color_scheme)
+        elif self.manager() in (*GTK3_GREETERS, "regreet") and toolkits.gtk_custom is not None:
+            arguments.append("--gtk-colors")
+            builder = self.custom_scheme_builder
+            rules = builder.gtk3_rules(toolkits.gtk_custom) if self.manager() in GTK3_GREETERS else builder.gtk4_rules(toolkits.gtk_custom)
+            colors = "\n".join(rules)
         return arguments, colors
 
-    def sddm_colors(self, accent: str) -> str:
+    def sddm_colors(self, accent: str, scheme: str) -> str:
         """SDDM's Breeze theme takes its colors from the sddm user's KDE settings, as Plasma's own "Apply Plasma
-        Settings" button writes them there."""
-        sections = self.scheme_composer.compose(SDDM_BASE_SCHEME, accent)
+        Settings" button writes them there: the profile's scheme, with the accent."""
+        sections = self.scheme_composer.compose(scheme, accent)
         sections["General"].update({"Name": LOGIN_SCHEME, "ColorScheme": LOGIN_SCHEME})
         # Only plain keys and values: chameleon-login-screen refuses anything else, translated names included.
         plain = {

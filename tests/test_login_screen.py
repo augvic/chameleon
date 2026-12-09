@@ -13,7 +13,7 @@ from chameleon.models import Appearance, CommandResult, FontSpec
 from chameleon.preferences import Preferences
 
 from .conftest import FakeCommandRunner
-from .test_apply_and_restore import build
+from .test_apply_and_restore import build, write_breeze_schemes
 from .test_wallpaper import PNG, link_display_manager
 
 
@@ -120,6 +120,7 @@ def test_gdm_gets_the_cursor_and_nearest_accent_through_a_system_dconf_database(
     settings = (root / "etc/dconf/db/gdm.d/90-chameleon").read_text()
     assert "accent-color='red'" in settings and "cursor-theme='Bubbles'" in settings and "cursor-size=32" in settings
     assert "icon-theme='MyIcons'" in settings and "font-name='O\\'Brien 10.5'" in settings
+    assert "color-scheme='prefer-light'" in settings
     assert (root / "usr/share/icons/MyIcons/48x48/places/folder.svg").read_bytes() == folder.read_bytes()
     assert (root / "usr/share/icons/Parent/index.theme").is_file()
     configuration.data_dirs.append(root / "usr/share")
@@ -199,7 +200,7 @@ def test_regreet_keeps_the_users_own_style_and_adds_the_accent(tmp_path: Path) -
     assert style.count(">>> chameleon >>>") == 1 and "@define-color accent_bg_color #e01b24;" in style
     config = tomllib.loads((root / "etc/greetd/regreet.toml").read_text())["GTK"]
     assert config == {"theme_name": "Adwaita", "cursor_theme_name": "breeze_cursors", "icon_theme_name": "Papirus-Dark",
-                      "font_name": 'My "Font" \\ Alt 14'}
+                      "font_name": 'My "Font" \\ Alt 14', "application_prefer_dark_theme": False}
 
 
 def test_lightdm_slick_greeter_settings_go_to_the_greeter_users_home(tmp_path: Path) -> None:
@@ -215,6 +216,7 @@ def test_lightdm_slick_greeter_settings_go_to_the_greeter_users_home(tmp_path: P
     assert (root / "srv/lightdm/.config/gtk-3.0/gtk.css").is_file()
     assert IniEditor().read(root / "etc/lightdm/slick-greeter.conf")["Greeter"] == {
         "cursor-theme-name": "breeze_cursors", "cursor-theme-size": "24", "icon-theme-name": "Papirus-Dark", "font-name": "Inter 12",
+        "theme-name": "Adwaita",
     }
 
 
@@ -229,6 +231,12 @@ def test_lightdm_slick_greeter_settings_go_to_the_greeter_users_home(tmp_path: P
         (["--accent", "red"], ""),
         (["--sddm-theme", "breeze/../../etc"], ""),
         (["--manager", "sddm", "--sddm-colors"], "[General]\nDisplayCommand=/bin/sh -c evil\n"),
+        (["--color-scheme", "light; rm -rf /"], ""),
+        (["--gtk-colors"], "@define-color window_bg_color #222226;\n"),
+        (["--manager", "regreet", "--gtk-colors"], "@define-color window_bg_color #222226;\nwindow { background: url('file:///etc/shadow'); }\n"),
+        (["--manager", "regreet", "--gtk-colors"], "@import url('file:///tmp/evil.css');\n"),
+        (["--manager", "regreet", "--gtk-colors"], ":root { --window-bg-color: red; }\n"),
+        (["--manager", "sddm", "--sddm-colors", "--gtk-colors"], "[Colors:Window]\nBackgroundNormal=1,2,3\n"),
     ],
 )
 def test_helper_refuses_anything_but_plain_values(tmp_path: Path, arguments: list[str], input_text: str) -> None:
@@ -315,3 +323,33 @@ def test_profile_switcher_can_leave_the_login_screen_for_later(tmp_path: Path) -
     _, configuration, runner = login_setup(tmp_path, "gdm")
     build(configuration, runner).apply_appearance.execute(Appearance(), skipping=frozenset({"login_screen"}))
     assert not runner.prompts()
+
+
+def test_the_color_scheme_reaches_every_login_screen(tmp_path: Path) -> None:
+    """A dark KDE scheme: ReGreet gets its colors and the dark style, SDDM the scheme itself, GDM the dark style."""
+
+    def setup(folder: Path, service: str) -> tuple[Path, Configuration, HelperRunner]:
+        folder.mkdir(exist_ok=True)
+        found = login_setup(folder, service)
+        found[1].data_dirs[0].mkdir(parents=True, exist_ok=True)
+        write_breeze_schemes(found[1])
+        return found
+
+    root, configuration, runner = setup(tmp_path, "greetd")
+    (root / "etc/greetd").mkdir(parents=True)
+    (root / "etc/greetd/config.toml").write_text('[default_session]\ncommand = "cage -s -- regreet"\n')
+    appearance = Appearance()
+    appearance.themes.color_scheme = "BreezeDark"
+    assert not build(configuration, runner).apply_appearance.execute(appearance).failures
+    style = (root / "etc/greetd/regreet.css").read_text()
+    assert "@define-color window_bg_color #202326;" in style and "--window-bg-color: #202326;" in style
+    assert tomllib.loads((root / "etc/greetd/regreet.toml").read_text())["GTK"]["application_prefer_dark_theme"] is True
+
+    root, configuration, runner = setup(tmp_path / "sddm", "sddm")
+    assert not build(configuration, runner).apply_appearance.execute(appearance).failures
+    colors = IniEditor().read(root / "var/lib/sddm/.config/kdeglobals")
+    assert colors["Colors:Window"]["BackgroundNormal"] == "32,35,38"
+
+    root, configuration, runner = setup(tmp_path / "gdm", "gdm")
+    assert not build(configuration, runner).apply_appearance.execute(appearance).failures
+    assert "color-scheme='prefer-dark'" in (root / "etc/dconf/db/gdm.d/90-chameleon").read_text()
