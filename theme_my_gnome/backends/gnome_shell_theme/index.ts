@@ -62,14 +62,17 @@ export class GnomeShellTheme implements Backend {
         this.shellStyles.clear();
     }
 
-    apply(_appearance: Appearance, toolkits: ToolkitChoices): void {
+    apply(appearance: Appearance, toolkits: ToolkitChoices): void {
         const palette = toolkits.palette;
-        let stylesheet = this.stylesheet(palette ?? FALLBACK[toolkits.gtkDark ? 'dark' : 'light'], toolkits.gtkDark);
+        const accent = appearance.colors.accent;
+        const scheme = palette ?? FALLBACK[toolkits.gtkDark ? 'dark' : 'light'];
+        let stylesheet = this.stylesheet(scheme, toolkits.gtkDark, accent);
         // A scheme with blur has the top bar and dock tinted by the blur's own stylesheet.
         if (palette !== null && palette.blur <= 0)
             stylesheet += this.barsStylesheet(palette);
         if (palette !== null)
-            stylesheet += this.dockIconsStylesheet(palette) + this.widgetsStylesheet(palette, toolkits.gtkDark);
+            stylesheet += this.dockIconsStylesheet(palette);
+        stylesheet += this.widgetsStylesheet(scheme, toolkits.gtkDark, accent);
         // Named after its contents: the Shell keeps a stylesheet it loaded once, so a changed one needs a new name.
         const name = `${STYLESHEET_PREFIX}${(GLib.compute_checksum_for_string(GLib.ChecksumType.SHA256, stylesheet, -1) ?? '').slice(0, 10)}.css`;
         const path = `${this.directory}/${name}`;
@@ -84,7 +87,7 @@ export class GnomeShellTheme implements Backend {
                 this.fileSystem.removeTree(`${this.directory}/${old}`);
     }
 
-    stylesheet(scheme: CustomScheme, dark: boolean): string {
+    stylesheet(scheme: CustomScheme, dark: boolean, accentColor?: string): string {
         const math = this.colorMath;
         const background = scheme.background;
         const text = scheme.text;
@@ -108,7 +111,7 @@ export class GnomeShellTheme implements Backend {
         let body = this.fileSystem.readText(this.templatePath) ?? '';
         for (const [placeholder, value] of Object.entries(values))
             body = body.replaceAll(placeholder, value);
-        return body;
+        return this.accentColors(body, accentColor);
     }
 
     /**
@@ -188,16 +191,29 @@ export class GnomeShellTheme implements Backend {
      * each tie. Each gray goes to its place between the scheme's background (0) and text (1); shades go towards the
      * text, whether the scheme is light or dark. The menus' own background comes with the top bar, or the blur's tint.
      */
-    widgetsStylesheet(scheme: CustomScheme, dark: boolean): string {
+    widgetsStylesheet(scheme: CustomScheme, dark: boolean, accentColor?: string): string {
         const math = this.colorMath;
+        const accent = accentColor === undefined ? null : math.normalize(accentColor);
         const tone = (place: string) => math.mix(scheme.background, scheme.text, Number(place));
         const body = (this.fileSystem.readText(this.shellTemplatePath) ?? '')
             .replace(/@TONE_RGB([+-][\d.]+)@/g, (_match, place: string) => this.rgb(tone(place)))
             .replace(/@TONE([+-][\d.]+)@/g, (_match, place: string) => tone(place))
             .replaceAll('@SHADE@', dark ? 'st-lighten' : 'st-darken')
             .replaceAll('@DEEPEN@', dark ? 'st-darken' : 'st-lighten')
-            .replaceAll('@ACCENT_INK@', dark ? 'st-mix(-st-accent-color, #ffffff, 60%)' : '-st-accent-color');
-        return body ? `\n\n${body}` : '';
+            .replaceAll('@ACCENT_INK@', accent === null
+                ? dark ? 'st-mix(-st-accent-color, #ffffff, 60%)' : '-st-accent-color'
+                : dark ? math.mix(accent, '#ffffff', 0.6) : accent);
+        return body ? this.accentColors(`\n\n${body}`, accentColor) : '';
+    }
+
+    /** Replaces GNOME Shell's named accent colors with the exact accent saved in the appearance. */
+    private accentColors(stylesheet: string, accentColor?: string): string {
+        if (accentColor === undefined)
+            return stylesheet;
+        const accent = this.colorMath.normalize(accentColor);
+        return stylesheet
+            .replaceAll('-st-accent-color', accent)
+            .replaceAll('-st-accent-fg-color', this.colorMath.readableForeground(accent));
     }
 
     /** The scheme's surface, or one that stands apart from its background when the scheme's does not. */

@@ -41,6 +41,7 @@ export interface ColorPickerControl {
 /** The editor shown in the page, and a way to show a color set elsewhere. */
 export interface InlineColorPicker {
     readonly content: Gtk.Widget;
+    readonly swatch: Gtk.DrawingArea;
     set(hex: string): void;
 }
 
@@ -68,17 +69,21 @@ export class ColorPicker {
 
     /** The editor itself, open in the page. */
     inline(initialHex: string, title: string, onChange: ColorListener): InlineColorPicker {
-        const { content, set } = this.build(initialHex, title, onChange);
-        return { content, set };
+        const { content, swatch, set } = this.build(initialHex, title, onChange, true);
+        return { content, swatch, set };
     }
 
-    private build(initialHex: string, title: string, onChange: ColorListener): { content: Gtk.Box; swatch: Gtk.DrawingArea; set(hex: string): void } {
+    private build(initialHex: string, title: string, onChange: ColorListener, circularSwatch = false): { content: Gtk.Box; swatch: Gtk.DrawingArea; set(hex: string): void } {
         let hsva = this.toHsva(this.parse(initialHex) ?? { red: 1, green: 1, blue: 1, alpha: 1 });
         const current = (): Rgba => this.toRgba(hsva);
 
         const swatch = new Gtk.DrawingArea({ content_width: SWATCH_SIZE, content_height: SWATCH_SIZE });
         swatch.set_draw_func((_area, context, width, height) => this.paint(context, cr => {
-            this.roundedRect(cr, 0.5, 0.5, width - 1, height - 1, 6);
+            if (circularSwatch) {
+                cr.arc(width / 2, height / 2, Math.min(width, height) / 2 - 0.5, 0, 2 * Math.PI);
+            } else {
+                this.roundedRect(cr, 0.5, 0.5, width - 1, height - 1, 6);
+            }
             cr.clip();
             this.checkerboard(cr, width, height);
             this.setColor(cr, current());

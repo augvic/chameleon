@@ -170,7 +170,7 @@ msgid "Accent Color"
 msgstr ""
 
 #: theme_my_gnome/preferences_window/pages/accent_page/index.ts:13
-msgid "Buttons, selections and folder icons take it, in GTK and Qt apps. GNOME Shell uses the nearest of its own."
+msgid "Buttons, selections and folder icons use this color in GTK and Qt apps. GNOME Shell uses it directly."
 msgstr ""
 
 #: theme_my_gnome/preferences_window/pages/accent_page/index.ts:17

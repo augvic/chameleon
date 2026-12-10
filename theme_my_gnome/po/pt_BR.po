@@ -169,8 +169,8 @@ msgid "Accent Color"
 msgstr "Cor de destaque"
 
 #: theme_my_gnome/preferences_window/pages/accent_page/index.ts:13
-msgid "Buttons, selections and folder icons take it, in GTK and Qt apps. GNOME Shell uses the nearest of its own."
-msgstr "Botões, seleções e ícones de pastas usam essa cor, em apps GTK e Qt. O GNOME Shell usa a mais próxima das suas."
+msgid "Buttons, selections and folder icons use this color in GTK and Qt apps. GNOME Shell uses it directly."
+msgstr "Botões, seleções e ícones de pastas usam essa cor em apps GTK e Qt. O GNOME Shell usa a cor escolhida diretamente."
 
 #: theme_my_gnome/preferences_window/pages/accent_page/index.ts:17
 msgid "Any color"
