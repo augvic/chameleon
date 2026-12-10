@@ -91,7 +91,8 @@ export class Gtk4 implements Backend {
     schemeRules(appearance: Appearance, toolkits: ToolkitChoices): string[] {
         const rules = toolkits.gtkCustom !== null ? this.customSchemeBuilder.gtk4Rules(toolkits.gtkCustom) : [];
         const variables = [...rules, ...this.accentStylesheet.gtk4Rules(appearance.colors.accent)].filter(rule => rule.startsWith(':root'));
+        const dialogs = toolkits.gtkCustom !== null ? this.customSchemeBuilder.gtk4DialogRules(toolkits.gtkCustom) : [];
         const style = toolkits.gtkDark ? 'dark' : 'light';
-        return [`@media (prefers-color-scheme: ${style}) {`, ...variables.map(rule => `  ${rule}`), '}'];
+        return [`@media (prefers-color-scheme: ${style}) {`, ...[...variables, ...dialogs].map(rule => `  ${rule}`), '}'];
     }
 }

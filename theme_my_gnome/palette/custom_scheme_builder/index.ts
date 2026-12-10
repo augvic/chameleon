@@ -11,6 +11,12 @@ const GLASS: ReadonlySet<string> = new Set([
     'window_bg_color', 'view_bg_color', 'headerbar_bg_color', 'headerbar_backdrop_color', 'sidebar_bg_color', 'sidebar_backdrop_color',
     'secondary_sidebar_bg_color', 'card_bg_color', 'dialog_bg_color', 'theme_bg_color', 'theme_base_color', 'theme_unfocused_bg_color', 'theme_unfocused_base_color',
 ]);
+/**
+ * How much of the window behind a dialog the shade over it hides. GTK draws a dialog inside its window and cannot blur
+ * what is behind it there, so with translucent backgrounds the window's text would show through the dialog: the shade
+ * takes the scheme's background, nearly solid, and the dialog reads as frosted glass.
+ */
+const DIALOG_SHADE = 0.95;
 const STATUS_COLORS: Readonly<Record<string, string>> = { ForegroundNegative: '#da4453', ForegroundNeutral: '#f67400', ForegroundPositive: '#27ae60' };
 
 /**
@@ -63,6 +69,14 @@ export class CustomSchemeBuilder {
         const variables = Object.entries(named).map(([name, value]) => `--${name.replaceAll('_', '-')}: ${value};`).join(' ');
         rules.push(`:root { ${variables} }`);
         return rules;
+    }
+
+    /** The shade behind dialogs drawn inside their window, for translucent schemes (see DIALOG_SHADE). */
+    gtk4DialogRules(scheme: CustomScheme): string[] {
+        if (!scheme.translucent)
+            return [];
+        const shade = this.rgba(scheme.background, DIALOG_SHADE);
+        return ['floating-sheet > dimming', 'bottom-sheet > dimming'].map(selector => `${selector} { background-color: ${shade}; }`);
     }
 
     gtk3Rules(scheme: CustomScheme): string[] {

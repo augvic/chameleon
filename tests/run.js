@@ -101,6 +101,11 @@ for (const [slug, expected] of Object.entries(parity.schemes)) {
     check(`${slug} gtk3 rules`, eq(builder.gtk3Rules(scheme), expected.gtk3), `\n${builder.gtk3Rules(scheme).join('\n')}`);
     check(`${slug} gtk4 rules`, eq(builder.gtk4Rules(scheme), expected.gtk4), `\n${builder.gtk4Rules(scheme).join('\n')}`);
     check(`${slug} kde scheme`, builder.renderKde(builder.kdeSections(scheme)) === expected.kde, `\n${builder.renderKde(builder.kdeSections(scheme))}`);
+    // GTK cannot blur behind a dialog inside its window: translucent schemes hide the window behind it instead.
+    const dialogs = builder.gtk4DialogRules(scheme);
+    check(`${slug} dialog shade`, scheme.translucent
+        ? dialogs.length === 2 && dialogs.every(rule => rule.includes(`${builder.rgba(scheme.background, 0.95)}`) && rule.includes('> dimming'))
+        : dialogs.length === 0, dialogs.join('\n'));
 }
 const accents = new AccentStylesheet(math);
 for (const [accent, expected] of Object.entries(parity.accents)) {
