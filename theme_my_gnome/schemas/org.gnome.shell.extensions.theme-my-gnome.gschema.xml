@@ -37,6 +37,11 @@
       <summary>How the Shell blurs behind its surfaces and the windows</summary>
       <description>Written when a look is applied, as JSON; empty for no blur.</description>
     </key>
+    <key name="applied-look" type="s">
+      <default>''</default>
+      <summary>What the look applied last showed apps, to know whether apps must start again</summary>
+      <description>Written when a look is applied: the color scheme, icon theme and accent that apps keep until they restart.</description>
+    </key>
     <key name="migrated-from-chameleon" type="b">
       <default>false</default>
       <summary>Whether Chameleon's profiles, schemes, backups and settings were taken over</summary>

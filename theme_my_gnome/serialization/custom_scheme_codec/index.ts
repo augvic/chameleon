@@ -1,5 +1,6 @@
 import { ProfileFormatError } from '../../errors/index.js';
 import { CustomScheme } from '../../models/index.js';
+import type { SchemeValues } from '../../models/index.js';
 import type { ColorMath } from '../../palette/index.js';
 
 export const SCHEME_FORMAT = 'theme-my-gnome-color-scheme';
@@ -25,6 +26,7 @@ export class CustomSchemeCodec {
             text: scheme.text,
             opacity: scheme.opacity,
             blur: scheme.blur,
+            ...(scheme.original === null ? {} : { original: scheme.original }),
         };
         return `${JSON.stringify(document, null, 2)}\n`;
     }
@@ -53,7 +55,19 @@ export class CustomSchemeCodec {
         // Schemes saved before windows could be translucent have neither: they stay opaque.
         const opacity = this.number(data['opacity'], 100, MINIMUM_OPACITY, 100);
         const blur = this.number(data['blur'], 0, 0, 100);
-        return new CustomScheme(name.trim(), slug, colors[0]!, colors[1]!, colors[2]!, colors[3]!, opacity, blur);
+        return new CustomScheme(name.trim(), slug, colors[0]!, colors[1]!, colors[2]!, colors[3]!, opacity, blur, this.original(data['original']));
+    }
+
+    /** What the scheme was made as; a record that is damaged is left out, as if the scheme had none. */
+    original(value: unknown): SchemeValues | null {
+        if (typeof value !== 'object' || value === null || Array.isArray(value))
+            return null;
+        const data = value as Record<string, unknown>;
+        const colors = COLOR_FIELDS.map(field => data[field]);
+        if (!colors.every((color): color is string => typeof color === 'string' && this.colorMath.isValid(color)))
+            return null;
+        const [background, surface, header, text] = colors.map(color => this.colorMath.normalize(color)) as [string, string, string, string];
+        return { background, surface, header, text, opacity: this.number(data['opacity'], 100, MINIMUM_OPACITY, 100), blur: this.number(data['blur'], 0, 0, 100) };
     }
 
     number(value: unknown, fallback: number, lowest: number, highest: number): number {

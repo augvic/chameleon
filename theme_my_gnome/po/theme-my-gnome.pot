@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Theme My GNOME\n"
 "Report-Msgid-Bugs-To: https://github.com/augvic/theme-my-gnome/issues\n"
-"POT-Creation-Date: 2026-12-10 13:44-0300\n"
+"POT-Creation-Date: 2026-12-10 15:19-0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -120,53 +120,61 @@ msgid "Some add-ons were not installed"
 msgstr ""
 
 #: theme_my_gnome/preferences_window/add_on_prompt/index.ts:50
-#: theme_my_gnome/preferences_window/index.ts:64
+#: theme_my_gnome/preferences_window/index.ts:69
 msgid "Close"
 msgstr ""
 
-#: theme_my_gnome/preferences_window/index.ts:50
+#: theme_my_gnome/preferences_window/color_picker/index.ts:124
+msgid "Hexadecimal: #rrggbb (Enter to apply)"
+msgstr ""
+
+#: theme_my_gnome/preferences_window/color_picker/index.ts:192
+msgid "Hex"
+msgstr ""
+
+#: theme_my_gnome/preferences_window/color_picker/index.ts:197
+msgid "Hue"
+msgstr ""
+
+#: theme_my_gnome/preferences_window/index.ts:55
 msgid "Nothing was applied"
 msgstr ""
 
-#: theme_my_gnome/preferences_window/index.ts:57
+#: theme_my_gnome/preferences_window/index.ts:62
 msgid "Applied. Apps not reopened show it once they start again."
 msgstr ""
 
-#: theme_my_gnome/preferences_window/index.ts:61
+#: theme_my_gnome/preferences_window/index.ts:66
 msgid "Applied, with problems"
 msgstr ""
 
-#: theme_my_gnome/preferences_window/page_kit/index.ts:26
-msgid "Changes not applied yet"
-msgstr ""
-
-#: theme_my_gnome/preferences_window/page_kit/index.ts:26
-msgid "Something did not take? Apply the look again."
-msgstr ""
-
-#: theme_my_gnome/preferences_window/page_kit/index.ts:27
+#: theme_my_gnome/preferences_window/index.ts:108
 msgid "Apply"
 msgstr ""
 
-#: theme_my_gnome/preferences_window/page_kit/index.ts:27
-msgid "Apply again"
+#: theme_my_gnome/preferences_window/index.ts:115
+msgid "Apply the changes"
 msgstr ""
 
-#: theme_my_gnome/preferences_window/pages/accent_page/index.ts:11
+#: theme_my_gnome/preferences_window/index.ts:115
+msgid "Apply the look again, to fix what did not take"
+msgstr ""
+
+#: theme_my_gnome/preferences_window/index.ts:161
+msgid "Custom profile"
+msgstr ""
+
 #: theme_my_gnome/preferences_window/pages/accent_page/index.ts:12
+#: theme_my_gnome/preferences_window/pages/accent_page/index.ts:13
 msgid "Accent Color"
 msgstr ""
 
-#: theme_my_gnome/preferences_window/pages/accent_page/index.ts:12
-msgid "Buttons, selections and folder icons take it, in GTK and Qt apps."
+#: theme_my_gnome/preferences_window/pages/accent_page/index.ts:13
+msgid "Buttons, selections and folder icons take it, in GTK and Qt apps. GNOME Shell uses the nearest of its own."
 msgstr ""
 
-#: theme_my_gnome/preferences_window/pages/accent_page/index.ts:26
+#: theme_my_gnome/preferences_window/pages/accent_page/index.ts:17
 msgid "Any color"
-msgstr ""
-
-#: theme_my_gnome/preferences_window/pages/accent_page/index.ts:26
-msgid "GNOME Shell uses the nearest of its own"
 msgstr ""
 
 #: theme_my_gnome/preferences_window/pages/backups_page/index.ts:13
@@ -213,8 +221,8 @@ msgid "Backup restored"
 msgstr ""
 
 #: theme_my_gnome/preferences_window/pages/backups_page/index.ts:45
-#: theme_my_gnome/preferences_window/pages/color_schemes_page/index.ts:48
-#: theme_my_gnome/preferences_window/pages/profiles_page/index.ts:77
+#: theme_my_gnome/preferences_window/pages/color_schemes_page/index.ts:63
+#: theme_my_gnome/preferences_window/pages/profiles_page/index.ts:75
 msgid "Delete"
 msgstr ""
 
@@ -222,145 +230,153 @@ msgstr ""
 msgid "No backups yet"
 msgstr ""
 
-#: theme_my_gnome/preferences_window/pages/color_schemes_page/index.ts:11
+#: theme_my_gnome/preferences_window/pages/color_schemes_page/index.ts:12
 msgid "GNOME"
 msgstr ""
 
-#: theme_my_gnome/preferences_window/pages/color_schemes_page/index.ts:11
+#: theme_my_gnome/preferences_window/pages/color_schemes_page/index.ts:12
 msgid "KDE color scheme"
 msgstr ""
 
-#: theme_my_gnome/preferences_window/pages/color_schemes_page/index.ts:11
+#: theme_my_gnome/preferences_window/pages/color_schemes_page/index.ts:12
 msgid "Your own scheme"
 msgstr ""
 
-#: theme_my_gnome/preferences_window/pages/color_schemes_page/index.ts:15
+#: theme_my_gnome/preferences_window/pages/color_schemes_page/index.ts:16
 msgid "Color Schemes"
 msgstr ""
 
-#: theme_my_gnome/preferences_window/pages/color_schemes_page/index.ts:16
+#: theme_my_gnome/preferences_window/pages/color_schemes_page/index.ts:17
 msgid "Color Scheme"
 msgstr ""
 
-#: theme_my_gnome/preferences_window/pages/color_schemes_page/index.ts:16
+#: theme_my_gnome/preferences_window/pages/color_schemes_page/index.ts:17
 msgid "GTK and Qt apps share it; its background decides light or dark."
 msgstr ""
 
-#: theme_my_gnome/preferences_window/pages/color_schemes_page/index.ts:17
+#: theme_my_gnome/preferences_window/pages/color_schemes_page/index.ts:18
 msgid "New color scheme"
 msgstr ""
 
-#: theme_my_gnome/preferences_window/pages/color_schemes_page/index.ts:30
+#: theme_my_gnome/preferences_window/pages/color_schemes_page/index.ts:44
 #: theme_my_gnome/ui/profile_switcher/switcher_popup/index.ts:30
 msgid "Dark"
 msgstr ""
 
-#: theme_my_gnome/preferences_window/pages/color_schemes_page/index.ts:30
+#: theme_my_gnome/preferences_window/pages/color_schemes_page/index.ts:44
 #: theme_my_gnome/ui/profile_switcher/switcher_popup/index.ts:30
 msgid "Light"
 msgstr ""
 
-#: theme_my_gnome/preferences_window/pages/color_schemes_page/index.ts:30
+#: theme_my_gnome/preferences_window/pages/color_schemes_page/index.ts:44
 msgid "Translucent"
 msgstr ""
 
-#: theme_my_gnome/preferences_window/pages/color_schemes_page/index.ts:46
+#: theme_my_gnome/preferences_window/pages/color_schemes_page/index.ts:59
 msgid "Edit"
 msgstr ""
 
-#: theme_my_gnome/preferences_window/pages/color_schemes_page/scheme_editor/index.ts:20
-#: theme_my_gnome/preferences_window/pages/profiles_page/index.ts:18
-msgid "Name"
-msgstr ""
-
-#: theme_my_gnome/preferences_window/pages/color_schemes_page/scheme_editor/index.ts:26
-#: theme_my_gnome/preferences_window/pages/window_borders_page/index.ts:31
-msgid "Colors"
-msgstr ""
-
-#: theme_my_gnome/preferences_window/pages/color_schemes_page/scheme_editor/index.ts:26
-msgid "The accent color is chosen apart, for every scheme."
-msgstr ""
-
-#: theme_my_gnome/preferences_window/pages/color_schemes_page/scheme_editor/index.ts:28
+#: theme_my_gnome/preferences_window/pages/color_schemes_page/scheme_editor/index.ts:12
 msgid "Window background"
 msgstr ""
 
-#: theme_my_gnome/preferences_window/pages/color_schemes_page/scheme_editor/index.ts:28
+#: theme_my_gnome/preferences_window/pages/color_schemes_page/scheme_editor/index.ts:12
 msgid "Behind everything in a window"
 msgstr ""
 
-#: theme_my_gnome/preferences_window/pages/color_schemes_page/scheme_editor/index.ts:29
+#: theme_my_gnome/preferences_window/pages/color_schemes_page/scheme_editor/index.ts:13
 msgid "Content"
 msgstr ""
 
-#: theme_my_gnome/preferences_window/pages/color_schemes_page/scheme_editor/index.ts:29
+#: theme_my_gnome/preferences_window/pages/color_schemes_page/scheme_editor/index.ts:13
 msgid "Lists, text fields and views"
 msgstr ""
 
-#: theme_my_gnome/preferences_window/pages/color_schemes_page/scheme_editor/index.ts:30
+#: theme_my_gnome/preferences_window/pages/color_schemes_page/scheme_editor/index.ts:14
 msgid "Header bars"
 msgstr ""
 
-#: theme_my_gnome/preferences_window/pages/color_schemes_page/scheme_editor/index.ts:30
+#: theme_my_gnome/preferences_window/pages/color_schemes_page/scheme_editor/index.ts:14
 msgid "Title bars and toolbars"
 msgstr ""
 
-#: theme_my_gnome/preferences_window/pages/color_schemes_page/scheme_editor/index.ts:31
+#: theme_my_gnome/preferences_window/pages/color_schemes_page/scheme_editor/index.ts:15
 msgid "Text"
 msgstr ""
 
-#: theme_my_gnome/preferences_window/pages/color_schemes_page/scheme_editor/index.ts:31
+#: theme_my_gnome/preferences_window/pages/color_schemes_page/scheme_editor/index.ts:15
 msgid "Must stand out against the background"
 msgstr ""
 
 #: theme_my_gnome/preferences_window/pages/color_schemes_page/scheme_editor/index.ts:40
+#: theme_my_gnome/preferences_window/pages/profiles_page/index.ts:16
+msgid "Name"
+msgstr ""
+
+#: theme_my_gnome/preferences_window/pages/color_schemes_page/scheme_editor/index.ts:61
+msgid "Starts with the colors of the scheme chosen here."
+msgstr ""
+
+#: theme_my_gnome/preferences_window/pages/color_schemes_page/scheme_editor/index.ts:64
+msgid "Based on"
+msgstr ""
+
+#: theme_my_gnome/preferences_window/pages/color_schemes_page/scheme_editor/index.ts:75
+#: theme_my_gnome/preferences_window/pages/window_borders_page/index.ts:31
+msgid "Colors"
+msgstr ""
+
+#: theme_my_gnome/preferences_window/pages/color_schemes_page/scheme_editor/index.ts:75
+msgid "The accent color is chosen apart, for every scheme."
+msgstr ""
+
+#: theme_my_gnome/preferences_window/pages/color_schemes_page/scheme_editor/index.ts:87
 msgid "Translucency"
 msgstr ""
 
-#: theme_my_gnome/preferences_window/pages/color_schemes_page/scheme_editor/index.ts:40
+#: theme_my_gnome/preferences_window/pages/color_schemes_page/scheme_editor/index.ts:87
 msgid "Backgrounds let the desktop show through; text always stays solid."
 msgstr ""
 
-#: theme_my_gnome/preferences_window/pages/color_schemes_page/scheme_editor/index.ts:41
+#: theme_my_gnome/preferences_window/pages/color_schemes_page/scheme_editor/index.ts:88
 msgid "Opacity"
 msgstr ""
 
-#: theme_my_gnome/preferences_window/pages/color_schemes_page/scheme_editor/index.ts:41
+#: theme_my_gnome/preferences_window/pages/color_schemes_page/scheme_editor/index.ts:88
 msgid "Blur"
 msgstr ""
 
-#: theme_my_gnome/preferences_window/pages/color_schemes_page/scheme_editor/index.ts:50
-msgid "Edit Color Scheme"
+#: theme_my_gnome/preferences_window/pages/color_schemes_page/scheme_editor/index.ts:100
+msgid "Reset to the Original Colors"
 msgstr ""
 
-#: theme_my_gnome/preferences_window/pages/color_schemes_page/scheme_editor/index.ts:50
+#: theme_my_gnome/preferences_window/pages/color_schemes_page/scheme_editor/index.ts:106
 msgid "New Color Scheme"
 msgstr ""
 
-#: theme_my_gnome/preferences_window/pages/color_schemes_page/scheme_editor/index.ts:52
-#: theme_my_gnome/preferences_window/pages/profiles_page/index.ts:22
+#: theme_my_gnome/preferences_window/pages/color_schemes_page/scheme_editor/index.ts:106
+msgid "Edit Color Scheme"
+msgstr ""
+
+#: theme_my_gnome/preferences_window/pages/color_schemes_page/scheme_editor/index.ts:108
+#: theme_my_gnome/preferences_window/pages/profiles_page/index.ts:20
 msgid "Save"
 msgstr ""
 
-#: theme_my_gnome/preferences_window/pages/cursors_page/index.ts:10
+#: theme_my_gnome/preferences_window/pages/cursors_page/index.ts:31
 msgid "Cursors"
 msgstr ""
 
-#: theme_my_gnome/preferences_window/pages/cursors_page/index.ts:11
+#: theme_my_gnome/preferences_window/pages/cursors_page/index.ts:32
 msgid "Cursor"
 msgstr ""
 
-#: theme_my_gnome/preferences_window/pages/cursors_page/index.ts:11
+#: theme_my_gnome/preferences_window/pages/cursors_page/index.ts:32
 msgid "Every app, Qt and Flatpak included, uses the same cursor."
 msgstr ""
 
-#: theme_my_gnome/preferences_window/pages/cursors_page/index.ts:18
-#: theme_my_gnome/preferences_window/pages/icons_page/index.ts:17
-msgid "Theme"
-msgstr ""
-
-#: theme_my_gnome/preferences_window/pages/cursors_page/index.ts:25
+#: theme_my_gnome/preferences_window/pages/cursors_page/index.ts:33
+#: theme_my_gnome/preferences_window/pages/cursors_page/index.ts:40
 msgid "Size"
 msgstr ""
 
@@ -374,15 +390,6 @@ msgstr ""
 
 #: theme_my_gnome/preferences_window/pages/dialogs_page/index.ts:11
 msgid "Apps that ask the desktop for their open and save dialogs, Flatpaks included, get them from here."
-msgstr ""
-
-#: theme_my_gnome/preferences_window/pages/dialogs_page/index.ts:17
-#, javascript-format
-msgid "GNOME's default (%s)"
-msgstr ""
-
-#: theme_my_gnome/preferences_window/pages/dialogs_page/index.ts:18
-msgid "Drawn by"
 msgstr ""
 
 #: theme_my_gnome/preferences_window/pages/fonts_page/index.ts:13
@@ -463,135 +470,140 @@ msgstr ""
 msgid "Font"
 msgstr ""
 
-#: theme_my_gnome/preferences_window/pages/icons_page/index.ts:10
+#: theme_my_gnome/preferences_window/pages/icons_page/index.ts:28
 msgid "Icons"
 msgstr ""
 
-#: theme_my_gnome/preferences_window/pages/icons_page/index.ts:11
+#: theme_my_gnome/preferences_window/pages/icons_page/index.ts:29
 msgid "Icon Theme"
 msgstr ""
 
-#: theme_my_gnome/preferences_window/pages/icons_page/index.ts:11
+#: theme_my_gnome/preferences_window/pages/icons_page/index.ts:29
 msgid "The light or dark version follows the color scheme; folders take the accent color."
 msgstr ""
 
-#: theme_my_gnome/preferences_window/pages/profiles_page/index.ts:10
-msgid "Ask each time"
-msgstr ""
-
-#: theme_my_gnome/preferences_window/pages/profiles_page/index.ts:10
-msgid "Always"
-msgstr ""
-
-#: theme_my_gnome/preferences_window/pages/profiles_page/index.ts:10
-msgid "Never"
-msgstr ""
-
-#: theme_my_gnome/preferences_window/pages/profiles_page/index.ts:14
+#: theme_my_gnome/preferences_window/pages/profiles_page/index.ts:12
 msgid "Profiles"
 msgstr ""
 
-#: theme_my_gnome/preferences_window/pages/profiles_page/index.ts:17
+#: theme_my_gnome/preferences_window/pages/profiles_page/index.ts:15
 msgid "This Look"
 msgstr ""
 
-#: theme_my_gnome/preferences_window/pages/profiles_page/index.ts:17
+#: theme_my_gnome/preferences_window/pages/profiles_page/index.ts:15
 msgid "Save it to switch to it later with the shortcut."
 msgstr ""
 
-#: theme_my_gnome/preferences_window/pages/profiles_page/index.ts:28
+#: theme_my_gnome/preferences_window/pages/profiles_page/index.ts:26
 #, javascript-format
 msgid "Saved “%s”"
 msgstr ""
 
-#: theme_my_gnome/preferences_window/pages/profiles_page/index.ts:34
+#: theme_my_gnome/preferences_window/pages/profiles_page/index.ts:32
 msgid "Read the Current System"
 msgstr ""
 
-#: theme_my_gnome/preferences_window/pages/profiles_page/index.ts:39
+#: theme_my_gnome/preferences_window/pages/profiles_page/index.ts:37
 msgid "Loaded what the system uses now"
 msgstr ""
 
-#: theme_my_gnome/preferences_window/pages/profiles_page/index.ts:45
+#: theme_my_gnome/preferences_window/pages/profiles_page/index.ts:43
 msgid "Saved Profiles"
 msgstr ""
 
-#: theme_my_gnome/preferences_window/pages/profiles_page/index.ts:46
+#: theme_my_gnome/preferences_window/pages/profiles_page/index.ts:44
 msgid "Import a profile"
 msgstr ""
 
-#: theme_my_gnome/preferences_window/pages/profiles_page/index.ts:47
+#: theme_my_gnome/preferences_window/pages/profiles_page/index.ts:45
 msgid "Import a Profile"
 msgstr ""
 
-#: theme_my_gnome/preferences_window/pages/profiles_page/index.ts:60
+#: theme_my_gnome/preferences_window/pages/profiles_page/index.ts:58
 msgid "In use"
 msgstr ""
 
-#: theme_my_gnome/preferences_window/pages/profiles_page/index.ts:62
+#: theme_my_gnome/preferences_window/pages/profiles_page/index.ts:60
 msgid "Load to edit or apply"
 msgstr ""
 
-#: theme_my_gnome/preferences_window/pages/profiles_page/index.ts:67
+#: theme_my_gnome/preferences_window/pages/profiles_page/index.ts:65
 msgid "Export"
 msgstr ""
 
-#: theme_my_gnome/preferences_window/pages/profiles_page/index.ts:67
+#: theme_my_gnome/preferences_window/pages/profiles_page/index.ts:65
 msgid "Export the Profile"
 msgstr ""
 
-#: theme_my_gnome/preferences_window/pages/profiles_page/index.ts:72
+#: theme_my_gnome/preferences_window/pages/profiles_page/index.ts:70
 #, javascript-format
 msgid "Exported “%s”"
 msgstr ""
 
-#: theme_my_gnome/preferences_window/pages/profiles_page/index.ts:91
+#: theme_my_gnome/preferences_window/pages/profiles_page/index.ts:89
 msgid "No profiles saved yet"
 msgstr ""
 
-#: theme_my_gnome/preferences_window/pages/profiles_page/index.ts:95
+#: theme_my_gnome/preferences_window/pages/settings_page/index.ts:9
+msgid "Ask each time"
+msgstr ""
+
+#: theme_my_gnome/preferences_window/pages/settings_page/index.ts:9
+msgid "Always"
+msgstr ""
+
+#: theme_my_gnome/preferences_window/pages/settings_page/index.ts:9
+msgid "Never"
+msgstr ""
+
+#: theme_my_gnome/preferences_window/pages/settings_page/index.ts:13
+#: theme_my_gnome/ui/panel_indicator/index.ts:45
+msgid "Settings"
+msgstr ""
+
+#: theme_my_gnome/preferences_window/pages/settings_page/index.ts:16
 msgid "Quick Switch"
 msgstr ""
 
-#: theme_my_gnome/preferences_window/pages/profiles_page/index.ts:95
+#: theme_my_gnome/preferences_window/pages/settings_page/index.ts:16
 msgid "Press the shortcut to switch profiles, like Alt+Tab; press it again to move on."
 msgstr ""
 
-#: theme_my_gnome/preferences_window/pages/profiles_page/index.ts:97
+#: theme_my_gnome/preferences_window/pages/settings_page/index.ts:18
 msgid "Switch with a shortcut"
 msgstr ""
 
-#: theme_my_gnome/preferences_window/pages/profiles_page/index.ts:98
+#: theme_my_gnome/preferences_window/pages/settings_page/index.ts:19
 msgid "Shortcut"
 msgstr ""
 
-#: theme_my_gnome/preferences_window/pages/profiles_page/index.ts:102
+#: theme_my_gnome/preferences_window/pages/settings_page/index.ts:23
 msgid "That is not a shortcut GNOME understands, such as <Super><Alt>p."
 msgstr ""
 
-#: theme_my_gnome/preferences_window/pages/profiles_page/index.ts:112
+#: theme_my_gnome/preferences_window/pages/settings_page/index.ts:33
 #: theme_my_gnome/ui/reopen_prompt/index.ts:50
 #: theme_my_gnome/ui/reopen_prompt/index.ts:72
 msgid "Reopen apps"
 msgstr ""
 
-#: theme_my_gnome/preferences_window/pages/profiles_page/index.ts:113
+#: theme_my_gnome/preferences_window/pages/settings_page/index.ts:34
 msgid "Apps that only show a new look once they start again"
 msgstr ""
 
-#: theme_my_gnome/preferences_window/pages/profiles_page/index.ts:117
+#: theme_my_gnome/preferences_window/pages/settings_page/index.ts:38
 msgid "Login Screen"
 msgstr ""
 
-#: theme_my_gnome/preferences_window/pages/profiles_page/index.ts:117
+#: theme_my_gnome/preferences_window/pages/settings_page/index.ts:38
 msgid "The login screen takes the look too, which needs the administrator password."
 msgstr ""
 
-#: theme_my_gnome/preferences_window/pages/profiles_page/index.ts:118
+#: theme_my_gnome/preferences_window/pages/settings_page/index.ts:39
 msgid "Update without asking for the password"
 msgstr ""
 
-#: theme_my_gnome/preferences_window/pages/profiles_page/index.ts:118
+#: theme_my_gnome/preferences_window/pages/settings_page/index.ts:39
 msgid "Asks for it once, to allow this"
 msgstr ""
 
@@ -635,15 +647,15 @@ msgstr ""
 msgid "Add a picture"
 msgstr ""
 
-#: theme_my_gnome/preferences_window/pages/wallpaper_page/index.ts:64
+#: theme_my_gnome/preferences_window/pages/wallpaper_page/index.ts:63
 msgid "Pictures"
 msgstr ""
 
-#: theme_my_gnome/preferences_window/pages/wallpaper_page/index.ts:68
+#: theme_my_gnome/preferences_window/pages/wallpaper_page/index.ts:67
 msgid "Add a Picture"
 msgstr ""
 
-#: theme_my_gnome/preferences_window/pages/wallpaper_page/index.ts:84
+#: theme_my_gnome/preferences_window/pages/wallpaper_page/index.ts:83
 msgid "Picture fit"
 msgstr ""
 
@@ -696,6 +708,10 @@ msgstr ""
 msgid "Several colors make a gradient"
 msgstr ""
 
+#: theme_my_gnome/preferences_window/pages/window_borders_page/index.ts:46
+msgid "Border color"
+msgstr ""
+
 #: theme_my_gnome/preferences_window/pages/window_borders_page/index.ts:53
 msgid "Remove the last color"
 msgstr ""
@@ -710,10 +726,6 @@ msgstr ""
 
 #: theme_my_gnome/ui/panel_indicator/index.ts:28
 msgid "Switch Profile…"
-msgstr ""
-
-#: theme_my_gnome/ui/panel_indicator/index.ts:30
-msgid "Settings"
 msgstr ""
 
 #: theme_my_gnome/ui/profile_switcher/index.ts:82

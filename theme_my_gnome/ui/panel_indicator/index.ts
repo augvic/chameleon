@@ -11,7 +11,7 @@ import { _ } from '../../translation/index.js';
 
 const UUID = 'theme-my-gnome@augvic';
 
-/** Theme My GNOME's chameleon in the top bar: its menu switches profiles and opens the preferences. */
+/** Theme My GNOME's paintbrush in the top bar: its menu switches profiles and opens the preferences. */
 export class PanelIndicator {
     private button: PanelMenu.Button | null = null;
     private pending = 0;
@@ -22,12 +22,13 @@ export class PanelIndicator {
         const button = new PanelMenu.Button(0.5, 'Theme My GNOME', false);
         button.add_child(new St.Icon({
             gicon: Gio.icon_new_for_string(`${this.directory}/icons/hicolor/scalable/actions/theme-my-gnome-symbolic.svg`),
+            icon_size: 20,
             style_class: 'system-status-icon',
         }));
         const menu = button.menu as PopupMenu.PopupMenu;
         menu.addAction(_('Switch Profile…'), () => this.afterClosing(() => this.switcher.showSwitcher()));
         menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
-        menu.addAction(_('Settings'), () => this.afterClosing(this.openPreferences));
+        menu.addMenuItem(this.settingsItem());
         Main.panel.addToStatusArea(UUID, button);
         this.button = button;
     }
@@ -38,6 +39,13 @@ export class PanelIndicator {
         this.pending = 0;
         this.button?.destroy();
         this.button = null;
+    }
+
+    /** The entry that opens the preferences, with a gear before its text. */
+    private settingsItem(): PopupMenu.PopupImageMenuItem {
+        const item = new PopupMenu.PopupImageMenuItem(_('Settings'), 'emblem-system-symbolic');
+        item.connect('activate', () => this.afterClosing(this.openPreferences));
+        return item;
     }
 
     /** The menu holds the keyboard until it has closed: the switcher, which takes it next, opens only then. */

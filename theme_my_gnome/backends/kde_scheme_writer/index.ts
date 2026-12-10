@@ -3,7 +3,8 @@ import GLib from 'gi://GLib';
 import type { KdeColorSchemes } from '../../catalog/index.js';
 import type { Configuration } from '../../configuration/index.js';
 import type { FileSystem, IniEditor } from '../../environment/index.js';
-import type { ColorMath, Sections } from '../../palette/index.js';
+import type { CustomScheme } from '../../models/index.js';
+import type { ColorMath, CustomSchemeBuilder, Sections } from '../../palette/index.js';
 import { ColorSchemeComposer } from './color_scheme_composer/index.js';
 
 export const GENERATED_PREFIX = 'ThemeMyGnome';
@@ -18,7 +19,7 @@ export class KdeSchemeWriter {
     readonly composer: ColorSchemeComposer;
     private readonly directory: string;
 
-    constructor(configuration: Configuration, kdeColorSchemes: KdeColorSchemes, private readonly iniEditor: IniEditor, colorMath: ColorMath, private readonly fileSystem: FileSystem) {
+    constructor(configuration: Configuration, kdeColorSchemes: KdeColorSchemes, private readonly iniEditor: IniEditor, colorMath: ColorMath, private readonly fileSystem: FileSystem, private readonly customSchemeBuilder: CustomSchemeBuilder | null = null) {
         this.directory = configuration.join(configuration.dataHome, 'color-schemes');
         this.composer = new ColorSchemeComposer(kdeColorSchemes, iniEditor, colorMath, fileSystem);
     }
@@ -28,8 +29,9 @@ export class KdeSchemeWriter {
         return GENERATED_PREFIXES.some(prefix => name.startsWith(`${prefix}-`)) && !name.includes('/') ? [`${this.directory}/${name}.colors`] : [];
     }
 
-    write(base: string, accent: string): [string, Sections] {
-        const sections = this.composer.compose(base, accent);
+    /** palette is the scheme's own colors, used when the base has no .colors file of its own. */
+    write(base: string, accent: string, palette: CustomScheme | null = null): [string, Sections] {
+        const sections = this.composer.compose(base, accent, palette !== null && this.customSchemeBuilder !== null ? this.customSchemeBuilder.kdeSections(palette) : null);
         const digest = (GLib.compute_checksum_for_string(GLib.ChecksumType.SHA1, this.composer.render(sections), -1) ?? '').slice(0, 8);
         const name = `${GENERATED_PREFIX}-${digest}`;
         Object.assign(sections['General']!, { Name: name, ColorScheme: name });

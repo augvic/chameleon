@@ -4,9 +4,10 @@ import Shell from 'gi://Shell';
 
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
-import type { ReopenApps } from '../../actions/index.js';
+import type { ReopenApps, WindowLayout } from '../../actions/index.js';
 import type { Clock, FileSystem, ProfileSummary, WorkerClient, WorkerReplies } from '../../environment/index.js';
 import type { Logger } from '../../logger/index.js';
+import type { OpenWindow } from '../../models/index.js';
 import type { Preferences } from '../../preferences/index.js';
 import type { StShellStyles } from '../../shell_environment/index.js';
 import type { ReopenPrompt } from '../reopen_prompt/index.js';
@@ -22,7 +23,7 @@ const MINIMUM_VEIL_MILLISECONDS = 350;
 const WALLPAPER_SETTLE_MILLISECONDS = 1100;
 /** The Shell and open apps redraw in their new colors shortly after the settings change. */
 const DESKTOP_SETTLE_MILLISECONDS = 500;
-/** Never leave the screen dark for long, even if applying hangs. */
+/** Time allowed for applying the look before reopening the apps. */
 const APPLY_TIMEOUT_MILLISECONDS = 12_000;
 
 type Applied = WorkerReplies['apply'];
@@ -35,7 +36,9 @@ type Applied = WorkerReplies['apply'];
 export class ProfileSwitcher {
     private profiles: ProfileSummary[] | null = null;
     private loading: Promise<ProfileSummary[]> | null = null;
-    private popup: InstanceType<typeof ProfileSwitcherPopup> | null = null;
+    private wallpaperPreviews: Promise<Readonly<Record<string, string>>> = Promise.resolve({});
+    private popup: ProfileSwitcherPopup | null = null;
+    private enabled = false;
     private busy = false;
     private bound = false;
     private settingsChanged = 0;
@@ -53,9 +56,11 @@ export class ProfileSwitcher {
         private readonly fileSystem: FileSystem,
         private readonly logger: Logger,
         private readonly profilesDirectory: string,
+        private readonly preparePreferences: (window: OpenWindow) => (() => Promise<boolean>) | null,
     ) {}
 
     enable(): void {
+        this.enabled = true;
         const stylesheet = this.preferences.shellStylesheet();
         if (stylesheet)
             this.shellStyles.load(stylesheet);
@@ -94,6 +99,7 @@ export class ProfileSwitcher {
     }
 
     disable(): void {
+        this.enabled = false;
         this.unbindShortcut();
         if (this.settingsChanged)
             this.settings.disconnect(this.settingsChanged);
@@ -128,8 +134,8 @@ export class ProfileSwitcher {
         this.unbindShortcut();
         if (!this.preferences.quickSwitch().enabled)
             return;
-        const action = Main.wm.addKeybinding(SHORTCUT_KEY, this.settings, Meta.KeyBindingFlags.NONE, Shell.ActionMode.NORMAL | Shell.ActionMode.OVERVIEW,
-            (_display: Meta.Display, _window: Meta.Window, _event: unknown, binding: Meta.KeyBinding) => void this.pressed(action, binding));
+        const action = Main.wm.addKeybinding(SHORTCUT_KEY, this.settings, Meta.KeyBindingFlags.IGNORE_AUTOREPEAT,
+            Shell.ActionMode.NORMAL | Shell.ActionMode.OVERVIEW, () => this.showSwitcher());
         this.bound = action !== Meta.KeyBindingAction.NONE;
     }
 
@@ -144,6 +150,12 @@ export class ProfileSwitcher {
             return Promise.resolve(this.profiles);
         this.loading ??= this.worker.run({ command: 'describe' }).then(reply => {
             this.profiles = reply.profiles;
+            const wallpapers = reply.profiles.map(profile => profile.wallpaper).filter(Boolean);
+            this.wallpaperPreviews = wallpapers.length === 0 ? Promise.resolve({}) : this.worker.run({ command: 'wallpaper-previews', wallpapers })
+                .then(reply => reply.previews).catch(error => {
+                    this.logger.error('Could not prepare wallpaper previews', error);
+                    return {};
+                });
             return reply.profiles;
         }).catch(error => {
             this.logger.error('Could not read the profiles', error);
@@ -154,59 +166,70 @@ export class ProfileSwitcher {
         return this.loading;
     }
 
-    /** Opens the quick switcher without its shortcut (from the panel menu): it stays up until a profile is picked. */
+    /** Opens the same chooser from the shortcut and the panel menu. */
     showSwitcher(): void {
-        this.open(Meta.KeyBindingAction.NONE, '', 0).catch(error => this.logger.error('Could not open the switcher', error));
+        this.open().catch(error => this.logger.error('Could not open the switcher', error));
     }
 
-    private pressed(action: number, binding: Meta.KeyBinding): Promise<void> {
-        return this.open(action, binding.get_name(), binding.get_mask());
-    }
-
-    private async open(action: number, name: string, mask: number): Promise<void> {
-        if (this.busy || this.popup !== null)
+    private async open(): Promise<void> {
+        if (!this.enabled || this.busy || this.popup !== null)
             return;
         const profiles = await this.summaries();
+        // Multiple shortcut presses may share the profile load, and the extension can be disabled while it runs.
+        if (!this.enabled || this.busy || this.popup !== null)
+            return;
         if (profiles.length < 2) {
             Main.notify('Theme My GNOME', _('Save at least two profiles to switch between them.'));
             return;
         }
         const current = Math.max(0, profiles.findIndex(profile => profile.path === this.preferences.currentProfile()));
-        const popup = new ProfileSwitcherPopup(profiles, current, action, {
+        const layout = this.reopenApps.captureLayout();
+        const popup = new ProfileSwitcherPopup(profiles, current, {
             chosen: index => {
                 this.popup = null;
-                this.apply(profiles[index]!).catch(error => this.logger.error('Switching profiles failed', error));
+                this.apply(profiles[index]!, null, layout).catch(error => this.logger.error('Switching profiles failed', error));
             },
             cancelled: () => {
                 this.popup = null;
             },
-        });
+        }, this.wallpaperPreviews);
         this.popup = popup;
-        if (!popup.show(false, name, mask))
+        try {
+            if (!popup.open())
+                popup.destroy();
+        } catch (error) {
             popup.destroy();
+            throw error;
+        }
     }
 
     /** Whether open apps need reopening to show the profile; reapplying the profile in use counts, to fix what did not take. */
+    /**
+     * Whether open apps keep a look the new one changes: it is compared with what was applied last, which a saved
+     * profile in use may no longer be (a changed look applied from the window is not one). Applying a saved profile
+     * again always asks, to fix what did not take.
+     */
     private lookChanges(profile: ProfileSummary, current: ProfileSummary | undefined): boolean {
-        return current === undefined || current.path === profile.path || current.look !== profile.look;
+        const applied = this.preferences.appliedLook() || current?.look;
+        return applied === undefined || current?.path === profile.path || applied !== profile.look;
     }
 
-    private async apply(profile: ProfileSummary, draft: string | null = null): Promise<Applied | null> {
+    private async apply(profile: ProfileSummary, draft: string | null = null, layout?: WindowLayout): Promise<Applied | null> {
         if (this.busy)
             throw new Error('Another look is being applied.');
         this.busy = true;
         try {
-            return await this.switchProfile(profile, draft);
+            return await this.switchProfile(profile, draft, layout ?? this.reopenApps.captureLayout());
         } finally {
             this.busy = false;
             this.profiles = null;
         }
     }
 
-    private async switchProfile(profile: ProfileSummary, draft: string | null): Promise<Applied | null> {
+    private async switchProfile(profile: ProfileSummary, draft: string | null, layout: WindowLayout): Promise<Applied | null> {
         const current = (this.profiles ?? (await this.summaries())).find(candidate => candidate.path === this.preferences.currentProfile());
         this.logger.info(`${current?.path === profile.path ? 'Reapplying' : 'Switching to'} ${profile.name}`);
-        const relaunches = this.lookChanges(profile, current) ? await this.prompt.choose() : [];
+        const relaunches = this.lookChanges(profile, current) ? await this.prompt.choose(true, layout.windows) : [];
         if (relaunches === null) {
             this.logger.info('Switching cancelled');
             return null;
@@ -221,26 +244,33 @@ export class ProfileSwitcher {
         const blackAt = this.clock.now();
         const settle = Math.max(DESKTOP_SETTLE_MILLISECONDS, current?.wallpaper !== profile.wallpaper ? WALLPAPER_SETTLE_MILLISECONDS : 0);
         let appliedAt = 0;
-        let applied: Applied | null = null;
-        const work = this.reopenApps.around(relaunches, () => this.worker.run({ command: 'apply', profile: text, skipping })).then(reply => {
-            appliedAt = this.clock.now();
+        const applyLook = async () => {
+            const reply = await Promise.race([
+                this.worker.run({ command: 'apply', profile: text, skipping }),
+                this.clock.sleep(APPLY_TIMEOUT_MILLISECONDS).then(() => undefined),
+            ]);
+            if (!reply)
+                throw new Error('Applying the profile took too long.');
             this.finish(profile, reply, draft === null);
-            applied = reply;
-            return reply;
-        });
-        work.catch(error => {
+            // Let Shell and the wallpaper redraw while apps reopen.
             appliedAt = this.clock.now();
+            return reply;
+        };
+        const readyAt = () => Math.max(blackAt + MINIMUM_VEIL_MILLISECONDS, appliedAt ? appliedAt + settle : 0);
+        const applied = await this.reopenApps.around(relaunches, applyLook, this.preparePreferences, () => this.clock.now() >= readyAt()).catch(error => {
             this.logger.error('Applying the profile failed', error);
+            return null;
         });
-        await Promise.race([work.catch(() => null), this.clock.sleep(APPLY_TIMEOUT_MILLISECONDS)]);
-        if (appliedAt === 0)
-            this.logger.warn('Applying the profile is taking too long; showing the screen again');
-        const now = this.clock.now();
-        const wait = appliedAt === 0 ? 0 : Math.max(MINIMUM_VEIL_MILLISECONDS - (now - blackAt), settle - (now - appliedAt));
+        const wait = readyAt() - this.clock.now();
         if (wait > 0)
             await this.clock.sleep(wait);
-        await this.fade.up(VEIL_OUT_MILLISECONDS);
-        if (applied === null)
+        try {
+            if (relaunches.some(relaunch => relaunch.windows.length > 0))
+                layout.restore();
+        } finally {
+            await this.fade.up(VEIL_OUT_MILLISECONDS);
+        }
+        if (!applied)
             throw new Error('Applying did not finish.');
         return applied;
     }
@@ -263,6 +293,7 @@ export class ProfileSwitcher {
     }
 
     private finish(profile: ProfileSummary, reply: Applied, isProfile: boolean): void {
+        this.preferences.setAppliedLook(profile.look);
         if (isProfile)
             this.preferences.setCurrentProfile(profile.path);
         if (reply.shellStylesheet !== null) {

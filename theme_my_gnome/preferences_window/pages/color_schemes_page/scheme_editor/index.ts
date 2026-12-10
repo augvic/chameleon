@@ -2,19 +2,39 @@ import Adw from 'gi://Adw';
 import Gtk from 'gi://Gtk';
 
 import type { SaveCustomScheme } from '../../../../actions/index.js';
-import type { CustomScheme } from '../../../../models/index.js';
+import type { ColorSchemes } from '../../../../catalog/index.js';
+import type { ColorSchemeEntry, CustomScheme, SchemeValues } from '../../../../models/index.js';
 import { colorButton } from '../../../page_kit/index.js';
 import type { PageContext } from '../../../page_kit/index.js';
-import { _ } from '../../../../translation/index.js';
+import { _, N_ } from '../../../../translation/index.js';
 
-const STARTING_SCHEME = { background: '#10202a', surface: '#162c38', header: '#0b1820', text: '#e6f2f5' };
+const COLOR_ROWS = [
+    ['background', N_('Window background'), N_('Behind everything in a window')],
+    ['surface', N_('Content'), N_('Lists, text fields and views')],
+    ['header', N_('Header bars'), N_('Title bars and toolbars')],
+    ['text', N_('Text'), N_('Must stand out against the background')],
+] as const;
+
+/** What the editor starts from: a scheme of the user's, one of the others to change, or a new one built on a scheme. */
+export type SchemeSource =
+    | { readonly kind: 'new'; readonly base: ColorSchemeEntry }
+    | { readonly kind: 'custom'; readonly scheme: CustomScheme }
+    | { readonly kind: 'copy'; readonly entry: ColorSchemeEntry };
 
 /**
  * Designs a color scheme once for GTK and Qt: four colors, and how translucent windows are and how strongly the
- * desktop behind them is blurred.
+ * desktop behind them is blurred. A new scheme starts from any other; any scheme can be changed, and goes back to
+ * what it was made as. Save is at the window's left edge, the close button at its right.
  */
-export function openSchemeEditor(context: PageContext, saveCustomScheme: SaveCustomScheme, editing: CustomScheme | null, saved: (scheme: CustomScheme) => void): void {
-    const values = { name: editing?.name ?? '', ...(editing ?? STARTING_SCHEME), opacity: editing?.opacity ?? 100, blur: editing?.blur ?? 0 };
+export function openSchemeEditor(context: PageContext, schemes: ColorSchemes, saveCustomScheme: SaveCustomScheme, source: SchemeSource, saved: (scheme: CustomScheme) => void): void {
+    const editing = source.kind === 'custom' ? source.scheme : null;
+    const startValues = (entry: ColorSchemeEntry): SchemeValues => entry.colors.values;
+    // What reset goes back to; a new scheme has nothing to go back to until it is saved.
+    const original: SchemeValues | null = source.kind === 'custom' ? source.scheme.original ?? source.scheme.values : source.kind === 'copy' ? startValues(source.entry) : null;
+    const values = {
+        name: source.kind === 'custom' ? source.scheme.name : source.kind === 'copy' ? source.entry.name : '',
+        ...(source.kind === 'custom' ? source.scheme.values : source.kind === 'copy' ? startValues(source.entry) : startValues(source.base)),
+    };
     const page = new Adw.PreferencesPage();
     const naming = new Adw.PreferencesGroup();
     const name = new Adw.EntryRow({ title: _('Name'), text: values.name });
@@ -23,17 +43,44 @@ export function openSchemeEditor(context: PageContext, saveCustomScheme: SaveCus
     });
     naming.add(name);
     page.add(naming);
+
+    const controls = new Map<string, (hex: string) => void>();
+    const spins = new Map<string, Adw.SpinRow>();
+    /** Shows a set of values in every control, as the user starting over from them would. */
+    const show = (shown: SchemeValues) => {
+        for (const [key, set] of controls) {
+            const color = shown[key as 'background'];
+            values[key as 'background'] = color;
+            set(color);
+        }
+        for (const [key, row] of spins)
+            row.value = shown[key as 'opacity'];
+    };
+
+    if (source.kind === 'new') {
+        const based = new Adw.PreferencesGroup({ description: _('Starts with the colors of the scheme chosen here.') });
+        const entries = schemes.available();
+        const model = Gtk.StringList.new(entries.map(entry => entry.name));
+        const base = new Adw.ComboRow({ title: _('Based on'), model });
+        base.selected = Math.max(0, entries.findIndex(entry => entry.identifier === source.base.identifier));
+        base.connect('notify::selected', () => {
+            const entry = entries[base.selected];
+            if (entry !== undefined)
+                show(startValues(entry));
+        });
+        based.add(base);
+        page.add(based);
+    }
+
     const colors = new Adw.PreferencesGroup({ title: _('Colors'), description: _('The accent color is chosen apart, for every scheme.') });
-    for (const [key, title, subtitle] of [
-        ['background', _('Window background'), _('Behind everything in a window')],
-        ['surface', _('Content'), _('Lists, text fields and views')],
-        ['header', _('Header bars'), _('Title bars and toolbars')],
-        ['text', _('Text'), _('Must stand out against the background')],
-    ] as const) {
-        const row = new Adw.ActionRow({ title, subtitle });
-        row.add_suffix(colorButton(values[key], color => {
+    for (const [key, title, subtitle] of COLOR_ROWS) {
+        const row = new Adw.ActionRow({ title: _(title), subtitle: _(subtitle) });
+        const picker = colorButton(values[key], _(title), color => {
             values[key] = color;
-        }));
+        });
+        controls.set(key, picker.set);
+        row.add_suffix(picker.button);
+        row.set_activatable_widget(picker.button);
         colors.add(row);
     }
     page.add(colors);
@@ -43,21 +90,30 @@ export function openSchemeEditor(context: PageContext, saveCustomScheme: SaveCus
         row.connect('notify::value', () => {
             values[key] = Math.round(row.value);
         });
+        spins.set(key, row);
         glass.add(row);
     }
     page.add(glass);
 
-    const dialog = new Adw.Dialog({ title: editing ? _('Edit Color Scheme') : _('New Color Scheme'), content_width: 460, content_height: 640 });
+    if (original !== null) {
+        const reset = new Adw.PreferencesGroup();
+        const button = new Adw.ButtonRow({ title: _('Reset to the Original Colors'), start_icon_name: 'edit-undo-symbolic' });
+        button.connect('activated', () => show(original));
+        reset.add(button);
+        page.add(reset);
+    }
+
+    const dialog = new Adw.Dialog({ title: source.kind === 'new' ? _('New Color Scheme') : _('Edit Color Scheme'), content_width: 460, content_height: 680 });
     const header = new Adw.HeaderBar();
     const save = new Gtk.Button({ label: _('Save'), css_classes: ['suggested-action'] });
     save.connect('clicked', () => {
-        const scheme = context.attempt(() => saveCustomScheme.execute(values, editing));
+        const scheme = context.attempt(() => saveCustomScheme.execute({ ...values, ...(source.kind === 'copy' && original !== null ? { original } : {}) }, editing));
         if (scheme === undefined)
             return;
         dialog.close();
         saved(scheme);
     });
-    header.pack_end(save);
+    header.pack_start(save);
     const view = new Adw.ToolbarView({ content: page });
     view.add_top_bar(header);
     dialog.child = view;

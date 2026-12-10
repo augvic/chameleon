@@ -6,5 +6,6 @@ export { dialogsPage } from './dialogs_page/index.js';
 export { fontsPage } from './fonts_page/index.js';
 export { iconsPage } from './icons_page/index.js';
 export { profilesPage } from './profiles_page/index.js';
+export { settingsPage } from './settings_page/index.js';
 export { THUMBNAIL_HEIGHT, THUMBNAIL_WIDTH, wallpaperPage } from './wallpaper_page/index.js';
 export { windowBordersPage } from './window_borders_page/index.js';

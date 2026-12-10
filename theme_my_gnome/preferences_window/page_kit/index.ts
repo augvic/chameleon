@@ -1,9 +1,11 @@
 import Adw from 'gi://Adw';
 import Gdk from 'gi://Gdk';
+import GLib from 'gi://GLib';
 import Gtk from 'gi://Gtk';
 
+import { colorPicker } from '../color_picker/index.js';
+import type { ColorPickerControl } from '../color_picker/index.js';
 import type { Draft } from '../draft/index.js';
-import { _ } from '../../translation/index.js';
 
 /** What every page shares: the draft, applying it, and telling the user about problems. */
 export interface PageContext {
@@ -15,28 +17,109 @@ export interface PageContext {
     readonly window: Gtk.Window;
 }
 
-/**
- * A page with a banner that always offers to apply the draft: its changes, or the same look again, which fixes what
- * did not take (an app that kept the old colors, a setting something else changed).
- */
-export function draftPage(context: PageContext, title: string, iconName: string): Adw.PreferencesPage {
-    const banner = new Adw.Banner({ revealed: true });
-    const show = () => {
-        const pending = context.draft.pending;
-        banner.title = pending ? _('Changes not applied yet') : _('Something did not take? Apply the look again.');
-        banner.button_label = pending ? _('Apply') : _('Apply again');
-        banner.button_style = pending ? Adw.BannerButtonStyle.SUGGESTED : Adw.BannerButtonStyle.DEFAULT;
+/** A page of the window; applying the draft is the window's own button, always in reach. */
+export function draftPage(_context: PageContext, title: string, iconName: string): Adw.PreferencesPage {
+    return new Adw.PreferencesPage({ title, icon_name: iconName });
+}
+
+/** The scrolled window inside a page, which holds where the user has scrolled to. */
+function scroller(widget: Gtk.Widget): Gtk.ScrolledWindow | null {
+    if (widget instanceof Gtk.ScrolledWindow)
+        return widget;
+    for (let child = widget.get_first_child(); child !== null; child = child.get_next_sibling()) {
+        const found = scroller(child);
+        if (found !== null)
+            return found;
+    }
+    return null;
+}
+
+/** Back to the top of a page, as it opens. */
+export function scrollToTop(page: Gtk.Widget): void {
+    const adjustment = scroller(page)?.vadjustment;
+    if (adjustment)
+        adjustment.value = 0;
+}
+
+/** Runs a change that rebuilds a page's rows and leaves the page where the user had scrolled it. */
+export function keepScroll(page: Gtk.Widget, change: () => void): void {
+    const adjustment = scroller(page)?.vadjustment;
+    const position = adjustment?.value ?? 0;
+    change();
+    if (adjustment)
+        GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
+            adjustment.value = position;
+            return GLib.SOURCE_REMOVE;
+        });
+}
+
+/** One choice of a radio list. */
+export interface RadioChoice {
+    readonly value: string;
+    readonly title: string;
+    readonly subtitle?: string;
+    /** A picture shown before the title. */
+    readonly thumbnail?: () => Gtk.Widget;
+}
+
+/** A list of rows of which exactly one is chosen, as radio buttons. */
+export interface RadioList {
+    readonly rows: Adw.ActionRow[];
+    /** Shows a value as the chosen one, without calling back. */
+    select(value: string): void;
+}
+
+/** Radio rows over the choices, calling back with the value the user picks. */
+export function radioList(choices: readonly RadioChoice[], selected: string, chosen: (value: string) => void): RadioList {
+    let silent = false;
+    let leader: Gtk.CheckButton | null = null;
+    const checks = new Map<string, Gtk.CheckButton>();
+    const rows = choices.map(choice => {
+        const row = new Adw.ActionRow({ title: choice.title, subtitle: choice.subtitle ?? '' });
+        const check = new Gtk.CheckButton({ valign: Gtk.Align.CENTER });
+        if (leader !== null)
+            check.set_group(leader);
+        leader ??= check;
+        check.connect('toggled', () => {
+            if (check.active && !silent)
+                chosen(choice.value);
+        });
+        row.add_prefix(check);
+        if (choice.thumbnail !== undefined)
+            row.add_prefix(choice.thumbnail());
+        row.activatable_widget = check;
+        checks.set(choice.value, check);
+        return row;
+    });
+    const select = (value: string) => {
+        silent = true;
+        const check = checks.get(value);
+        if (check !== undefined)
+            check.active = true;
+        else
+            for (const other of checks.values())
+                other.set_active(false);
+        silent = false;
     };
-    show();
-    banner.connect('button-clicked', () => context.apply());
-    context.draft.connect('changed', show);
-    return new Adw.PreferencesPage({ title, icon_name: iconName, banner });
+    select(selected);
+    return { rows, select };
+}
+
+const choiceSetters = new WeakMap<Adw.ComboRow, (value: string) => void>();
+
+/** Shows a value in a combo row made by choiceRow, without calling back. */
+export function showChoice(row: Adw.ComboRow, value: string): void {
+    choiceSetters.get(row)?.(value);
 }
 
 /** A combo row over labelled values, calling back with the value chosen. */
 export function choiceRow(title: string, choices: readonly (readonly [string, string])[], selected: string, chosen: (value: string) => void, subtitle = ''): Adw.ComboRow {
     const row = new Adw.ComboRow({ title, subtitle, model: Gtk.StringList.new(choices.map(([, label]) => label)) });
     row.selected = Math.max(0, choices.findIndex(([value]) => value === selected));
+    choiceSetters.set(row, value => {
+        selected = value;
+        row.selected = Math.max(0, choices.findIndex(([candidate]) => candidate === value));
+    });
     row.connect('notify::selected', () => {
         const choice = choices[row.selected];
         if (choice !== undefined && choice[0] !== selected) {
@@ -56,18 +139,9 @@ export function refill(group: Adw.PreferencesGroup, rows: readonly Gtk.Widget[],
     return [...rows];
 }
 
-/** A color button showing a #rrggbb color, calling back with the one picked. */
-export function colorButton(color: string, picked: (color: string) => void): Gtk.ColorDialogButton {
-    const button = new Gtk.ColorDialogButton({ dialog: new Gtk.ColorDialog({ with_alpha: false }), valign: Gtk.Align.CENTER });
-    const rgba = new Gdk.RGBA();
-    rgba.parse(color);
-    button.rgba = rgba;
-    button.connect('notify::rgba', () => picked(toHex(button.rgba)));
-    return button;
-}
-
-export function toHex(rgba: Gdk.RGBA): string {
-    return `#${[rgba.red, rgba.green, rgba.blue].map(channel => Math.round(channel * 255).toString(16).padStart(2, '0')).join('')}`;
+/** A color button showing a #rrggbb color, calling back with the one picked; the same editor everywhere. */
+export function colorButton(color: string, title: string, picked: (color: string) => void): ColorPickerControl {
+    return colorPicker.create(color, title, picked);
 }
 
 /** A round patch of color. */

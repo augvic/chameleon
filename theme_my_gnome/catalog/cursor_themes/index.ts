@@ -36,6 +36,12 @@ export class CursorThemes {
         return sizes.length > 0 ? sizes : [24, 32, 48, 64];
     }
 
+    /** The theme's arrow, nearest to the size, for a list of themes. */
+    pointer(theme: string, size: number): CursorImage | null {
+        const path = this.cursorFile(theme, PREVIEW_CURSORS[0]!);
+        return path ? this.xcursorReader.bestImage(path, size) : null;
+    }
+
     previewImages(theme: string, size: number): CursorImage[] {
         return PREVIEW_CURSORS.flatMap(names => {
             const path = this.cursorFile(theme, names);

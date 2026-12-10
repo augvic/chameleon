@@ -2,12 +2,15 @@ import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 
 import { Extension } from 'resource:///org/gnome/shell/extensions/extension.js';
+import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 import { ReopenApps } from './actions/index.js';
 import { DesktopEntries } from './catalog/index.js';
 import { Configuration } from './configuration/index.js';
 import { AppProcesses, FileSystem, IniEditor, MainLoopClock, PortalWarmup, SessionBus, SystemProcessControl, WorkerClient } from './environment/index.js';
 import { Logger } from './logger/index.js';
+import type { OpenWindow } from './models/index.js';
+import { EXTENSION_PREFERENCES_APP } from './models/open_window/index.js';
 import { Preferences } from './preferences/index.js';
 import { ColorMath, ShellBlurStyle } from './palette/index.js';
 import { ShellBlur, ShellLauncher, ShellWindows, StShellStyles } from './shell_environment/index.js';
@@ -30,6 +33,7 @@ interface Runtime {
  */
 export default class ThemeMyGnomeExtension extends Extension {
     private runtime: Runtime | null = null;
+    private restorePreferences: (() => void) | null = null;
 
     override enable(): void {
         const logger = new Logger('theme-my-gnome');
@@ -46,7 +50,7 @@ export default class ThemeMyGnomeExtension extends Extension {
         const worker = new WorkerClient(`${this.path}/worker.js`, logger);
         const switcher = new ProfileSwitcher(
             settings, preferences, worker, reopenApps, new ReopenPrompt(reopenApps, preferences),
-            new ScreenFade(), new StShellStyles(), clock, files, logger, configuration.profilesDirectory);
+            new ScreenFade(), new StShellStyles(), clock, files, logger, configuration.profilesDirectory, window => this.preparePreferencesReopen(window));
         const service = new DBusService(switcher, logger);
         const indicator = new PanelIndicator(switcher, this.path, () => this.openPreferences());
         const blur = new ShellBlur(settings, preferences, new ShellBlurStyle(new ColorMath()), configuration, files, logger);
@@ -60,14 +64,58 @@ export default class ThemeMyGnomeExtension extends Extension {
         worker.run({ command: 'build-qt-theme' })
             .then(({ built }) => built && logger.info('rebuilt the Qt library for the installed Qt'))
             .catch(error => logger.error('The Qt library could not be built', error));
+        this.trackPreferences(windows);
         this.runtime = { logger, clock, windows, switcher, service, blur, indicator };
         logger.info('enabled');
+    }
+
+    /** Passes each Shell request to the window tracker so that custom dialog titles can be recognized. */
+    private trackPreferences(windows: ShellWindows): void {
+        const manager = Main.extensionManager;
+        const original = manager.openExtensionPrefs;
+        manager.openExtensionPrefs = (uuid, parentWindow, options) => {
+            const requested = original.call(manager, uuid, parentWindow, options);
+            if (requested)
+                windows.expectPreferences(uuid);
+            return requested;
+        };
+        this.restorePreferences = () => {
+            manager.openExtensionPrefs = original;
+        };
+    }
+
+    private preparePreferencesReopen(window: OpenWindow): (() => Promise<boolean>) | null {
+        const manager = Main.extensionManager;
+        const named = manager.getUuids().filter(uuid => {
+            const extension = manager.lookup(uuid);
+            return extension?.hasPrefs && extension.metadata['name'] === window.title;
+        });
+        const uuid = window.extensionUuid ?? (named.length === 1 ? named[0] : undefined);
+        if (!uuid || !manager.lookup(uuid)?.hasPrefs)
+            return null;
+        return () => this.openPreferencesFor(uuid);
+    }
+
+    private async openPreferencesFor(uuid: string): Promise<boolean> {
+        const cancelRequest = this.runtime?.windows.expectPreferences(uuid);
+        try {
+            // Wait for the service's reply so a rejected request cannot hold the fade waiting for a window.
+            await Gio.DBus.session.call(EXTENSION_PREFERENCES_APP, '/org/gnome/Shell/Extensions', EXTENSION_PREFERENCES_APP,
+                'OpenExtensionPrefs', new GLib.Variant('(ssa{sv})', [uuid, '', {}]), null, Gio.DBusCallFlags.NONE, 2000, null);
+            return true;
+        } catch (error) {
+            cancelRequest?.();
+            this.runtime?.logger.error(`Could not reopen the preferences of ${uuid}`, error);
+            return false;
+        }
     }
 
     override disable(): void {
         const runtime = this.runtime;
         if (runtime === null)
             return;
+        this.restorePreferences?.();
+        this.restorePreferences = null;
         runtime.indicator.disable();
         runtime.blur.disable();
         runtime.service.disable();

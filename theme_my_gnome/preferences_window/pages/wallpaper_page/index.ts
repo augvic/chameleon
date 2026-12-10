@@ -6,13 +6,13 @@ import Gtk from 'gi://Gtk';
 import type { Composition } from '../../../composition/index.js';
 import { WALLPAPER_FITS } from '../../../models/index.js';
 import type { WallpaperFit } from '../../../models/index.js';
-import { choiceRow, draftPage } from '../../page_kit/index.js';
+import { choiceRow, draftPage, showChoice } from '../../page_kit/index.js';
 import type { PageContext } from '../../page_kit/index.js';
 import type { Thumbnails } from '../../thumbnails/index.js';
 import { _, N_ } from '../../../translation/index.js';
 
-export const THUMBNAIL_WIDTH = 160;
-export const THUMBNAIL_HEIGHT = 90;
+export const THUMBNAIL_WIDTH = 200;
+export const THUMBNAIL_HEIGHT = 150;
 const FIT_LABELS: Record<WallpaperFit, string> = { zoom: N_('Fill the screen'), scaled: N_('Fit inside'), stretched: N_('Stretch'), centered: N_('Center'), wallpaper: N_('Tile'), spanned: N_('Span all screens') };
 
 /** The desktop's picture and the lock screen's, from the pictures installed and the user's own. */
@@ -23,7 +23,6 @@ export function wallpaperPage(context: PageContext, root: Composition, thumbnail
     gallery.header_suffix = add;
     const flow = new Gtk.FlowBox({ selection_mode: Gtk.SelectionMode.SINGLE, max_children_per_line: 4, min_children_per_line: 2, column_spacing: 8, row_spacing: 8, homogeneous: true });
     gallery.add(flow);
-    page.add(gallery);
     let paths: string[] = [];
 
     const choose = (path: string) => context.draft.edit(appearance => {
@@ -81,9 +80,10 @@ export function wallpaperPage(context: PageContext, root: Composition, thumbnail
     });
 
     const options = new Adw.PreferencesGroup();
-    options.add(choiceRow(_('Picture fit'), WALLPAPER_FITS.map(fit => [fit, _(FIT_LABELS[fit])] as const), context.draft.appearance.wallpaper.fit, fit => context.draft.edit(appearance => {
+    const fitRow = choiceRow(_('Picture fit'), WALLPAPER_FITS.map(fit => [fit, _(FIT_LABELS[fit])] as const), context.draft.appearance.wallpaper.fit, fit => context.draft.edit(appearance => {
         appearance.wallpaper.fit = fit as WallpaperFit;
-    })));
+    }));
+    options.add(fitRow);
     const same = new Adw.SwitchRow({ title: _('Lock screen uses the same picture'), active: !context.draft.appearance.wallpaper.lockScreen });
     const lock = new Adw.ActionRow({ title: _('Lock screen picture'), subtitle: GLib.path_get_basename(context.draft.appearance.wallpaper.lockScreen || '') });
     const pick = new Gtk.Button({ label: _('Choose…'), valign: Gtk.Align.CENTER });
@@ -115,8 +115,10 @@ export function wallpaperPage(context: PageContext, root: Composition, thumbnail
     options.add(same);
     options.add(lock);
     page.add(options);
+    page.add(gallery);
     context.draft.connect('replaced', () => {
         refill();
+        showChoice(fitRow, context.draft.appearance.wallpaper.fit);
         same.active = !context.draft.appearance.wallpaper.lockScreen;
         lock.subtitle = GLib.path_get_basename(context.draft.appearance.wallpaper.lockScreen || '');
     });

@@ -44,6 +44,15 @@ export class Preferences {
         this.settings.set_string('shell-stylesheet', path);
     }
 
+    /** What apps were last shown, as ProfileSummary.look says it, or '' when nothing has been applied since. */
+    appliedLook(): string {
+        return this.settings.get_string('applied-look');
+    }
+
+    setAppliedLook(look: string): void {
+        this.settings.set_string('applied-look', look);
+    }
+
     /** The blur the last look applied asks of the Shell, as JSON, or '' for none. */
     shellBlur(): string {
         return this.settings.get_string('shell-blur');

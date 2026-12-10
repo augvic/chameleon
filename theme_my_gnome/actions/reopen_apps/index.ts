@@ -1,6 +1,7 @@
 import type { DesktopEntries } from '../../catalog/index.js';
 import type { AppProcesses, Clock, FileSystem } from '../../environment/index.js';
 import type { AppProcess, AppRelaunch, DesktopEntry, OpenWindow } from '../../models/index.js';
+import { EXTENSION_PREFERENCES_APP, isExtensionPreferencesApp } from '../../models/open_window/index.js';
 
 /**
  * Apps that only show a new look when they start again: libadwaita and GTK 4 apps read the scheme once, and Qt apps
@@ -9,38 +10,39 @@ import type { AppProcess, AppRelaunch, DesktopEntry, OpenWindow } from '../../mo
  */
 const RESTART_LIBRARIES = ['libadwaita-1', 'libgtk-4.so', 'libQt6Widgets', 'libQt5Widgets'];
 const SKIPPED_CATEGORIES = new Set(['TerminalEmulator']);
-/**
- * Apps never ended: GNOME's window for extension preferences, where Theme My GNOME's own window lives, would close
- * under the user while it applies.
- */
-const KEPT_APPS = new Set(['org.gnome.Shell.Extensions', 'org.gnome.Shell.Extensions.desktop']);
 /** Words in a command line that start an app with no window, to wait in the background (GNOME Software, EasyEffects). */
 const BACKGROUND_OPTIONS = new Set(['--gapplication-service', '--service-mode', '--hide-window', '--background', '--hidden', '--minimized', '--tray', '--daemon']);
 /** Programs that run other programs: a process of one says nothing of which app it is. */
 const INTERPRETER = /^(python[0-9.]*|perl[0-9.]*|ruby[0-9.]*|node|nodejs|java|gjs(-console)?|sh|bash|dash|zsh|env|bwrap|flatpak.*|electron[0-9]*|qemu.*|wine.*|mono)$/;
-/** Apps whose process is not gone even after a kill (one stuck in the kernel) are reopened once they are, for this long. */
-const LATE_EXIT_MILLISECONDS = 60_000;
+/** Background processes can be retried after the windows have returned. */
+const BACKGROUND_EXIT_MILLISECONDS = 60_000;
 const LATE_POLL_MILLISECONDS = 200;
 /**
  * Reopening waits for the apps' windows to be back before the change counts as done, so the screen is shown again only
  * once they are: for this long at most, so an app that never opens a window cannot hold the dark screen.
  */
 const WINDOWS_WAIT_MILLISECONDS = 8000;
-/**
- * Once every app shows a window, apps that had several get this much longer to bring the others back: some restore all
- * their windows (Files), others open just one.
- */
-const EXTRA_WINDOWS_MILLISECONDS = 1000;
-const WINDOWS_POLL_MILLISECONDS = 100;
+const WINDOWS_POLL_MILLISECONDS = 50;
+/** Allow compositor and client geometry updates to settle once every window has arrived. */
+const WINDOWS_SETTLE_MILLISECONDS = 100;
+
+/** The windows before a switch, with a way to restore their stacking order and focus once they are back. */
+export interface WindowLayout {
+    readonly windows: readonly OpenWindow[];
+    restore(): void;
+}
 
 /** The windows GNOME Shell manages. */
 export interface OpenWindows {
     windows(): OpenWindow[];
+    captureLayout(): WindowLayout;
     /** Closes the apps' windows, as their close buttons would. */
     close(apps: readonly string[]): void;
     /** Puts each window that opens next for one of these apps where the matching one was. */
-    place(plan: readonly OpenWindow[]): void;
+    place(plan: readonly OpenWindow[]): { placed(): boolean; cancel(): void };
 }
+
+type WindowPlacement = ReturnType<OpenWindows['place']>;
 
 /** Starts apps the way the desktop does, so each gets its own systemd scope. */
 export interface AppLauncher {
@@ -68,40 +70,52 @@ export class ReopenApps {
         private readonly autostart: readonly string[],
     ) {}
 
-    /** Apps with windows first, then apps running in the background. */
-    candidates(): AppRelaunch[] {
-        const windows = this.openWindows.windows();
+    captureLayout(): WindowLayout {
+        return this.openWindows.captureLayout();
+    }
+
+    /** Apps with windows first, then apps running in the background; the preferences app only if asked for. */
+    candidates(includePreferences = false, windows: readonly OpenWindow[] = this.openWindows.windows()): AppRelaunch[] {
         const grouped = new Map<string, OpenWindow[]>();
         for (const window of windows)
             grouped.set(window.app, [...(grouped.get(window.app) ?? []), window]);
         const relaunches: AppRelaunch[] = [];
         const shown = new Set<string>();
-        const kept = new Set(this.appProcesses.running().filter(process => KEPT_APPS.has(process.app)).map(process => process.pid));
+        const kept = new Set(includePreferences ? [] : [...this.appProcesses.running(), ...windows].filter(entry => isExtensionPreferencesApp(entry.app)).map(entry => entry.pid));
         for (const [app, appWindows] of grouped) {
+            if (isExtensionPreferencesApp(app)) {
+                shown.add(`${EXTENSION_PREFERENCES_APP}.desktop`);
+                if (includePreferences) {
+                    const pids = [...new Set(appWindows.map(window => window.pid).filter(pid => pid > 0))];
+                    const name = appWindows.at(-1)?.title || this.desktopEntries.find(app)?.name || app;
+                    relaunches.push({ app, name, desktopFile: '', command: [], windows: appWindows, pids, background: false });
+                }
+                continue;
+            }
             const entry = this.desktopEntries.find(app);
             if (entry !== null)
                 shown.add(entry.identifier);
-            if (KEPT_APPS.has(app) || appWindows.some(window => kept.has(window.pid)))
+            if (appWindows.some(window => kept.has(window.pid)))
                 continue;
             if (entry === null || !this.canRestart(entry) || !appWindows.some(window => this.needsRestart(window.pid)))
                 continue;
             const pids = [...new Set(appWindows.map(window => window.pid).filter(pid => pid > 0))].sort((a, b) => a - b);
             relaunches.push({ app, name: entry.name, desktopFile: entry.path, command: entry.command, windows: appWindows, pids, background: false });
         }
-        return [...relaunches, ...this.background(shown, new Set(windows.map(window => window.pid)))];
+        return [...relaunches, ...this.background(shown, new Set(windows.map(window => window.pid)), includePreferences)];
     }
 
     /**
      * Apps whose processes show no window. Only an app that was started in the background (at login, or as a service)
      * is started that way again; others are opened anew the next time the user opens them.
      */
-    background(shown: ReadonlySet<string>, windowPids: ReadonlySet<number>): AppRelaunch[] {
+    background(shown: ReadonlySet<string>, windowPids: ReadonlySet<number>, includePreferences = false): AppRelaunch[] {
         const grouped = new Map<string, AppProcess[]>();
         for (const process of this.appProcesses.running())
             grouped.set(process.app, [...(grouped.get(process.app) ?? []), process]);
         const relaunches: AppRelaunch[] = [];
         for (const [app, processes] of grouped) {
-            if (KEPT_APPS.has(app) || processes.some(process => windowPids.has(process.pid)))
+            if ((isExtensionPreferencesApp(app) && !includePreferences) || processes.some(process => windowPids.has(process.pid)))
                 continue;
             const restarting = processes.filter(process => this.needsRestart(process.pid));
             if (restarting.length === 0)
@@ -146,12 +160,21 @@ export class ReopenApps {
     }
 
     /** Runs the operation with those apps ended, and starts them again after it. */
-    async around<Result>(relaunches: readonly AppRelaunch[], operation: () => Promise<Result>): Promise<Result> {
-        if (relaunches.length === 0)
+    async around<Result>(
+        relaunches: readonly AppRelaunch[],
+        operation: () => Promise<Result>,
+        preparePreferences?: (window: OpenWindow) => (() => Promise<boolean>) | null,
+        desktopReady?: () => boolean,
+    ): Promise<Result> {
+        const preferences = relaunches.find(relaunch => isExtensionPreferencesApp(relaunch.app) && relaunch.windows.length > 0);
+        const saved = preferences?.windows.at(-1);
+        const open = saved ? preparePreferences?.(saved) ?? undefined : undefined;
+        const restarting = preferences && !open ? relaunches.filter(relaunch => relaunch !== preferences) : relaunches;
+        if (restarting.length === 0)
             return operation();
-        const ended = new Set(relaunches.flatMap(relaunch => relaunch.pids));
+        const ended = new Set(restarting.flatMap(relaunch => relaunch.pids));
         const executables = new Set([...ended].map(pid => this.appProcesses.executable(pid)).filter(executable => executable && !this.isInterpreter(executable)));
-        await this.close(relaunches);
+        await this.close(restarting);
         try {
             return await operation();
         } finally {
@@ -159,7 +182,7 @@ export class ReopenApps {
             // over D-Bus): it holds the old look, and opening the app would only show its window.
             const restarted = this.appProcesses.runningExecutables(executables).filter(pid => !ended.has(pid));
             await this.appProcesses.end(restarted);
-            await this.reopen(relaunches);
+            await this.reopen(restarting, open, desktopReady);
         }
     }
 
@@ -176,61 +199,74 @@ export class ReopenApps {
         return INTERPRETER.test(executable.slice(executable.lastIndexOf('/') + 1));
     }
 
-    async reopen(relaunches: readonly AppRelaunch[]): Promise<void> {
-        const ended = relaunches.filter(relaunch => !this.isRunning(relaunch));
-        this.start(ended);
-        const late = relaunches.filter(relaunch => !ended.includes(relaunch));
-        if (late.length > 0)
-            void this.reopenWhenEnded(late);
-        await this.waitForWindows(ended);
-    }
-
-    /** Returns once the reopened apps show their windows again (see WINDOWS_WAIT_MILLISECONDS). */
-    async waitForWindows(relaunches: readonly AppRelaunch[]): Promise<void> {
-        const expected = new Map<string, number>();
-        for (const relaunch of relaunches)
-            if (relaunch.windows.length > 0 && !relaunch.background)
-                expected.set(relaunch.app, (expected.get(relaunch.app) ?? 0) + relaunch.windows.length);
-        if (expected.size === 0)
-            return;
+    /** Keeps app and extension windows in the same watch until every replacement is in place. */
+    async reopen(relaunches: readonly AppRelaunch[], openPreferences?: () => Promise<boolean>, desktopReady = () => true): Promise<void> {
+        const pending = new Set(relaunches.filter(relaunch => !relaunch.background && (openPreferences || !isExtensionPreferencesApp(relaunch.app))));
+        const background = relaunches.filter(relaunch => relaunch.background && !isExtensionPreferencesApp(relaunch.app));
+        if (background.length > 0)
+            void this.startBackgroundWhenEnded(background);
+        const placements: WindowPlacement[] = [];
         const deadline = this.clock.now() + WINDOWS_WAIT_MILLISECONDS;
-        let allShownAt = 0;
-        while (this.clock.now() < deadline) {
-            const shown = new Map<string, number>();
-            for (const window of this.openWindows.windows())
-                shown.set(window.app, (shown.get(window.app) ?? 0) + 1);
-            if ([...expected].every(([app, count]) => (shown.get(app) ?? 0) >= count))
-                return;
-            if ([...expected.keys()].every(app => (shown.get(app) ?? 0) > 0)) {
-                allShownAt ||= this.clock.now();
-                if (this.clock.now() - allShownAt >= EXTRA_WINDOWS_MILLISECONDS)
-                    return;
+        let readyAt: number | null = null;
+        try {
+            while (this.clock.now() < deadline) {
+                for (const relaunch of pending) {
+                    if (this.isRunning(relaunch))
+                        continue;
+                    pending.delete(relaunch);
+                    const placement = this.startWindowApp(relaunch, openPreferences);
+                    if (placement)
+                        placements.push(placement);
+                }
+                const placed = placements.map(placement => placement.placed());
+                if (pending.size === 0 && placed.every(Boolean)) {
+                    readyAt ??= this.clock.now();
+                    if (placed.length === 0 || (desktopReady() && this.clock.now() - readyAt >= WINDOWS_SETTLE_MILLISECONDS))
+                        return;
+                } else {
+                    readyAt = null;
+                }
+                await this.clock.sleep(WINDOWS_POLL_MILLISECONDS);
             }
-            await this.clock.sleep(WINDOWS_POLL_MILLISECONDS);
+        } finally {
+            for (const placement of placements)
+                placement.cancel();
         }
     }
 
-    start(relaunches: readonly AppRelaunch[]): void {
-        const shown = relaunches.filter(relaunch => !relaunch.background);
-        if (shown.length > 0)
-            this.openWindows.place(shown.flatMap(relaunch => relaunch.windows));
-        for (const relaunch of shown)
+    private startWindowApp(relaunch: AppRelaunch, openPreferences?: () => Promise<boolean>): WindowPlacement | undefined {
+        if (!isExtensionPreferencesApp(relaunch.app)) {
+            const placement = relaunch.windows.length > 0 ? this.openWindows.place(relaunch.windows) : undefined;
             this.launcher.open(relaunch);
-        for (const relaunch of relaunches)
-            if (relaunch.background && relaunch.service)
-                this.appProcesses.startService(relaunch.service);
-            else if (relaunch.background && relaunch.command.length > 0)
-                this.launcher.startInBackground(relaunch.command);
+            return placement;
+        }
+        if (!openPreferences || relaunch.windows.length === 0)
+            return undefined;
+        const placement = this.openWindows.place(relaunch.windows.slice(-1));
+        let rejected = false;
+        void openPreferences().catch(() => false).then(opened => {
+            if (!opened) {
+                rejected = true;
+                placement.cancel();
+            }
+        });
+        return { placed: () => rejected || placement.placed(), cancel: () => placement.cancel() };
     }
 
-    async reopenWhenEnded(relaunches: readonly AppRelaunch[]): Promise<void> {
-        const deadline = this.clock.now() + LATE_EXIT_MILLISECONDS;
-        let waiting = [...relaunches];
-        while (waiting.length > 0 && this.clock.now() < deadline) {
-            const ended = waiting.filter(relaunch => !this.isRunning(relaunch));
-            this.start(ended);
-            waiting = waiting.filter(relaunch => !ended.includes(relaunch));
-            if (waiting.length > 0)
+    private async startBackgroundWhenEnded(relaunches: readonly AppRelaunch[]): Promise<void> {
+        const deadline = this.clock.now() + BACKGROUND_EXIT_MILLISECONDS;
+        const waiting = new Set(relaunches);
+        while (waiting.size > 0 && this.clock.now() < deadline) {
+            for (const relaunch of waiting) {
+                if (this.isRunning(relaunch))
+                    continue;
+                waiting.delete(relaunch);
+                if (relaunch.service)
+                    this.appProcesses.startService(relaunch.service);
+                else if (relaunch.command.length > 0)
+                    this.launcher.startInBackground(relaunch.command);
+            }
+            if (waiting.size > 0)
                 await this.clock.sleep(LATE_POLL_MILLISECONDS);
         }
     }

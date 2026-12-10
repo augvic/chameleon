@@ -43,12 +43,12 @@ function section(context: PageContext, field: Field, title: string, description:
         for (let child = box.get_first_child(); child !== null; child = box.get_first_child())
             box.remove(child);
         const colors = [...context.draft.appearance.windowBorders[field]];
-        colors.forEach((color, index) => box.append(colorButton(color, picked => {
+        colors.forEach((color, index) => box.append(colorButton(color, _('Border color'), picked => {
             colors[index] = picked;
             context.draft.edit(appearance => {
                 appearance.windowBorders[field] = [...colors];
             });
-        })));
+        }).button));
         if (colors.length > 0) {
             const remove = new Gtk.Button({ icon_name: 'list-remove-symbolic', tooltip_text: _('Remove the last color'), css_classes: ['flat'] });
             remove.connect('clicked', () => set(colors.slice(0, -1)));

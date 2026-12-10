@@ -21,9 +21,13 @@ export class ColorSchemeComposer {
         private readonly fileSystem: FileSystem,
     ) {}
 
-    compose(base: string, accent: string): Sections {
+    /**
+     * fallback is the base's colors, for a base that has no file: a scheme of the user's whose file is gone, or one
+     * taken over from Kvantum, which only ever had its own.
+     */
+    compose(base: string, accent: string, fallback: Sections | null = null): Sections {
         const path = this.kdeColorSchemes.find(base);
-        const sections = path !== null ? this.schemeSections(path) : {};
+        const sections = path !== null ? this.schemeSections(path) : JSON.parse(JSON.stringify(fallback ?? {})) as Sections;
         this.fillMissingGroups(sections);
         this.applyAccent(sections, accent);
         const general = (sections['General'] ??= {});

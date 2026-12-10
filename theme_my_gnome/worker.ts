@@ -1,4 +1,6 @@
 import Gettext from 'gettext';
+import GdkPixbuf from 'gi://GdkPixbuf';
+import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import System from 'system';
 
@@ -19,6 +21,35 @@ function summary(root: Composition, path: string, name: string, appearance: Appe
     };
 }
 
+/** Decode the wallpaper in the worker, at twice the size of a Quick Switch card. */
+function wallpaperPreviews(cacheHome: string, wallpapers: readonly string[]): Record<string, string> {
+    const directory = GLib.build_filenamev([cacheHome, 'theme-my-gnome', 'switcher-previews']);
+    GLib.mkdir_with_parents(directory, 0o700);
+    const previews = Object.create(null) as Record<string, string>;
+    for (const path of new Set(wallpapers)) {
+        if (!GLib.path_is_absolute(path))
+            continue;
+        try {
+            const source = Gio.File.new_for_path(path);
+            const info = source.query_info('time::modified,time::modified-usec', Gio.FileQueryInfoFlags.NONE, null);
+            const version = JSON.stringify([source.get_uri(), info.get_attribute_uint64('time::modified'), info.get_attribute_uint32('time::modified-usec')]);
+            const name = GLib.compute_checksum_for_string(GLib.ChecksumType.SHA256, version, -1);
+            const preview = Gio.File.new_for_path(GLib.build_filenamev([directory, `${name}.png`]));
+            if (!preview.query_exists(null)) {
+                const pixbuf = GdkPixbuf.Pixbuf.new_from_file_at_scale(path, 384, 216, true);
+                const [saved, bytes] = (pixbuf.apply_embedded_orientation() ?? pixbuf).save_to_bufferv('png', ['compression'], ['1']);
+                if (!saved)
+                    continue;
+                preview.replace_contents(bytes, null, false, Gio.FileCreateFlags.PRIVATE, null);
+            }
+            previews[path] = preview.get_uri();
+        } catch {
+            // A missing or unsupported wallpaper still has a color swatch in the switcher.
+        }
+    }
+    return previews;
+}
+
 function answer(root: Composition, request: WorkerRequest): WorkerReplies[WorkerRequest['command']] {
     switch (request.command) {
     case 'describe':
@@ -32,6 +63,8 @@ function answer(root: Composition, request: WorkerRequest): WorkerReplies[Worker
                 }
             }),
         };
+    case 'wallpaper-previews':
+        return { previews: wallpaperPreviews(root.configuration.cacheHome, request.wallpapers) };
     case 'migrate':
         // Chameleon's first: its profiles may name Kvantum schemes too.
         return { done: root.actions.migrateFromChameleon.execute(), kvantum: root.actions.migrateKvantumSchemes.execute() };

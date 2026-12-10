@@ -91,6 +91,11 @@ const old = schemes.loads(chameleonScheme, 'old');
 check('Chameleon schemes stay opaque', old.opacity === 100 && old.blur === 0 && !old.translucent && old.background === '#ffffff');
 const wild = schemes.loads(schemes.dumps(glass).replace('"opacity": 80', '"opacity": 5').replace('"blur": 50', '"blur": 300'), 'glass');
 check('scheme limits', wild.opacity === 40 && wild.blur === 100);
+check('a scheme without an original has none', schemes.loads(schemes.dumps(glass), 'glass').original === null && !schemes.dumps(glass).includes('original'));
+const remade = new CustomScheme('Glass', 'glass', '#ffffff', '#fafafa', '#eeeeee', '#111111', 100, 0, glass.values);
+const reloaded = schemes.loads(schemes.dumps(remade), 'glass');
+check('a scheme keeps what it was made as', reloaded.equals(remade) && reloaded.original.background === '#10202a' && reloaded.original.opacity === 80 && reloaded.original.blur === 50);
+check('a damaged original is left out', schemes.loads(schemes.dumps(remade).replace('"#10202a"', '"nope"'), 'glass').original === null);
 
 // ── Palette ──────────────────────────────────────────────────────────────
 const builder = new CustomSchemeBuilder(math);
@@ -259,6 +264,18 @@ const writer = new backends.KdeSchemeWriter(qtConfiguration, kde, ini, math, fil
 const qtTargets = [
     new backends.KdeApplications(qtConfiguration, ini, fonts, writer, bus, files),
 ];
+{
+    // A scheme with no KDE file of its own (one taken over from Kvantum) still colors KDE apps, from its own colors.
+    const bareScratch = GLib.dir_make_tmp('theme-my-gnome-XXXXXX');
+    const bareConfiguration = new Configuration({ HOME: bareScratch, XDG_DATA_DIRS: `${bareScratch}/none` });
+    const bareBuilder = new CustomSchemeBuilder(math);
+    const bareWriter = new backends.KdeSchemeWriter(bareConfiguration, new catalogs.KdeColorSchemes(bareConfiguration, files, sorting), ini, math, files, bareBuilder);
+    const bare = new CustomScheme('Cyan', 'kvantum-cyan', '#385768', '#232332', '#2a4050', '#f0f4f8');
+    const [bareName, bareSections] = bareWriter.write(bare.kdeName, '#e62d42', bare);
+    check('a scheme without a KDE file is written from its own colors', bareSections['Colors:Window'].BackgroundNormal === '56,87,104' && bareSections['Colors:View'].BackgroundNormal === '35,35,50'
+        && files.readText(`${bareScratch}/.local/share/color-schemes/${bareName}.colors`).includes('BackgroundNormal=56,87,104'));
+    files.removeTree(bareScratch);
+}
 for (const round of parity.targets_qt_kde) {
     const appearance = appearances.create();
     appearance.themes.colorScheme = round.scheme;
@@ -777,7 +794,14 @@ const { Logger } = await import(`file://${root}/logger/index.js`);
     const first = saver.execute({ name: 'My Glass!', background: '#10202A', surface: '#162c38', header: '#0b1820', text: '#e6f2f5', opacity: 75, blur: 30 });
     const second = saver.execute({ name: 'My Glass!', background: '#f4efe6', surface: '#fffaf2', header: '#e8dfd0', text: '#2b2620' });
     same('saved scheme slugs', [first.slug, second.slug], parity.saved_schemes.slugs);
-    same('saved scheme files', Object.fromEntries(walk(home).map(([file, path]) => [file, files.readText(path)]).sort()), Object.fromEntries(Object.entries(parity.saved_schemes.files).sort()));
+    // The files are Chameleon's, but for the original every scheme now keeps, which is checked apart.
+    const withoutOriginal = text => { const data = JSON.parse(text); delete data.original; return `${JSON.stringify(data, null, 2)}\n`; };
+    same('saved scheme files', Object.fromEntries(walk(home).map(([file, path]) => [file, file.endsWith('.json') ? withoutOriginal(files.readText(path)) : files.readText(path)]).sort()), Object.fromEntries(Object.entries(parity.saved_schemes.files).sort()));
+    check('a saved scheme keeps what it was made as', first.original.background === '#10202a' && first.original.opacity === 75 && second.original.background === '#f4efe6');
+    const edited = saver.execute({ name: 'My Glass!', background: '#000000', surface: '#111111', header: '#222222', text: '#ffffff' }, first);
+    check('editing keeps the original', edited.background === '#000000' && edited.original.background === '#10202a' && edited.original.blur === 30 && edited.slug === first.slug);
+    const copied = saver.execute({ name: 'Breeze Dark', background: '#222222', surface: '#333333', header: '#444444', text: '#ffffff', original: { background: '#31363b', surface: '#232629', header: '#3b4045', text: '#eff0f1', opacity: 100, blur: 0 } });
+    check('a copy of another scheme goes back to it', copied.original.background === '#31363b' && copied.background === '#222222');
     let unreadable = false;
     try { saver.execute({ name: 'Bad', background: '#ffffff', surface: '#ffffff', header: '#ffffff', text: '#eeeeee' }); } catch (error) { unreadable = error.message.includes('contrast'); }
     check('unreadable schemes are refused', unreadable);
@@ -898,14 +922,29 @@ const { AppProcesses } = await import(`file://${root}/environment/index.js`);
         resetFailedUnit(unit) { this.calls.push(['reset-failed', unit]); }
     }
     class FakeWindows {
-        constructor(listed) { this.listed = listed; this.closed = []; this.placed = []; }
+        constructor(listed) { this.listed = listed; this.closed = []; this.placed = []; this.cancelled = []; this.ready = new Set(); }
         windows() { return this.listed; }
         close(apps) { this.closed.push([...apps]); }
-        place(plan) { this.placed.push(plan.map(window => window.app)); }
+        place(plan) {
+            this.placed.push(plan.map(window => window.app));
+            let cancelled = false;
+            return {
+                placed: () => plan.every(saved => this.ready.has(saved)),
+                cancel: () => {
+                    if (!cancelled)
+                        this.cancelled.push(...plan.filter(saved => !this.ready.has(saved)));
+                    cancelled = true;
+                },
+            };
+        }
     }
     class FakeLauncher {
         constructor(windows) { this.windows = windows; this.opened = []; this.started = []; }
-        open(relaunch) { this.opened.push(relaunch.app); this.windows.listed = [...this.windows.listed, ...relaunch.windows]; }
+        open(relaunch) {
+            this.opened.push(relaunch.app);
+            for (const saved of relaunch.windows)
+                this.windows.ready.add(saved);
+        }
         startInBackground(command) { this.started.push([...command]); }
     }
     const window = (app, pid) => ({ app, pid, x: 10, y: 20, width: 300, height: 200, workspace: 1, maximized: false, fullscreen: false, minimized: false });
@@ -969,11 +1008,36 @@ const { AppProcesses } = await import(`file://${root}/environment/index.js`);
     }
     files.removeTree(proc);
 
-    // The extension preferences window, where Theme My GNOME's own window lives, is never ended under the user.
+    // The preferences service is managed through GNOME Shell and may have no launchable desktop entry.
     processFolder(22, 'libadwaita-1', 'dbus-:1.2-org.gnome.Shell.Extensions@3.service', 'gjs -m prefs');
+    processFolder(24, 'libadwaita-1');
     {
-        const { reopen } = setup({ listed: [window('org.gnome.Shell.Extensions.desktop', 22), window('gjs', 22)] });
-        same("the preferences window's process is kept", reopen.candidates(), []);
+        const saved = { ...window('org.gnome.Shell.Extensions.desktop', 22), title: 'Example preferences' };
+        const normal = window('org.gnome.Calculator.desktop', 24);
+        const { reopen, windows, launcher } = setup({ listed: [saved, window('gjs', 22), normal] });
+        same('the preferences process is kept when excluded', reopen.candidates().map(relaunch => relaunch.app), [normal.app]);
+        const relaunches = reopen.candidates(true);
+        check('the preferences candidate keeps the saved window without a desktop entry', relaunches[0]?.windows[0] === saved);
+        const preferences = relaunches.filter(relaunch => relaunch.app === saved.app);
+        await reopen.around(preferences, async () => {}, () => null);
+        check('unidentified preferences stay open', reopen.isRunning(preferences[0]));
+        const open = launcher.open.bind(launcher);
+        launcher.open = () => {};
+        const pendingTitles = [];
+        const switching = reopen.around(relaunches, async () => {}, window => async () => {
+            pendingTitles.push(window.title);
+            windows.ready.add(saved);
+            return true;
+        });
+        for (let turn = 0; turn < 10; turn++)
+            await Promise.resolve();
+        same('preferences launch while normal windows are still pending', pendingTitles, [saved.title]);
+        open(relaunches.find(relaunch => relaunch.app === normal.app));
+        await switching;
+        same('preferences placement uses the captured window and only the Shell launcher', [windows.placed, launcher.opened], [[[saved.app], [normal.app]], [normal.app]]);
+        windows.ready.delete(saved);
+        await reopen.around(preferences, async () => {}, () => async () => false);
+        same('a rejected request cancels the unused preferences placement', windows.cancelled, [saved]);
     }
     files.removeTree(proc);
 
@@ -982,22 +1046,25 @@ const { AppProcesses } = await import(`file://${root}/environment/index.js`);
     processFolder(3, 'libadwaita-1', 'gnome-software.service');
     processFolder(4, 'libadwaita-1');
     {
-        const { reopen, control, windows, launcher } = setup({ stuck: new Set([2]) });
+        const { reopen, clock, control, windows, launcher } = setup({ stuck: new Set([2]) });
         const relaunch = (app, pid, extra = {}) => ({ app, name: app, desktopFile: `/${app}.desktop`, command: ['x'], windows: [window(app, pid)], pids: pid ? [pid] : [], background: false, ...extra });
         const relaunches = [relaunch('quick', 1), relaunch('stuck', 2),
             relaunch('software', 3, { command: ['gnome-software', '--gapplication-service'], windows: [], background: true }),
             relaunch('files', 4, { command: [], windows: [], background: true }), relaunch('no-pid', 0)];
         const steps = [];
+        const sleep = clock.sleep.bind(clock);
+        clock.sleep = milliseconds => {
+            if (clock.now() === 1250)
+                files.removeTree(`${proc}/2`);
+            return sleep(milliseconds);
+        };
         const result = await reopen.around(relaunches, async () => { steps.push('applied'); return 'report'; });
         check('the change runs between ending and reopening', result === 'report' && eq(steps, ['applied']));
         same('apps are killed and windows without a process closed', [control.killed, windows.closed], [[1, 2, 3, 4], [['no-pid']]]);
         same('a service is stopped before the kill and forgiven after', control.calls, [['stop', 'gnome-software.service'], ['reset-failed', 'gnome-software.service']]);
         same('windows are put back, background apps started as they ran', [windows.placed, launcher.opened, launcher.started],
-            [[['quick', 'no-pid']], ['quick', 'no-pid'], [['gnome-software', '--gapplication-service']]]);
-        files.removeTree(`${proc}/2`);
-        for (let turn = 0; turn < 5; turn++)
-            await Promise.resolve();
-        same('a process still there after the kill is reopened once it is gone', launcher.opened, ['quick', 'no-pid', 'stuck']);
+            [[['quick'], ['no-pid'], ['stuck']], ['quick', 'no-pid', 'stuck'], [['gnome-software', '--gapplication-service']]]);
+        check('the watcher waits for a process that takes longer to exit and reopen', clock.now() >= 1400 && clock.now() < 1600, String(clock.now()));
     }
     files.removeTree(proc);
 
@@ -1017,19 +1084,38 @@ const { AppProcesses } = await import(`file://${root}/environment/index.js`);
     }
     files.removeTree(proc);
 
-    processFolder(30, 'libadwaita-1');
     {
-        const { reopen, clock, windows } = setup();
-        const arrivals = [['files', 3], ['files', 30], ['calculator', 5]];
-        let lists = 0;
-        windows.windows = () => { lists++; return arrivals.filter(([, after]) => lists > after).map(([app], index) => window(app, 100 + index)); };
-        const relaunch = (app, count) => ({ app, name: app, desktopFile: '/x', command: ['x'], windows: Array.from({ length: count }, () => window(app, 30)), pids: [], background: false });
-        await reopen.waitForWindows([relaunch('files', 2), relaunch('calculator', 1)]);
-        // Every app shows a window after five lists; Files then gets one more second for its second window.
-        check('waiting for windows gives several windows a little longer', clock.now() >= 1000 && clock.now() < 2000, String(clock.now()));
+        const { reopen, clock, windows, launcher } = setup();
+        const first = window('files', 30);
+        const second = window('files', 31);
+        const preferences = window('org.gnome.Shell.Extensions.desktop', 32);
+        const relaunch = (app, windows, pids = []) => ({ app, name: app, desktopFile: '/x', command: ['x'], windows, pids, background: false });
+        launcher.open = () => {};
+        const sleep = clock.sleep.bind(clock);
+        clock.sleep = milliseconds => {
+            if (clock.now() === 50)
+                windows.ready.add(first);
+            if (clock.now() === 1400)
+                windows.listed.push({ ...second, pid: 40, x: 500 });
+            if (clock.now() === 1850)
+                windows.ready.add(second);
+            return sleep(milliseconds);
+        };
+        await reopen.reopen([relaunch('files', [first, second]), relaunch(preferences.app, [preferences])], async () => {
+            windows.ready.add(preferences);
+            return true;
+        });
+        check('the watcher waits for every window to arrive and settle in its saved position', clock.now() >= 1950 && clock.now() < 2100, String(clock.now()));
+        clock.sleep = sleep;
         clock.time = 0;
-        await reopen.waitForWindows([relaunch('never', 1)]);
+        await reopen.reopen([relaunch('never', [window('never', 35)])]);
         check('an app that never shows a window cannot hold the screen', clock.now() >= 8000 && clock.now() < 8200, String(clock.now()));
+        processFolder(36, 'libadwaita-1');
+        launcher.open = relaunch => launcher.opened.push(relaunch.app);
+        await reopen.reopen([relaunch('still-running', [window('still-running', 36)], [36])]);
+        files.removeTree(`${proc}/36`);
+        await Promise.resolve();
+        same('foreground relaunch retries stop when the screen is shown', launcher.opened, []);
     }
     {
         const unreaped = `${proc}/40`;

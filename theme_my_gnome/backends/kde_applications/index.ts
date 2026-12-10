@@ -55,7 +55,7 @@ export class KdeApplications implements Backend {
     }
 
     apply(appearance: Appearance, toolkits: ToolkitChoices): void {
-        const [, scheme] = this.schemeWriter.write(toolkits.kdeColorScheme, appearance.colors.accent);
+        const [, scheme] = this.schemeWriter.write(toolkits.kdeColorScheme, appearance.colors.accent, toolkits.palette);
         const sections = this.kdeglobalsSections(scheme);
         this.merge(sections, 'General', this.generalValues(appearance));
         const iconTheme = toolkits.qtIconTheme || appearance.icons.theme;

@@ -8,28 +8,39 @@ import type { Logger } from '../logger/index.js';
 import type { Appearance } from '../models/index.js';
 import { offerAddOns } from './add_on_prompt/index.js';
 import { Draft } from './draft/index.js';
+import { scrollToTop } from './page_kit/index.js';
 import type { PageContext } from './page_kit/index.js';
 import * as pages from './pages/index.js';
 import { ShellClient } from './shell_client/index.js';
 import { Thumbnails } from './thumbnails/index.js';
+import { followUserStyle } from './user_style/index.js';
 import { _ } from '../translation/index.js';
+
+const TAB_ICON_SIZE = 24;
 
 /**
  * Theme My GNOME's window: one page per part of the look, all editing one draft that reaches the desktop only when
- * applied, through GNOME Shell, behind its dark screen.
+ * applied, through GNOME Shell, behind its dark screen. The pages are chosen by their icons, in the title bar, with
+ * Apply at its left edge and the close button at its right.
  */
 export function fillWindow(window: Adw.PreferencesWindow, root: Composition, logger: Logger, directory: string): void {
     // The pages' own icons, which no icon theme has.
     Gtk.IconTheme.get_for_display(window.get_display()).add_search_path(`${directory}/icons`);
+    followUserStyle(window.get_display());
     const { actions, preferences, codec } = root;
     const shell = new ShellClient();
-    const draft = new Draft(root.appearances, initialLook(root, logger));
+    const look = initialLook(root, logger);
+    // A look that is not the profile in use puts no profile in use.
+    if (look.name === _('Custom profile'))
+        preferences.setCurrentProfile('');
+    const draft = new Draft(root.appearances, look);
     let applying = false;
     let refreshBackups = () => {};
+    const toasts = new Adw.ToastOverlay();
     const context: PageContext = {
         draft,
         window,
-        toast: message => window.add_toast(new Adw.Toast({ title: message, timeout: 4 })),
+        toast: message => toasts.add_toast(new Adw.Toast({ title: message, timeout: 4 })),
         attempt: action => {
             try {
                 return action();
@@ -45,8 +56,12 @@ export function fillWindow(window: Adw.PreferencesWindow, root: Composition, log
                 return;
             applying = true;
             const applied = root.appearances.copy(draft.appearance);
+            // Before asking: applying may end this very window with the preferences app, which opens again and finds the profile in use.
+            const previous = preferences.currentProfile();
+            markProfileInUse(root, applied);
             shell.apply(codec.dumps(applied)).then(reply => {
                 if ('cancelled' in reply) {
+                    preferences.setCurrentProfile(previous);
                     context.toast(_('Nothing was applied'));
                     return;
                 }
@@ -64,6 +79,7 @@ export function fillWindow(window: Adw.PreferencesWindow, root: Composition, log
                 dialog.add_response('close', _('Close'));
                 dialog.present(window);
             }).catch(error => {
+                preferences.setCurrentProfile(previous);
                 logger.error('Applying failed', error);
                 context.toast(error instanceof Error ? error.message : String(error));
             }).finally(() => {
@@ -74,14 +90,53 @@ export function fillWindow(window: Adw.PreferencesWindow, root: Composition, log
 
     const backups = pages.backupsPage(context, root);
     refreshBackups = backups.refresh;
-    for (const page of [
+    const all = [
         pages.colorSchemesPage(context, root), pages.accentPage(context), pages.wallpaperPage(context, root, new Thumbnails(GLib.get_user_cache_dir(), pages.THUMBNAIL_WIDTH * 2, pages.THUMBNAIL_HEIGHT * 2)), pages.windowBordersPage(context, root),
         pages.iconsPage(context, root), pages.cursorsPage(context, root), pages.fontsPage(context), pages.dialogsPage(context, root),
-        pages.profilesPage(context, root), backups.page,
-    ])
-        window.add(page);
+        pages.profilesPage(context, root), backups.page, pages.settingsPage(context, root),
+    ];
+    const stack = new Adw.ViewStack({ vexpand: true });
+    const tabs = new Gtk.Box({ spacing: 2 });
+    let first: Gtk.ToggleButton | null = null;
+    for (const page of all) {
+        stack.add(page);
+        const button = new Gtk.ToggleButton({ child: new Gtk.Image({ icon_name: page.icon_name, pixel_size: TAB_ICON_SIZE }), tooltip_text: page.title, css_classes: ['flat'] });
+        button.update_property([Gtk.AccessibleProperty.LABEL], [page.title]);
+        if (first !== null)
+            button.set_group(first);
+        first ??= button;
+        button.connect('toggled', () => {
+            if (!button.active)
+                return;
+            stack.visible_child = page;
+            scrollToTop(page);
+        });
+        tabs.append(button);
+    }
+    first!.active = true;
+
+    // Apply sits at the left edge of the title bar, the close button at the right.
+    const apply = new Gtk.Button({ label: _('Apply') });
+    apply.connect('clicked', () => context.apply());
+    const showPending = () => {
+        if (draft.pending)
+            apply.add_css_class('suggested-action');
+        else
+            apply.remove_css_class('suggested-action');
+        apply.tooltip_text = draft.pending ? _('Apply the changes') : _('Apply the look again, to fix what did not take');
+    };
+    showPending();
+    draft.connect('changed', showPending);
+    const header = new Adw.HeaderBar({ title_widget: tabs });
+    header.pack_start(apply);
+    const view = new Adw.ToolbarView();
+    view.add_top_bar(header);
+    toasts.child = stack;
+    view.content = toasts;
+    // GNOME's preferences app checks the window has a page, and shows its error page (retitling the window) if not.
+    window.add(new Adw.PreferencesPage());
+    window.set_content(view);
     window.set_default_size(1040, 780);
-    window.search_enabled = false;
     // Once the window is up, so the question is not lost behind it.
     const shown = window.connect('map', () => {
         window.disconnect(shown);
@@ -99,20 +154,54 @@ export function fillWindow(window: Adw.PreferencesWindow, root: Composition, log
     });
 }
 
-/** The profile in use, or else what the system wears now. */
+/** The saved profile a look is exactly, apart from its name, is the one in use; with none, no profile is. */
+function markProfileInUse(root: Composition, look: Appearance): void {
+    const { actions, preferences, appearances } = root;
+    const same = (profile: Appearance) => appearances.equal({ ...look, name: '' }, { ...profile, name: '' });
+    const matching = actions.listProfiles.execute().find(entry => {
+        try {
+            return same(actions.loadProfile.execute(entry));
+        } catch {
+            return false;
+        }
+    });
+    preferences.setCurrentProfile(matching?.path ?? '');
+}
+
+/** What of a look a profile and the system can be told apart by, and read the same from both. */
+function signature(look: Appearance): string {
+    return JSON.stringify([
+        look.themes.colorScheme, look.icons.theme, look.cursors.theme, look.cursors.size, look.colors.accent.toLowerCase(), look.wallpaper.desktop, look.wallpaper.fit, look.portals.default,
+    ]);
+}
+
+/**
+ * The look to start from. With a profile in use that the system still wears (its color scheme, icons, cursor, accent,
+ * wallpaper and file dialogs), it is that profile. With no profile in use, or anything outside the window having
+ * changed one of those, it is what the system wears now, as a custom profile.
+ */
 function initialLook(root: Composition, logger: Logger): Appearance {
     const { actions, preferences } = root;
     const profile = actions.listProfiles.execute().find(entry => entry.path === preferences.currentProfile());
+    let known: Appearance | null = null;
     try {
         if (profile !== undefined)
-            return actions.loadProfile.execute(profile);
+            known = actions.loadProfile.execute(profile);
     } catch (error) {
         logger.error('The profile in use cannot be read', error);
     }
     try {
-        return actions.captureAppearance.execute();
+        const system = actions.captureAppearance.execute();
+        if (known !== null && signature(system) === signature(known))
+            return known;
+        system.name = _('Custom profile');
+        if (known !== null) {
+            system.fonts.appFonts = known.fonts.appFonts;
+            system.wallpaper.loginScreen = known.wallpaper.loginScreen;
+        }
+        return system;
     } catch (error) {
         logger.error('The current look cannot be read', error);
-        return root.appearances.create();
+        return known ?? root.appearances.create();
     }
 }

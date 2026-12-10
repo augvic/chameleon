@@ -25,6 +25,7 @@ export interface ProfileSummary {
 
 export type WorkerRequest =
     | { readonly command: 'describe' }
+    | { readonly command: 'wallpaper-previews'; readonly wallpapers: readonly string[] }
     | { readonly command: 'migrate' }
     | { readonly command: 'summarize'; readonly profile: string }
     | { readonly command: 'apply'; readonly profile: string; readonly skipping: readonly string[] }
@@ -34,6 +35,7 @@ export type WorkerRequest =
 
 export interface WorkerReplies {
     describe: { profiles: ProfileSummary[] };
+    'wallpaper-previews': { previews: Record<string, string> };
     migrate: { done: string[]; kvantum: string[] };
     summarize: { profile: ProfileSummary };
     apply: { results: TargetOutcome[]; backupIdentifier: string; shellStylesheet: string | null; shellBlur: BlurLook | null };

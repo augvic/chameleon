@@ -6,7 +6,7 @@ import * as Dialog from 'resource:///org/gnome/shell/ui/dialog.js';
 import * as ModalDialog from 'resource:///org/gnome/shell/ui/modalDialog.js';
 
 import type { ReopenApps } from '../../actions/index.js';
-import type { AppRelaunch } from '../../models/index.js';
+import type { AppRelaunch, OpenWindow } from '../../models/index.js';
 import type { Preferences } from '../../preferences/index.js';
 import { _ } from '../../translation/index.js';
 
@@ -21,11 +21,11 @@ export class ReopenPrompt {
     constructor(private readonly reopenApps: ReopenApps, private readonly preferences: Preferences) {}
 
     /** The apps to end and reopen, or null when the user cancelled the change. */
-    async choose(): Promise<AppRelaunch[] | null> {
+    async choose(includePreferences = false, windows?: readonly OpenWindow[]): Promise<AppRelaunch[] | null> {
         const choice = this.preferences.reopenApps();
         if (choice === 'never')
             return [];
-        const relaunches = this.reopenApps.candidates();
+        const relaunches = this.reopenApps.candidates(includePreferences, windows);
         const shown = relaunches.filter(relaunch => !relaunch.background);
         if (shown.length === 0 || choice === 'always')
             return relaunches;
