@@ -42,21 +42,30 @@ export class ShellBlurStyle {
         return Math.max(2, Math.round(look.blur * STRONGEST_RADIUS / 100));
     }
 
-    /** The tinted backgrounds, and the top bar's text in the scheme's ink, which a light tint needs. */
+    /**
+     * The tinted backgrounds, and the top bar's text in the scheme's ink, which a light tint needs. Each selector gets
+     * a rule of its own: GNOME Shell weighs a rule with several selectors below what its selectors would weigh alone,
+     * and the tint would lose to GNOME's own theme.
+     */
     stylesheet(look: BlurLook): string {
         const [red, green, blue] = this.colorMath.toRgb(look.background);
         const tint = `rgba(${red}, ${green}, ${blue}, ${look.tint})`;
         const ink = this.colorMath.readableForeground(look.background);
         const inkRgb = this.colorMath.toRgb(ink).join(', ');
+        const rules: [readonly string[], string][] = [
+            [['#panel'], `background-color: ${tint};`],
+            [['#panel .panel-button'], `color: ${ink};`],
+            [['#panel .panel-button:focus', '#panel .panel-button:hover'], `box-shadow: inset 0 0 0 100px rgba(${inkRgb}, 0.17);`],
+            [['#panel .panel-button:active', '#panel .panel-button:checked'], `box-shadow: inset 0 0 0 100px rgba(${inkRgb}, 0.28);`],
+            [['#panel .panel-button#panelActivities .workspace-dot'], `background-color: ${ink};`],
+            [['.popup-menu-boxpointer .popup-menu-content', '.popup-menu-boxpointer .quick-settings'], `background-color: ${tint};`],
+            [['.popup-menu-boxpointer .popup-menu-content'], `color: ${ink};`],
+            // More specific than the overview stylesheet's dash, so the dock keeps its tint whichever was loaded last.
+            [['#dashtodockContainer #dash .dash-background'], `background-color: ${tint};`],
+        ];
         return [
             '/* The tint over the blur Theme My GNOME draws behind the Shell\'s surfaces. */',
-            `#panel {\n  background-color: ${tint}; }`,
-            `#panel .panel-button {\n  color: ${ink}; }`,
-            `#panel .panel-button:focus,\n#panel .panel-button:hover {\n  box-shadow: inset 0 0 0 100px rgba(${inkRgb}, 0.17); }`,
-            `#panel .panel-button:active,\n#panel .panel-button:checked {\n  box-shadow: inset 0 0 0 100px rgba(${inkRgb}, 0.28); }`,
-            `#panel .panel-button#panelActivities .workspace-dot {\n  background-color: ${ink}; }`,
-            `.popup-menu-content,\n.quick-settings {\n  background-color: ${tint}; }`,
-            `#dashtodockContainer .dash-background {\n  background-color: ${tint}; }`,
+            ...rules.flatMap(([selectors, declaration]) => selectors.map(selector => `${selector} {\n  ${declaration} }`)),
             '',
         ].join('\n\n');
     }

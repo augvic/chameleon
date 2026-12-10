@@ -19,6 +19,12 @@ import { Synchronization } from '../synchronization/index.js';
 export class RecordedShellStyles implements ShellStyles {
     requested: string | null = null;
 
+    constructor(private readonly shown: () => string) {}
+
+    current(): string {
+        return this.shown();
+    }
+
     load(path: string): void {
         this.requested = path;
     }
@@ -69,7 +75,7 @@ export function compose(directory: string, settings: Gio.Settings, logger: Logge
     const asyncRunner = new environment.AsyncRunner();
     const packageInstaller = new environment.PackageInstaller(asyncRunner, files, configuration.systemRoot);
 
-    const shellStyles = new RecordedShellStyles();
+    const shellStyles = new RecordedShellStyles(() => preferences.shellStylesheet());
     const loginHelper = new environment.LoginScreenHelper(runner, files, configuration.systemRoot, `${directory}/environment/login_screen_helper/theme-my-gnome-login-screen.sh`);
     const displayManager = new environment.DisplayManagerDetector(configuration.systemRoot, files).detect();
     const loginScreen = new backends.LoginScreen(configuration, displayManager, loginHelper, preferences, iconThemes, math, fonts, runner, files);

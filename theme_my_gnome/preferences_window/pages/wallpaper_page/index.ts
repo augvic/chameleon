@@ -1,6 +1,4 @@
 import Adw from 'gi://Adw';
-import GdkPixbuf from 'gi://GdkPixbuf';
-import Gdk from 'gi://Gdk';
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import Gtk from 'gi://Gtk';
@@ -10,14 +8,15 @@ import { WALLPAPER_FITS } from '../../../models/index.js';
 import type { WallpaperFit } from '../../../models/index.js';
 import { choiceRow, draftPage } from '../../page_kit/index.js';
 import type { PageContext } from '../../page_kit/index.js';
+import type { Thumbnails } from '../../thumbnails/index.js';
 import { _, N_ } from '../../../translation/index.js';
 
-const THUMBNAIL_WIDTH = 160;
-const THUMBNAIL_HEIGHT = 90;
+export const THUMBNAIL_WIDTH = 160;
+export const THUMBNAIL_HEIGHT = 90;
 const FIT_LABELS: Record<WallpaperFit, string> = { zoom: N_('Fill the screen'), scaled: N_('Fit inside'), stretched: N_('Stretch'), centered: N_('Center'), wallpaper: N_('Tile'), spanned: N_('Span all screens') };
 
 /** The desktop's picture and the lock screen's, from the pictures installed and the user's own. */
-export function wallpaperPage(context: PageContext, root: Composition): Adw.PreferencesPage {
+export function wallpaperPage(context: PageContext, root: Composition, thumbnails: Thumbnails): Adw.PreferencesPage {
     const page = draftPage(context, _('Wallpaper'), 'theme-my-gnome-wallpaper-symbolic');
     const gallery = new Adw.PreferencesGroup({ title: _('Desktop'), description: _('Pictures you add are kept with Theme My GNOME, so moving the original changes nothing.') });
     const add = new Gtk.Button({ icon_name: 'list-add-symbolic', tooltip_text: _('Add a picture'), css_classes: ['flat'], valign: Gtk.Align.CENTER });
@@ -35,7 +34,10 @@ export function wallpaperPage(context: PageContext, root: Composition): Adw.Pref
         if (path !== undefined && path !== context.draft.appearance.wallpaper.desktop)
             choose(path);
     });
+    // Pictures are only decoded once the page is first shown, so the window opens at once.
+    let shown = false;
     const fill = () => {
+        thumbnails.cancel();
         flow.remove_all();
         paths = root.catalogs.wallpapers.available();
         const current = context.draft.appearance.wallpaper.desktop;
@@ -46,16 +48,17 @@ export function wallpaperPage(context: PageContext, root: Composition): Adw.Pref
             flow.append(picture);
             if (path === current)
                 flow.select_child(flow.get_child_at_index(index)!);
-            // Pictures are decoded small and one at a time, so the page opens at once.
-            GLib.idle_add(GLib.PRIORITY_LOW, () => {
-                try {
-                    picture.paintable = Gdk.Texture.new_for_pixbuf(GdkPixbuf.Pixbuf.new_from_file_at_scale(path, THUMBNAIL_WIDTH * 2, THUMBNAIL_HEIGHT * 2, true));
-                } catch {
+            thumbnails.request(path, texture => {
+                if (texture !== null)
+                    picture.paintable = texture;
+                else
                     picture.alternative_text = GLib.path_get_basename(path);
-                }
-                return GLib.SOURCE_REMOVE;
             });
         });
+    };
+    const refill = () => {
+        if (shown)
+            fill();
     };
     add.connect('clicked', () => {
         const filter = new Gtk.FileFilter({ name: _('Pictures') });
@@ -72,7 +75,7 @@ export function wallpaperPage(context: PageContext, root: Composition): Adw.Pref
             const stored = file?.get_path() ? context.attempt(() => root.actions.storeWallpaper.execute(file!.get_path()!)) : undefined;
             if (stored !== undefined) {
                 choose(stored);
-                fill();
+                refill();
             }
         });
     });
@@ -113,10 +116,15 @@ export function wallpaperPage(context: PageContext, root: Composition): Adw.Pref
     options.add(lock);
     page.add(options);
     context.draft.connect('replaced', () => {
-        fill();
+        refill();
         same.active = !context.draft.appearance.wallpaper.lockScreen;
         lock.subtitle = GLib.path_get_basename(context.draft.appearance.wallpaper.lockScreen || '');
     });
-    fill();
+    page.connect('map', () => {
+        if (shown)
+            return;
+        shown = true;
+        fill();
+    });
     return page;
 }

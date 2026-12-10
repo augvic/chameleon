@@ -8,6 +8,9 @@ import type { FileSystem } from '../file_system/index.js';
  */
 const APP_SCOPE = /^app-(.+?)(?:-\d+\.scope|@[^@]*\.service|\.service)$/;
 const DBUS_SERVICE = /^dbus-:[0-9.]+-(.+?)(?:@[^@]*)?\.service$/;
+/** A user service of its own an app runs as, in the apps' slice (gnome-software.service). */
+const APP_SERVICE = /^([^@]+?)(?:@[^@]*)?\.service$/;
+const APPS_SLICE = '/app.slice/';
 const ESCAPE = /\\x([0-9a-fA-F]{2})/g;
 /** Units of the desktop itself, never stopped even if an app process were found in one. */
 const DESKTOP_UNITS = ['org.gnome.Shell', 'gnome-session', 'dbus', 'pipewire', 'wireplumber', 'xdg-', 'at-spi'];
@@ -20,6 +23,8 @@ export interface ProcessControl {
     kill(pids: readonly number[]): void;
     /** Stops a user service without waiting for it, as `systemctl --user stop --no-block`. */
     stopUnit(unit: string): void;
+    /** Starts a user service without waiting for it, as `systemctl --user start --no-block`. */
+    startUnit(unit: string): void;
     /** Forgets a user service's failed restarts, as `systemctl --user reset-failed`. */
     resetFailedUnit(unit: string): void;
 }
@@ -50,12 +55,20 @@ export class AppProcesses {
         for (const pid of this.pids()) {
             if (pid === this.own)
                 continue;
-            const unit = this.unescape(this.unit(pid));
+            const path = this.cgroup(pid);
+            const unit = this.unescape(path.slice(path.lastIndexOf('/') + 1));
             const command = new TextDecoder().decode(this.fileSystem.readBytes(`${this.processes}/${pid}/cmdline`) ?? new Uint8Array()).split('\0').filter(Boolean);
+            if (command.length === 0)
+                continue;
             const dbus = DBUS_SERVICE.exec(unit);
             const match = dbus ?? APP_SCOPE.exec(unit);
-            if (match !== null && command.length > 0)
-                found.push({ pid, app: match[1]!, command, dbusActivated: dbus !== null });
+            if (match !== null) {
+                found.push({ pid, app: match[1]!, command, dbusActivated: dbus !== null, service: '' });
+                continue;
+            }
+            const service = APP_SERVICE.exec(unit);
+            if (service !== null && path.includes(APPS_SLICE) && !DESKTOP_UNITS.some(prefix => unit.startsWith(prefix)))
+                found.push({ pid, app: service[1]!, command, dbusActivated: false, service: path.slice(path.lastIndexOf('/') + 1) });
         }
         return found;
     }
@@ -94,6 +107,11 @@ export class AppProcesses {
             this.control.resetFailedUnit(unit);
     }
 
+    /** Starts a user service again, without waiting for it. */
+    startService(unit: string): void {
+        this.control.startUnit(unit);
+    }
+
     /** The systemd service running the process, or '' for a scope (an app started from a menu) or none. */
     service(pid: number): string {
         const unit = this.unit(pid);
@@ -116,9 +134,13 @@ export class AppProcesses {
     }
 
     private unit(pid: number): string {
+        const path = this.cgroup(pid);
+        return path.slice(path.lastIndexOf('/') + 1);
+    }
+
+    private cgroup(pid: number): string {
         const lines = (this.fileSystem.readText(`${this.processes}/${pid}/cgroup`) ?? '').trim().split('\n');
-        const last = lines[lines.length - 1] ?? '';
-        return last.slice(last.lastIndexOf('/') + 1);
+        return lines[lines.length - 1] ?? '';
     }
 
     private unescape(unit: string): string {

@@ -9,6 +9,11 @@ import type { AppProcess, AppRelaunch, DesktopEntry, OpenWindow } from '../../mo
  */
 const RESTART_LIBRARIES = ['libadwaita-1', 'libgtk-4.so', 'libQt6Widgets', 'libQt5Widgets'];
 const SKIPPED_CATEGORIES = new Set(['TerminalEmulator']);
+/**
+ * Apps never ended: GNOME's window for extension preferences, where Theme My GNOME's own window lives, would close
+ * under the user while it applies.
+ */
+const KEPT_APPS = new Set(['org.gnome.Shell.Extensions', 'org.gnome.Shell.Extensions.desktop']);
 /** Words in a command line that start an app with no window, to wait in the background (GNOME Software, EasyEffects). */
 const BACKGROUND_OPTIONS = new Set(['--gapplication-service', '--service-mode', '--hide-window', '--background', '--hidden', '--minimized', '--tray', '--daemon']);
 /** Programs that run other programs: a process of one says nothing of which app it is. */
@@ -71,10 +76,13 @@ export class ReopenApps {
             grouped.set(window.app, [...(grouped.get(window.app) ?? []), window]);
         const relaunches: AppRelaunch[] = [];
         const shown = new Set<string>();
+        const kept = new Set(this.appProcesses.running().filter(process => KEPT_APPS.has(process.app)).map(process => process.pid));
         for (const [app, appWindows] of grouped) {
             const entry = this.desktopEntries.find(app);
             if (entry !== null)
                 shown.add(entry.identifier);
+            if (KEPT_APPS.has(app) || appWindows.some(window => kept.has(window.pid)))
+                continue;
             if (entry === null || !this.canRestart(entry) || !appWindows.some(window => this.needsRestart(window.pid)))
                 continue;
             const pids = [...new Set(appWindows.map(window => window.pid).filter(pid => pid > 0))].sort((a, b) => a - b);
@@ -93,17 +101,21 @@ export class ReopenApps {
             grouped.set(process.app, [...(grouped.get(process.app) ?? []), process]);
         const relaunches: AppRelaunch[] = [];
         for (const [app, processes] of grouped) {
-            if (processes.some(process => windowPids.has(process.pid)))
+            if (KEPT_APPS.has(app) || processes.some(process => windowPids.has(process.pid)))
                 continue;
             const restarting = processes.filter(process => this.needsRestart(process.pid));
             if (restarting.length === 0)
                 continue;
-            const entry = this.backgroundEntry(app);
+            const main = restarting[0]!;
+            const entry = main.service ? this.backgroundEntry(app) ?? this.desktopEntries.findByProgram(main.command[0] ?? '') : this.backgroundEntry(app);
             if (entry === null || shown.has(entry.identifier) || !this.canRestart(entry))
                 continue;
-            const main = restarting[0]!;
-            const command = !main.dbusActivated && this.startedInBackground(entry, main) ? main.command : [];
-            relaunches.push({ app, name: entry.name, desktopFile: entry.path, command, windows: [], pids: restarting.map(process => process.pid), background: true });
+            // A service of its own is started again by systemd, as at login.
+            const command = !main.dbusActivated && !main.service && this.startedInBackground(entry, main) ? main.command : [];
+            relaunches.push({
+                app, name: entry.name, desktopFile: entry.path, command, windows: [], pids: restarting.map(process => process.pid), background: true,
+                ...(main.service ? { service: main.service } : {}),
+            });
         }
         return relaunches;
     }
@@ -205,7 +217,9 @@ export class ReopenApps {
         for (const relaunch of shown)
             this.launcher.open(relaunch);
         for (const relaunch of relaunches)
-            if (relaunch.background && relaunch.command.length > 0)
+            if (relaunch.background && relaunch.service)
+                this.appProcesses.startService(relaunch.service);
+            else if (relaunch.background && relaunch.command.length > 0)
                 this.launcher.startInBackground(relaunch.command);
     }
 

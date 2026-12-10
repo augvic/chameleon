@@ -364,7 +364,7 @@ const moreTargets = [
 files.removeTree(moreScratch);
 
 const loaded = [];
-const shellStyles = { load: path => loaded.push(path), clear: () => loaded.push(null) };
+const shellStyles = { load: path => loaded.push(path), clear: () => loaded.push(null), current: () => loaded[loaded.length - 1] ?? '' };
 const shellScratch = GLib.dir_make_tmp('theme-my-gnome-XXXXXX');
 const shellTheme = new backends.GnomeShellTheme(new Configuration({ HOME: shellScratch }), `${root}/backends/gnome_shell_theme/overview.css.in`, math, files, shellStyles);
 for (const [slug, expected] of Object.entries(parity.shell_styles)) {
@@ -374,7 +374,11 @@ for (const [slug, expected] of Object.entries(parity.shell_styles)) {
 const glassChoices = synchronization.toolkits(Object.assign(appearances.create(), { themes: { colorScheme: 'custom:glass' } }));
 shellTheme.apply(appearances.create(), glassChoices);
 shellTheme.apply(appearances.create(), synchronization.toolkits(appearances.create()));
-check('shell stylesheet loaded, then replaced', loaded.length === 2 && loaded[0] !== loaded[1] && files.isFile(loaded[1]) && !files.exists(loaded[0]), JSON.stringify(loaded));
+check('shell stylesheet loaded, then replaced, the shown one kept', loaded.length === 2 && loaded[0] !== loaded[1] && files.isFile(loaded[1]) && files.isFile(loaded[0]), JSON.stringify(loaded));
+shellTheme.apply(appearances.create(), glassChoices);
+check('older stylesheets removed once the Shell let them go', files.isFile(loaded[2]) && files.isFile(loaded[1]) && loaded[2] === loaded[0], JSON.stringify(loaded));
+shellTheme.apply(appearances.create(), glassChoices);
+check('reapplying keeps the shown stylesheet', files.isFile(loaded[3]) && !files.exists(loaded[1]), JSON.stringify(loaded));
 files.removeTree(shellScratch);
 
 // ── Login screen (GDM), with the real root helper run unprivileged on a scratch system ──
@@ -639,6 +643,7 @@ const { AppProcesses } = await import(`file://${root}/environment/index.js`);
         constructor(stuck = new Set()) { this.stuck = stuck; this.calls = []; this.killed = []; }
         kill(pids) { this.killed.push(...pids); for (const pid of pids) if (!this.stuck.has(pid)) files.removeTree(`${proc}/${pid}`); }
         stopUnit(unit) { this.calls.push(['stop', unit]); }
+        startUnit(unit) { this.calls.push(['start', unit]); }
         resetFailedUnit(unit) { this.calls.push(['reset-failed', unit]); }
     }
     class FakeWindows {
@@ -688,6 +693,8 @@ const { AppProcesses } = await import(`file://${root}/environment/index.js`);
     processFolder(16, 'libadwaita-1', 'xdg-desktop-portal-gnome.service', 'xdg-desktop-portal-gnome');
     processFolder(17, 'libQt6Widgets', 'app-org.kde.dolphin@autostart.service', 'dolphin --daemon');
     processFolder(18, 'libadwaita-1', 'app-gnome-org.gnome.Software-10.scope', 'gnome-software-helper');
+    processFolder(19, 'libadwaita-1', 'org.gnome.Shell.Extensions.service', 'gjs');
+    processFolder(20, 'libadwaita-1', 'dbus-:1.2-org.gnome.Shell.Extensions@3.service', 'gjs -m prefs');
     {
         const { reopen } = setup({ listed: [window('org.gnome.Calculator.desktop', 13)], autostart: [autostart] });
         // Software and Dolphin come back in the background as they ran; KeePassXC as it starts at login; Files when
@@ -695,6 +702,27 @@ const { AppProcesses } = await import(`file://${root}/environment/index.js`);
         same('apps in the background are found through their systemd unit',
             reopen.candidates().filter(relaunch => relaunch.background).map(relaunch => [relaunch.name, relaunch.pids, relaunch.command]),
             [['Software', [10, 18], ['gnome-software', '--gapplication-service']], ['Files', [11], []], ['KeePassXC', [12], ['keepassxc']], ['Dolphin', [17], ['dolphin', '--daemon']]]);
+    }
+    files.removeTree(proc);
+
+    // GNOME Software as systemd runs it at login: a service of its own, known by its program, started again by systemd.
+    processFolder(21, 'libadwaita-1', 'gnome-software.service', '/usr/bin/gnome-software --gapplication-service');
+    {
+        const { reopen, control, launcher } = setup();
+        const relaunches = reopen.candidates();
+        same('an app running as its own service is found by its program',
+            relaunches.map(relaunch => [relaunch.name, relaunch.pids, relaunch.command, relaunch.service]), [['Software', [21], [], 'gnome-software.service']]);
+        await reopen.around(relaunches, async () => {});
+        same('and its service is stopped, then started again', [control.calls, launcher.started],
+            [[['stop', 'gnome-software.service'], ['reset-failed', 'gnome-software.service'], ['start', 'gnome-software.service']], []]);
+    }
+    files.removeTree(proc);
+
+    // The extension preferences window, where Theme My GNOME's own window lives, is never ended under the user.
+    processFolder(22, 'libadwaita-1', 'dbus-:1.2-org.gnome.Shell.Extensions@3.service', 'gjs -m prefs');
+    {
+        const { reopen } = setup({ listed: [window('org.gnome.Shell.Extensions.desktop', 22), window('gjs', 22)] });
+        same("the preferences window's process is kept", reopen.candidates(), []);
     }
     files.removeTree(proc);
 
@@ -799,6 +827,9 @@ const { AppProcesses } = await import(`file://${root}/environment/index.js`);
     check('blur radius grows with the scheme', blurStyle.radius(glass) === 36 && blurStyle.radius({ ...glass, blur: 100 }) === 120 && blurStyle.radius({ ...glass, blur: 1 }) === 2);
     const css = blurStyle.stylesheet(glass);
     check('the tint is the scheme background', css.includes('#panel {\n  background-color: rgba(16, 32, 42, 0.75); }') && css.includes('.popup-menu-content'), css);
+    // GNOME Shell weighs a rule with several selectors too low: every selector has a rule of its own.
+    check('no rule has several selectors', !/,\s*\n/.test(css.replace(/rgba\([^)]*\)/g, '')), css);
+    check('the dock tint outweighs the overview dash', css.includes('#dashtodockContainer #dash .dash-background {'), css);
     const light = blurStyle.stylesheet(blurStyle.look(scheme('#f4efe6', 80, 50)));
     check('a light tint gets dark text in the top bar', light.includes(`#panel .panel-button {\n  color: ${math.readableForeground('#f4efe6')}; }`) && math.readableForeground('#f4efe6') !== '#ffffff', light);
 }

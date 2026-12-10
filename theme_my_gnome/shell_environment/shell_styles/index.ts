@@ -18,6 +18,10 @@ export class StShellStyles implements ShellStyles {
         this.loaded = file;
     }
 
+    current(): string {
+        return this.loaded?.get_path() ?? '';
+    }
+
     clear(): void {
         if (this.loaded !== null)
             this.theme()?.unload_stylesheet(this.loaded);

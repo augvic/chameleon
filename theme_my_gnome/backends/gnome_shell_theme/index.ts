@@ -18,6 +18,8 @@ const STYLESHEET_PREFIX = 'overview-';
 export interface ShellStyles {
     load(path: string): void;
     clear(): void;
+    /** The stylesheet GNOME Shell shows now, or ''. */
+    current(): string;
 }
 
 /**
@@ -65,9 +67,12 @@ export class GnomeShellTheme implements Backend {
         const path = `${this.directory}/${name}`;
         if (this.fileSystem.readText(path) !== stylesheet)
             this.fileSystem.writeText(path, stylesheet);
+        // The one the Shell shows now stays until the Shell has let it go: it reads its stylesheets again whenever
+        // GNOME's own style changes, and a missing one keeps it from taking the new style at all.
+        const shown = this.shellStyles.current();
         this.shellStyles.load(path);
         for (const old of this.fileSystem.list(this.directory))
-            if (old !== name && old.startsWith(STYLESHEET_PREFIX))
+            if (old !== name && `${this.directory}/${old}` !== shown && old.startsWith(STYLESHEET_PREFIX))
                 this.fileSystem.removeTree(`${this.directory}/${old}`);
     }
 

@@ -21,6 +21,10 @@ export class SystemProcessControl implements ProcessControl {
         this.call('StopUnit', new GLib.Variant('(ss)', [unit, 'replace']));
     }
 
+    startUnit(unit: string): void {
+        this.call('StartUnit', new GLib.Variant('(ss)', [unit, 'replace']));
+    }
+
     resetFailedUnit(unit: string): void {
         this.call('ResetFailedUnit', new GLib.Variant('(s)', [unit]));
     }

@@ -1,4 +1,5 @@
 import Adw from 'gi://Adw';
+import GLib from 'gi://GLib';
 import Gtk from 'gi://Gtk';
 
 import type { Composition } from '../composition/index.js';
@@ -10,6 +11,7 @@ import { Draft } from './draft/index.js';
 import type { PageContext } from './page_kit/index.js';
 import * as pages from './pages/index.js';
 import { ShellClient } from './shell_client/index.js';
+import { Thumbnails } from './thumbnails/index.js';
 import { _ } from '../translation/index.js';
 
 /**
@@ -73,7 +75,7 @@ export function fillWindow(window: Adw.PreferencesWindow, root: Composition, log
     const backups = pages.backupsPage(context, root);
     refreshBackups = backups.refresh;
     for (const page of [
-        pages.colorSchemesPage(context, root), pages.accentPage(context), pages.wallpaperPage(context, root), pages.windowBordersPage(context, root),
+        pages.colorSchemesPage(context, root), pages.accentPage(context), pages.wallpaperPage(context, root, new Thumbnails(GLib.get_user_cache_dir(), pages.THUMBNAIL_WIDTH * 2, pages.THUMBNAIL_HEIGHT * 2)), pages.windowBordersPage(context, root),
         pages.iconsPage(context, root), pages.cursorsPage(context, root), pages.fontsPage(context), pages.dialogsPage(context, root),
         pages.profilesPage(context, root), backups.page,
     ])

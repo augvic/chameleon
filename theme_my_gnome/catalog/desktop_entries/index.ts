@@ -37,6 +37,21 @@ export class DesktopEntries {
         return null;
     }
 
+    /** The entry whose command runs this program, for an app known only by its process (a service of its own). */
+    findByProgram(program: string): DesktopEntry | null {
+        const name = program.slice(program.lastIndexOf('/') + 1);
+        if (!name)
+            return null;
+        for (const root of this.roots)
+            for (const file of [...this.fileSystem.list(root)].filter(file => file.endsWith('.desktop')).sort()) {
+                const entry = this.read(`${root}/${file}`);
+                const command = entry?.command[0] ?? '';
+                if (entry !== null && command.slice(command.lastIndexOf('/') + 1) === name)
+                    return entry;
+            }
+        return null;
+    }
+
     section(path: string): Readonly<Record<string, string>> {
         return this.iniEditor.read(path)['Desktop Entry'] ?? {};
     }

@@ -3,12 +3,13 @@ import type { ColorMath } from '../color_math/index.js';
 
 export type Sections = Record<string, Record<string, string>>;
 /**
- * The backgrounds a translucent scheme lets the desktop show through: windows, views, header bars, sidebars and
- * cards. Popovers, menus and dialogs stay solid, as they float over other content they need to hide.
+ * The backgrounds a translucent scheme lets the desktop show through: windows, views, header bars, sidebars, cards
+ * and dialogs, whose blur GNOME Shell draws behind them. Popovers and menus stay solid, as they float over text they
+ * need to hide.
  */
 const GLASS: ReadonlySet<string> = new Set([
     'window_bg_color', 'view_bg_color', 'headerbar_bg_color', 'headerbar_backdrop_color', 'sidebar_bg_color', 'sidebar_backdrop_color',
-    'secondary_sidebar_bg_color', 'card_bg_color', 'theme_bg_color', 'theme_base_color', 'theme_unfocused_bg_color', 'theme_unfocused_base_color',
+    'secondary_sidebar_bg_color', 'card_bg_color', 'dialog_bg_color', 'theme_bg_color', 'theme_base_color', 'theme_unfocused_bg_color', 'theme_unfocused_base_color',
 ]);
 const STATUS_COLORS: Readonly<Record<string, string>> = { ForegroundNegative: '#da4453', ForegroundNeutral: '#f67400', ForegroundPositive: '#27ae60' };
 
