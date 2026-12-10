@@ -46,6 +46,9 @@ export class MigrateFromChameleon {
                     done.push(format(this.counted(folder, copied), copied));
             }
             this.copyFolder(legacy, this.configuration.applicationData, name => name === 'login-screen.sha256');
+            const pictures = this.wallpapers();
+            if (pictures > 0)
+                done.push(format(ngettext('%s wallpaper', '%s wallpapers', pictures), pictures));
             if (this.settings(`${legacy}/preferences.json`))
                 done.push(_('settings'));
         }
@@ -60,6 +63,33 @@ export class MigrateFromChameleon {
             done.push(_("Chameleon's Shell theme"));
         this.preferences.setMigratedFromChameleon();
         return done;
+    }
+
+    /**
+     * The pictures Chameleon kept for its profiles move with them: copied where Theme My GNOME keeps wallpapers, and
+     * the profiles and the desktop now point at the copies, the same pictures.
+     */
+    private wallpapers(): number {
+        const legacy = this.configuration.join(this.configuration.dataHome, 'backgrounds', 'chameleon');
+        const target = this.configuration.wallpapersDirectory;
+        if (!this.fileSystem.isDirectory(legacy))
+            return 0;
+        const copied = this.copyFolder(legacy, target);
+        const profiles = `${this.configuration.applicationData}/profiles`;
+        for (const name of this.fileSystem.list(profiles).filter(file => file.endsWith('.json'))) {
+            const text = this.fileSystem.readText(`${profiles}/${name}`);
+            if (text !== null && text.includes(`${legacy}/`))
+                this.fileSystem.writeText(`${profiles}/${name}`, text.replaceAll(`${legacy}/`, `${target}/`));
+        }
+        for (const [schema, key] of [['org.gnome.desktop.background', 'picture-uri'], ['org.gnome.desktop.background', 'picture-uri-dark'], ['org.gnome.desktop.screensaver', 'picture-uri']] as const) {
+            const uri = this.gsettings.getString(schema, key) ?? '';
+            if (!uri.startsWith(`file://${legacy}/`))
+                continue;
+            const moved = uri.replace(`file://${legacy}/`, `file://${target}/`);
+            if (this.fileSystem.isFile(decodeURIComponent(moved.slice('file://'.length))))
+                this.gsettings.setString(schema, key, moved);
+        }
+        return copied;
     }
 
     private counted(folder: 'profiles' | 'schemes' | 'backups', count: number): string {

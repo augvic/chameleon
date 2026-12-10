@@ -842,7 +842,11 @@ const { AppProcesses } = await import(`file://${root}/environment/index.js`);
         login_screen_unattended: true, reopen_apps: 'always', declined_add_ons: ['kvantum'],
     }));
     files.writeText(`${home}/.config/autostart/io.github.chameleon.switcher.desktop`, '[Desktop Entry]\n');
+    files.writeText(`${home}/.local/share/backgrounds/chameleon/road.jpg`, 'picture');
+    files.writeText(`${legacy}/profiles/road.json`, `{"appearance": {"wallpaper": {"desktop": "${home}/.local/share/backgrounds/chameleon/road.jpg"}}}`);
     const settingsStore = new MemorySettings();
+    settingsStore.values['org.gnome.desktop.background/picture-uri'] = `'file://${home}/.local/share/backgrounds/chameleon/road.jpg'`;
+    settingsStore.values['org.gnome.desktop.screensaver/picture-uri'] = "'file:///usr/share/backgrounds/other.jpg'";
     settingsStore.values['org.gnome.settings-daemon.plugins.media-keys/custom-keybindings'] =
         "['/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/custom0/', '/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/chameleon-switcher/']";
     settingsStore.values['org.gnome.shell.extensions.user-theme/name'] = "'Chameleon-Shell-1a2b'";
@@ -855,7 +859,7 @@ const { AppProcesses } = await import(`file://${root}/environment/index.js`);
     };
     const migration = new actions.MigrateFromChameleon(new Configuration({ HOME: home }), fakePreferences, settingsStore, files);
     const done = migration.execute();
-    same('what is taken over is told', done, ['1 profile', '1 color scheme', '1 backup', 'settings', "Chameleon's switcher shortcut", "Chameleon's switcher at login", "Chameleon's Shell theme"]);
+    same('what is taken over is told', done, ['2 profiles', '1 color scheme', '1 backup', '1 wallpaper', 'settings', "Chameleon's switcher shortcut", "Chameleon's switcher at login", "Chameleon's Shell theme"]);
     const data = `${home}/.local/share/theme-my-gnome`;
     check('profiles are copied, never over newer ones', files.isFile(`${data}/profiles/red.json`) && files.readText(`${data}/profiles/blue.json`) === 'already here\n' && files.isFile(`${legacy}/profiles/red.json`));
     check('schemes, backups and the login screen state come too', files.isFile(`${data}/schemes/glass.json`) && files.readText(`${data}/backups/original/files/0000`) === 'kept\n'
@@ -865,6 +869,10 @@ const { AppProcesses } = await import(`file://${root}/environment/index.js`);
     check("Chameleon's shortcut is removed, others kept", settingsStore.values['org.gnome.settings-daemon.plugins.media-keys/custom-keybindings'] === "['/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/custom0/']");
     check("Chameleon's switcher no longer starts at login", !files.exists(`${home}/.config/autostart/io.github.chameleon.switcher.desktop`));
     check("Chameleon's Shell theme is let go", settingsStore.values['org.gnome.shell.extensions.user-theme/name'] === "''");
+    check('wallpapers move with the profiles', files.readText(`${data}/profiles/road.json`).includes(`${home}/.local/share/backgrounds/theme-my-gnome/road.jpg`)
+        && files.isFile(`${home}/.local/share/backgrounds/theme-my-gnome/road.jpg`));
+    check('the desktop shows the copy, other pictures stay', settingsStore.values['org.gnome.desktop.background/picture-uri'] === `'file://${home}/.local/share/backgrounds/theme-my-gnome/road.jpg'`
+        && settingsStore.values['org.gnome.desktop.screensaver/picture-uri'] === "'file:///usr/share/backgrounds/other.jpg'");
     check('it runs once', remembered.migrated && migration.execute().length === 0);
     same('shortcuts in Qt notation', ['Meta+Alt+P', 'Ctrl+Shift+F5', 'Alt+Space', 'Hyper+X'].map(shortcut => migration.accelerator(shortcut)), ['<Super><Alt>p', '<Control><Shift>F5', '<Alt>space', '']);
     files.removeTree(home);

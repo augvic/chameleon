@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Theme My GNOME\n"
 "Report-Msgid-Bugs-To: https://github.com/augvic/theme-my-gnome/issues\n"
-"POT-Creation-Date: 2026-12-09 20:56-0300\n"
+"POT-Creation-Date: 2026-12-09 21:02-0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -18,37 +18,44 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=INTEGER; plural=EXPRESSION;\n"
 
-#: theme_my_gnome/actions/migrate_from_chameleon/index.ts:50
+#: theme_my_gnome/actions/migrate_from_chameleon/index.ts:51
+#, javascript-format
+msgid "%s wallpaper"
+msgid_plural "%s wallpapers"
+msgstr[0] ""
+msgstr[1] ""
+
+#: theme_my_gnome/actions/migrate_from_chameleon/index.ts:53
 msgid "settings"
 msgstr ""
 
-#: theme_my_gnome/actions/migrate_from_chameleon/index.ts:53
+#: theme_my_gnome/actions/migrate_from_chameleon/index.ts:56
 msgid "Chameleon's switcher shortcut"
 msgstr ""
 
-#: theme_my_gnome/actions/migrate_from_chameleon/index.ts:57
+#: theme_my_gnome/actions/migrate_from_chameleon/index.ts:60
 msgid "Chameleon's switcher at login"
 msgstr ""
 
-#: theme_my_gnome/actions/migrate_from_chameleon/index.ts:60
+#: theme_my_gnome/actions/migrate_from_chameleon/index.ts:63
 msgid "Chameleon's Shell theme"
 msgstr ""
 
-#: theme_my_gnome/actions/migrate_from_chameleon/index.ts:68
+#: theme_my_gnome/actions/migrate_from_chameleon/index.ts:98
 #, javascript-format
 msgid "%s profile"
 msgid_plural "%s profiles"
 msgstr[0] ""
 msgstr[1] ""
 
-#: theme_my_gnome/actions/migrate_from_chameleon/index.ts:70
+#: theme_my_gnome/actions/migrate_from_chameleon/index.ts:100
 #, javascript-format
 msgid "%s color scheme"
 msgid_plural "%s color schemes"
 msgstr[0] ""
 msgstr[1] ""
 
-#: theme_my_gnome/actions/migrate_from_chameleon/index.ts:72
+#: theme_my_gnome/actions/migrate_from_chameleon/index.ts:102
 #, javascript-format
 msgid "%s backup"
 msgid_plural "%s backups"

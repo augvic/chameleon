@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Theme My GNOME\n"
 "Report-Msgid-Bugs-To: https://github.com/augvic/theme-my-gnome/issues\n"
-"POT-Creation-Date: 2026-12-09 20:56-0300\n"
+"POT-Creation-Date: 2026-12-09 21:02-0300\n"
 "PO-Revision-Date: 2026-12-09 21:00-0300\n"
 "Last-Translator: Theme My GNOME contributors\n"
 "Language-Team: Portuguese (Brazil)\n"
@@ -17,37 +17,44 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n > 1);\n"
 
-#: theme_my_gnome/actions/migrate_from_chameleon/index.ts:50
+#: theme_my_gnome/actions/migrate_from_chameleon/index.ts:51
+#, javascript-format
+msgid "%s wallpaper"
+msgid_plural "%s wallpapers"
+msgstr[0] "%s papel de parede"
+msgstr[1] "%s papéis de parede"
+
+#: theme_my_gnome/actions/migrate_from_chameleon/index.ts:53
 msgid "settings"
 msgstr "configurações"
 
-#: theme_my_gnome/actions/migrate_from_chameleon/index.ts:53
+#: theme_my_gnome/actions/migrate_from_chameleon/index.ts:56
 msgid "Chameleon's switcher shortcut"
 msgstr "o atalho do seletor do Chameleon"
 
-#: theme_my_gnome/actions/migrate_from_chameleon/index.ts:57
+#: theme_my_gnome/actions/migrate_from_chameleon/index.ts:60
 msgid "Chameleon's switcher at login"
 msgstr "o seletor do Chameleon ao entrar"
 
-#: theme_my_gnome/actions/migrate_from_chameleon/index.ts:60
+#: theme_my_gnome/actions/migrate_from_chameleon/index.ts:63
 msgid "Chameleon's Shell theme"
 msgstr "o tema do Shell do Chameleon"
 
-#: theme_my_gnome/actions/migrate_from_chameleon/index.ts:68
+#: theme_my_gnome/actions/migrate_from_chameleon/index.ts:98
 #, javascript-format
 msgid "%s profile"
 msgid_plural "%s profiles"
 msgstr[0] "%s perfil"
 msgstr[1] "%s perfis"
 
-#: theme_my_gnome/actions/migrate_from_chameleon/index.ts:70
+#: theme_my_gnome/actions/migrate_from_chameleon/index.ts:100
 #, javascript-format
 msgid "%s color scheme"
 msgid_plural "%s color schemes"
 msgstr[0] "%s esquema de cores"
 msgstr[1] "%s esquemas de cores"
 
-#: theme_my_gnome/actions/migrate_from_chameleon/index.ts:72
+#: theme_my_gnome/actions/migrate_from_chameleon/index.ts:102
 #, javascript-format
 msgid "%s backup"
 msgid_plural "%s backups"
