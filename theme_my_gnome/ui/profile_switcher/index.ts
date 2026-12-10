@@ -72,17 +72,21 @@ export class ProfileSwitcher {
         void this.migrate();
     }
 
-    /** Takes over Chameleon's profiles and settings the first time, then reads the profiles. */
+    /** Takes over Chameleon's profiles and settings, and Kvantum's color schemes, the first time; then reads the profiles. */
     private async migrate(): Promise<void> {
-        if (!this.preferences.migratedFromChameleon()) {
+        if (!this.preferences.migratedFromChameleon() || !this.preferences.migratedKvantumSchemes()) {
             try {
-                const { done } = await this.worker.run({ command: 'migrate' });
+                const { done, kvantum } = await this.worker.run({ command: 'migrate' });
                 if (done.length > 0) {
                     this.logger.info(`Taken over from Chameleon: ${done.join(', ')}`);
                     Main.notify('Theme My GNOME', format(_('Taken over from Chameleon: %s.'), done.join(', ')));
                 }
+                if (kvantum.length > 0) {
+                    this.logger.info(`Taken over from Kvantum: ${kvantum.join(', ')}`);
+                    Main.notify('Theme My GNOME', format(_('Kvantum is no longer needed. Its colors are now Theme My GNOME schemes: %s.'), kvantum.join(', ')));
+                }
             } catch (error) {
-                this.logger.error("Could not take over Chameleon's profiles and settings", error);
+                this.logger.error("Could not take over Chameleon's profiles and settings or Kvantum's schemes", error);
             }
             this.profiles = null;
         }

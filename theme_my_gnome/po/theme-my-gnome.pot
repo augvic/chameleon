@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Theme My GNOME\n"
 "Report-Msgid-Bugs-To: https://github.com/augvic/theme-my-gnome/issues\n"
-"POT-Creation-Date: 2026-12-10 00:16-0300\n"
+"POT-Creation-Date: 2026-12-10 13:44-0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -62,23 +62,25 @@ msgid_plural "%s backups"
 msgstr[0] ""
 msgstr[1] ""
 
-#: theme_my_gnome/catalog/add_ons/index.ts:28
-msgid "See-through Qt windows in translucent color schemes"
-msgstr ""
+#: theme_my_gnome/actions/migrate_kvantum_schemes/index.ts:54
+#, javascript-format
+msgid "%s Kvantum color scheme"
+msgid_plural "%s Kvantum color schemes"
+msgstr[0] ""
+msgstr[1] ""
 
-#: theme_my_gnome/catalog/add_ons/index.ts:29
+#: theme_my_gnome/actions/migrate_kvantum_schemes/index.ts:56
+#, javascript-format
+msgid "%s profile pointed at it"
+msgid_plural "%s profiles pointed at them"
+msgstr[0] ""
+msgstr[1] ""
+
+#: theme_my_gnome/catalog/add_ons/index.ts:22
 msgid "Color schemes on GTK 3 apps, changing their look while they are open"
 msgstr ""
 
-#: theme_my_gnome/catalog/add_ons/index.ts:30
-msgid "Color schemes, icons and fonts in Qt apps"
-msgstr ""
-
-#: theme_my_gnome/catalog/add_ons/index.ts:31
-msgid "KDE's style for Qt apps in opaque color schemes"
-msgstr ""
-
-#: theme_my_gnome/catalog/add_ons/index.ts:32
+#: theme_my_gnome/catalog/add_ons/index.ts:23
 msgid "Window border colors"
 msgstr ""
 
@@ -226,10 +228,6 @@ msgstr ""
 
 #: theme_my_gnome/preferences_window/pages/color_schemes_page/index.ts:11
 msgid "KDE color scheme"
-msgstr ""
-
-#: theme_my_gnome/preferences_window/pages/color_schemes_page/index.ts:11
-msgid "Kvantum theme"
 msgstr ""
 
 #: theme_my_gnome/preferences_window/pages/color_schemes_page/index.ts:11
@@ -723,11 +721,16 @@ msgstr ""
 msgid "Taken over from Chameleon: %s."
 msgstr ""
 
-#: theme_my_gnome/ui/profile_switcher/index.ts:167
+#: theme_my_gnome/ui/profile_switcher/index.ts:86
+#, javascript-format
+msgid "Kvantum is no longer needed. Its colors are now Theme My GNOME schemes: %s."
+msgstr ""
+
+#: theme_my_gnome/ui/profile_switcher/index.ts:171
 msgid "Save at least two profiles to switch between them."
 msgstr ""
 
-#: theme_my_gnome/ui/profile_switcher/index.ts:212
+#: theme_my_gnome/ui/profile_switcher/index.ts:216
 #, javascript-format
 msgid "Could not read the profile %s."
 msgstr ""

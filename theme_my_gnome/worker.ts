@@ -15,7 +15,7 @@ function summary(root: Composition, path: string, name: string, appearance: Appe
     return {
         path, name, wallpaper: appearance.wallpaper.desktop, accent: appearance.colors.accent,
         scheme: toolkits.palette?.name ?? toolkits.kdeColorScheme, dark: toolkits.gtkDark,
-        look: JSON.stringify([appearance.themes.colorScheme, appearance.icons.theme, appearance.colors.accent.toLowerCase(), toolkits.gtkSchemeTheme, toolkits.kvantumTheme]),
+        look: JSON.stringify([appearance.themes.colorScheme, appearance.icons.theme, appearance.colors.accent.toLowerCase(), toolkits.gtkSchemeTheme]),
     };
 }
 
@@ -33,7 +33,8 @@ function answer(root: Composition, request: WorkerRequest): WorkerReplies[Worker
             }),
         };
     case 'migrate':
-        return { done: root.actions.migrateFromChameleon.execute() };
+        // Chameleon's first: its profiles may name Kvantum schemes too.
+        return { done: root.actions.migrateFromChameleon.execute(), kvantum: root.actions.migrateKvantumSchemes.execute() };
     case 'summarize': {
         const appearance = root.codec.loads(request.profile);
         return { profile: summary(root, '', appearance.name, appearance) };
@@ -50,6 +51,14 @@ function answer(root: Composition, request: WorkerRequest): WorkerReplies[Worker
         return { needsPassword: root.actions.updateLoginScreen.needsPassword(root.codec.loads(request.profile)) };
     case 'update-login-screen':
         return { result: outcome(root.actions.updateLoginScreen.execute(root.codec.loads(request.profile))) };
+    case 'build-qt-theme': {
+        // After a Qt update the library is built again, so Qt apps keep their look without a look being applied.
+        const builder = root.qtThemeBuilder;
+        if (!builder.canBuild() || builder.isUpToDate() || builder.pluginPaths().length === 0)
+            return { built: false };
+        builder.ensure();
+        return { built: true };
+    }
     }
 }
 

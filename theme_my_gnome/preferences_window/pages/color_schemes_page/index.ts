@@ -8,7 +8,7 @@ import type { PageContext } from '../../page_kit/index.js';
 import { openSchemeEditor } from './scheme_editor/index.js';
 import { _, N_ } from '../../../translation/index.js';
 
-const KIND_LABELS = { adwaita: N_('GNOME'), kde: N_('KDE color scheme'), kvantum: N_('Kvantum theme'), custom: N_('Your own scheme') } as const;
+const KIND_LABELS = { adwaita: N_('GNOME'), kde: N_('KDE color scheme'), custom: N_('Your own scheme') } as const;
 
 /** One color scheme for the whole desktop: it dresses GTK and Qt apps alike and decides light or dark. */
 export function colorSchemesPage(context: PageContext, root: Composition): Adw.PreferencesPage {

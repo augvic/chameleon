@@ -2,7 +2,6 @@ import { ColorSchemeEntry, CustomScheme } from '../../models/index.js';
 import type { ColorMath, CustomSchemeBuilder } from '../../palette/index.js';
 import type { CustomSchemes } from '../custom_schemes/index.js';
 import type { KdeColorSchemes } from '../kde_color_schemes/index.js';
-import type { KvantumThemes } from '../kvantum_themes/index.js';
 
 const ADWAITA_PREFIX = 'adwaita:';
 /** GNOME's own colors; Qt apps get the Breeze scheme closest to them. */
@@ -14,13 +13,12 @@ const ADWAITA_QT = { light: 'BreezeLight', dark: 'BreezeDark' };
 
 /**
  * Every color scheme the user can pick, in one list for the whole desktop: GNOME's Adwaita, every installed KDE
- * scheme (Kvantum's included) and the user's own. Each one is read down to the four colors GTK apps are dressed
+ * scheme and the user's own (Kvantum's, taken over, among them). Each one is read down to the four colors GTK apps are dressed
  * in, so any of them works for GTK and Qt alike.
  */
 export class ColorSchemes {
     constructor(
         private readonly kdeColorSchemes: KdeColorSchemes,
-        private readonly kvantumThemes: KvantumThemes,
         private readonly customSchemes: CustomSchemes,
         private readonly colorMath: ColorMath,
         private readonly customSchemeBuilder: CustomSchemeBuilder,
@@ -28,9 +26,9 @@ export class ColorSchemes {
 
     available(): ColorSchemeEntry[] {
         const custom = this.customSchemes.available();
-        const customFiles = new Set(custom.map(scheme => scheme.kdeName));
-        const kvantum = this.kvantumNames();
-        const installed = this.kdeColorSchemes.available().filter(name => !customFiles.has(name)).map(name => this.kdeEntry(name, kvantum));
+        // A KDE scheme the user's own has taken over (Kvantum's, migrated) is listed once, as theirs.
+        const customFiles = new Set([...custom.map(scheme => scheme.kdeName), ...custom.map(scheme => scheme.name)]);
+        const installed = this.kdeColorSchemes.available().filter(name => !customFiles.has(name)).map(name => this.kdeEntry(name));
         return [this.adwaita(false), this.adwaita(true), ...custom.map(scheme => this.customEntry(scheme)), ...installed];
     }
 
@@ -50,7 +48,7 @@ export class ColorSchemes {
             if (custom !== null)
                 return this.customEntry(custom);
             if (this.kdeColorSchemes.find(identifier) !== null)
-                return this.kdeEntry(identifier, this.kvantumNames());
+                return this.kdeEntry(identifier);
         }
         return this.adwaita(identifier.toLowerCase().includes('dark'));
     }
@@ -67,9 +65,9 @@ export class ColorSchemes {
         return new ColorSchemeEntry(scheme.identifier, scheme.name, 'custom', scheme, scheme.kdeName, this.customSchemeBuilder.isDark(scheme));
     }
 
-    kdeEntry(name: string, kvantum: ReadonlySet<string>): ColorSchemeEntry {
+    kdeEntry(name: string): ColorSchemeEntry {
         const colors = this.kdeColors(name);
-        return new ColorSchemeEntry(name, name, kvantum.has(name) ? 'kvantum' : 'kde', colors, name, this.customSchemeBuilder.isDark(colors));
+        return new ColorSchemeEntry(name, name, 'kde', colors, name, this.customSchemeBuilder.isDark(colors));
     }
 
     kdeColors(name: string): CustomScheme {
@@ -91,9 +89,5 @@ export class ColorSchemes {
             color('Colors:Header', 'BackgroundNormal', window),
             color('Colors:Window', 'ForegroundNormal', fallback['text']!),
         );
-    }
-
-    kvantumNames(): ReadonlySet<string> {
-        return new Set(this.kvantumThemes.styleInstalled() ? this.kvantumThemes.available() : []);
     }
 }

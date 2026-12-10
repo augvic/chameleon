@@ -1,31 +1,31 @@
 import GLib from 'gi://GLib';
 
-import type { ColorSchemes, GtkThemes, IconFamilies, KvantumThemes, QtPlatformThemes, QtStyles } from '../catalog/index.js';
+import type { ColorSchemes, GtkThemes, IconFamilies } from '../catalog/index.js';
 import { ToolkitChoices } from '../models/index.js';
-import type { Appearance, ColorSchemeEntry, CustomScheme } from '../models/index.js';
+import type { Appearance, CustomScheme } from '../models/index.js';
+import type { QtThemeBuilder } from '../environment/index.js';
 import type { CustomSchemeBuilder } from '../palette/index.js';
 
 const GTK_THEME = 'Adwaita';
-/** Kvantum's GNOME-like themes, the base of a translucent scheme's Qt theme. */
-const TRANSLUCENT_BASES = { light: ['KvGnome'], dark: ['KvGnomeDark'] };
+/** Theme My GNOME's own Qt platform theme and style, from its Qt library. */
+export const QT_PLATFORM_THEME = 'thememygnome';
+export const QT_STYLE = 'ThemeMyGnome';
+/** Qt's own style, for KDE apps' widgetStyle where the library cannot be built. */
+const QT_FALLBACK_STYLE = 'Fusion';
 export const GTK_SCHEME_THEME_PREFIX = 'ThemeMyGnome-GTK-';
-export const QT_SCHEME_THEME_PREFIX = 'ThemeMyGnome-Qt-';
 
 /**
  * Decides everything the user is not asked about, so every toolkit ends up coherent with the one color scheme
- * chosen: the stock GTK theme in its light or dark form dressed in the scheme's colors, for Qt the scheme with the
- * style and platform theme it needs (Kvantum's own style for Kvantum's schemes, Breeze otherwise), and the light or
- * dark variant of the chosen icon theme, so icons always stand out from the background they are drawn on.
+ * chosen: the stock GTK theme in its light or dark form dressed in the scheme's colors, for Qt Theme My GNOME's own
+ * platform theme and style, and the light or dark variant of the chosen icon theme, so icons always stand out from the background they are drawn on.
  */
 export class Synchronization {
     constructor(
-        private readonly qtStyles: QtStyles,
-        private readonly qtPlatformThemes: QtPlatformThemes,
-        private readonly kvantumThemes: KvantumThemes,
         private readonly colorSchemes: ColorSchemes,
         private readonly customSchemeBuilder: CustomSchemeBuilder,
         private readonly iconFamilies: IconFamilies,
         private readonly gtkThemes: GtkThemes,
+        private readonly qtTheme: Pick<QtThemeBuilder, 'canBuild'>,
     ) {}
 
     /**
@@ -34,7 +34,7 @@ export class Synchronization {
      */
     toolkits(appearance: Appearance): ToolkitChoices {
         const scheme = this.colorSchemes.find(appearance.themes.colorScheme);
-        const kvantumTheme = this.translucentKvantumTheme(scheme, appearance.colors.accent) || this.kvantumTheme(scheme.kdeName);
+        const ownQt = this.qtTheme.canBuild();
         const icons = appearance.icons.theme;
         const iconVariant = icons ? this.iconFamilies.variant(icons, scheme.dark) : '';
         return new ToolkitChoices({
@@ -42,10 +42,10 @@ export class Synchronization {
             gtkDark: scheme.dark,
             desktopColorScheme: scheme.dark ? 'prefer-dark' : 'prefer-light',
             qtDark: scheme.dark,
-            qtStyle: kvantumTheme ? 'kvantum' : this.qtStyles.preferred(),
-            qtPlatformTheme: this.qtPlatformThemes.recommended(),
+            // Theme My GNOME's own Qt library; where it cannot be built, Qt is left as it is.
+            qtStyle: ownQt ? QT_STYLE : QT_FALLBACK_STYLE,
+            qtPlatformTheme: ownQt ? QT_PLATFORM_THEME : '',
             kdeColorScheme: scheme.kdeName,
-            kvantumTheme,
             gtkCustom: scheme.kind === 'adwaita' ? null : scheme.colors,
             colorScheme: scheme.identifier,
             palette: scheme.colors,
@@ -72,32 +72,10 @@ export class Synchronization {
         return GTK_SCHEME_THEME_PREFIX + this.digest([this.flag(dark), colors.background, colors.surface, colors.header, colors.text, accent.toLowerCase(), String(colors.opacity)]);
     }
 
-    /**
-     * The Kvantum theme written for a translucent custom scheme: only Kvantum's style draws Qt windows with
-     * see-through backgrounds. Named after what it shows, as Qt apps read their theme once, when they start.
-     */
-    translucentKvantumTheme(scheme: ColorSchemeEntry, accent: string): string {
-        const colors = scheme.colors;
-        if (scheme.kind !== 'custom' || !colors.translucent || !this.kvantumThemes.styleInstalled())
-            return '';
-        const installed = this.kvantumThemes.available();
-        if (!TRANSLUCENT_BASES[scheme.dark ? 'dark' : 'light'].some(base => installed.includes(base)))
-            return '';
-        return QT_SCHEME_THEME_PREFIX + this.digest([
-            this.flag(scheme.dark), colors.background, colors.surface, colors.header, colors.text, accent.toLowerCase(), String(colors.opacity), String(colors.blur),
-        ]);
-    }
-
     /** The icon variant a custom scheme gets, for previews of a scheme still being edited. */
     customSchemeIconTheme(appearance: Appearance, scheme: CustomScheme): string {
         const icons = appearance.icons.theme;
         return icons ? this.iconFamilies.variant(icons, this.customSchemeBuilder.isDark(scheme)) : '';
-    }
-
-    kvantumTheme(scheme: string): string {
-        if (!this.kvantumThemes.styleInstalled())
-            return '';
-        return this.kvantumThemes.available().includes(scheme) ? scheme : '';
     }
 
     /** The first ten hex digits of the SHA-256 of the parts, as Chameleon named the same themes. */

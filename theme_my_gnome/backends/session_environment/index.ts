@@ -1,5 +1,6 @@
 import type { Configuration } from '../../configuration/index.js';
-import type { FileSystem, SessionMessages } from '../../environment/index.js';
+import type { FileSystem, QtThemeBuilder, SessionMessages } from '../../environment/index.js';
+import { QT_PLATFORM_THEME } from '../../synchronization/index.js';
 import type { Appearance, ToolkitChoices } from '../../models/index.js';
 import type { Backend } from '../backend/index.js';
 
@@ -14,7 +15,12 @@ export class SessionEnvironment implements Backend {
     /** Chameleon's file: taken away, so its old values cannot win over these. */
     private readonly legacyPath: string;
 
-    constructor(configuration: Configuration, private readonly fileSystem: FileSystem, private readonly sessionBus: SessionMessages) {
+    constructor(
+        configuration: Configuration,
+        private readonly fileSystem: FileSystem,
+        private readonly sessionBus: SessionMessages,
+        private readonly qtTheme: Pick<QtThemeBuilder, 'pluginPaths' | 'hasDecoration'>,
+    ) {
         const directory = configuration.join(configuration.configHome, 'environment.d');
         this.path = `${directory}/90-theme-my-gnome.conf`;
         this.legacyPath = `${directory}/90-chameleon.conf`;
@@ -51,8 +57,19 @@ export class SessionEnvironment implements Backend {
             variables['XCURSOR_THEME'] = appearance.cursors.theme;
             variables['XCURSOR_SIZE'] = String(appearance.cursors.size);
         }
-        if (toolkits.qtPlatformTheme)
+        if (toolkits.qtPlatformTheme === QT_PLATFORM_THEME) {
+            // Only once the library is built: Qt apps would otherwise look for a theme that is not there.
+            const paths = this.qtTheme.pluginPaths();
+            if (paths.length > 0) {
+                variables['QT_QPA_PLATFORMTHEME'] = QT_PLATFORM_THEME;
+                variables['QT_PLUGIN_PATH'] = paths.join(':');
+                // Its title bar on Wayland, in place of Qt's plain one, which does not light up under the mouse.
+                if (this.qtTheme.hasDecoration())
+                    variables['QT_WAYLAND_DECORATION'] = QT_PLATFORM_THEME;
+            }
+        } else if (toolkits.qtPlatformTheme) {
             variables['QT_QPA_PLATFORMTHEME'] = toolkits.qtPlatformTheme;
+        }
         if (appearance.portals.interfaces[FILE_CHOOSER])
             variables['GTK_USE_PORTAL'] = '1';
         return variables;

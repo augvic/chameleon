@@ -17,7 +17,7 @@
 
 ## 🦎 What is Theme My GNOME?
 
-Theming a Linux desktop means GNOME settings, GTK 2, 3 and 4, libadwaita, Qt 5 and 6, KDE color schemes, Kvantum,
+Theming a Linux desktop means GNOME settings, GTK 2, 3 and 4, libadwaita, Qt 5 and 6, KDE color schemes,
 cursors, fonts, portals and the login screen, each with its own files. Theme My GNOME, a GNOME Shell extension,
 centralizes all of it behind a few simple choices: **one color scheme**, **one accent color**, your wallpaper, icons,
 cursor and fonts. It works out everything behind them and writes it to every place each toolkit reads, so GNOME
@@ -32,7 +32,7 @@ schemes, backups and settings.
 
 | | Feature | What it does |
 | --- | --- | --- |
-| 🌗 | **Color schemes** | One scheme for the whole desktop: it dresses GTK (2/3/4, libadwaita **and GNOME Shell's overview**) and Qt alike, and its background decides light or dark. Any installed KDE color scheme or Kvantum theme can be chosen. |
+| 🌗 | **Color schemes** | One scheme for the whole desktop: it dresses GTK (2/3/4, libadwaita **and GNOME Shell's overview**) and Qt alike, and its background decides light or dark. Any installed KDE color scheme can be chosen, and Kvantum's themes are taken over as schemes of your own. |
 | 🧪 | **Custom schemes** | Design your own from four colors (background, content, header bars, text), with **opacity** and **blur**: backgrounds become translucent while text stays solid. |
 | 🎨 | **Accent color** | GNOME's own accents or any color, used everywhere: GTK CSS, libadwaita, GSettings, Qt palettes and KDE color schemes. |
 | 🖼️ | **Wallpaper** | The desktop and lock screen pictures, from installed backgrounds or your own, kept safe with the extension. |
@@ -52,7 +52,7 @@ schemes, backups and settings.
 You make the simple choices; Theme My GNOME makes the technical ones:
 
 - **GTK** keeps Adwaita and only changes its colors (through adw-gtk3 for GTK 3 apps when installed), so no third-party theme can break apps.
-- **Qt** gets the Breeze style, or Kvantum for Kvantum and translucent schemes, plus the best Qt platform theme installed.
+- **Qt** gets Theme My GNOME's own Qt library, built for the Qt 5 and 6 installed: a platform theme with the scheme's palette, fonts and icons, a flat style drawn as GNOME's own apps are (see-through in translucent schemes), and a GNOME-like title bar on Wayland. Open Qt apps change with the look; Kvantum, qt5ct and qt6ct are not needed.
 - **KDE color schemes** are rebuilt complete, so nothing renders white on white, with your accent on top.
 - **Apps that only show a new look when they start again** (libadwaita, GTK 4 and Qt apps) are reopened where they were, if you allow it; GNOME Software and apps in the background come back as they ran.
 - **The heavy work** (files, caches, the administrator password) runs in a separate worker process, so GNOME Shell never stalls.
@@ -70,8 +70,7 @@ GNOME Shell 51, on Wayland or X11, with GDM as the login screen.
 | GTK 2 | `~/.gtkrc-2.0` |
 | GTK 3 | `~/.config/gtk-3.0/settings.ini`, `gtk.css` |
 | GTK 4 / libadwaita | `~/.config/gtk-4.0/settings.ini`, `gtk.css`, `gtk-dark.css` |
-| Qt 5 / Qt 6 | `~/.config/qt5ct/`, `~/.config/qt6ct/` with a generated palette |
-| Kvantum | `~/.config/Kvantum/kvantum.kvconfig`, and a generated theme for translucent schemes |
+| Qt 5 / Qt 6 | `~/.config/theme-my-gnome/qt.conf`, read by Theme My GNOME's Qt library, built into `~/.local/share/theme-my-gnome/qt/` |
 | KDE apps | `~/.config/kdeglobals`, a generated `~/.local/share/color-schemes/ThemeMyGnome-*.colors` |
 | Cursor fallback | `~/.icons/default/index.theme` |
 | Session | `~/.config/environment.d/90-theme-my-gnome.conf` |
@@ -93,11 +92,14 @@ gnome-extensions install --force theme-my-gnome@augvic.shell-extension.zip
 ```
 
 Log out and back in, enable it in **Extensions**, and open its preferences. On first start it offers the add-ons it
-can do more with (Kvantum, adw-gtk3, qt6ct, Breeze, Tiling My GNOME) that your distribution provides.
+can do more with (adw-gtk3, Tiling My GNOME) that your distribution provides. Kvantum's color schemes become
+your own the first time it starts, so Kvantum, qt5ct and qt6ct can be removed.
 
 ## 🛠️ Build from source
 
-You need Node.js (for TypeScript), `gjs`, `glib-compile-schemas`, `gettext` and `zip`:
+You need Node.js (for TypeScript), `gjs`, `glib-compile-schemas`, `gettext` and `zip`. The extension builds its Qt
+library itself, when it applies a look and again after a Qt update: that needs CMake, a C++ compiler and Qt's
+development files (on Arch they come with `qt6-base` and `qt5-base`).
 
 ```bash
 make install    # build and install into ~/.local/share/gnome-shell/extensions
@@ -123,13 +125,14 @@ theme_my_gnome/
 ├── serialization/       profile and color scheme files
 ├── catalog/             what is installed: themes, icons, cursors, schemes, fonts, wallpapers, portals, add-ons
 ├── synchronization/     from the simple choices to every toolkit's settings
-├── backends/            one target each: GNOME settings, GTK, Qt, KDE, Kvantum, fonts, portals, Shell, login screen…
+├── backends/            one target each: GNOME settings, GTK, Qt, KDE, fonts, portals, Shell, login screen…
 ├── actions/             apply, back up and restore, profiles, schemes, reopen apps, migration, add-ons
 ├── environment/         files, settings, processes, D-Bus, the worker
 ├── shell_environment/   what only exists in GNOME Shell: windows, launching apps, styles, blur
 ├── ui/                  inside GNOME Shell: quick switcher, dark transition, reopen prompt, D-Bus service
 ├── preferences_window/  the preferences window and its pages
 ├── translation/         gettext, for every runtime
+├── qt_theme/            the Qt library (C++): platform theme, flat style, Wayland title bar
 └── schemas/ po/ icons/
 ```
 

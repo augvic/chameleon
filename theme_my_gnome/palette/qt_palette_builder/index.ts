@@ -1,3 +1,4 @@
+import type { CustomScheme } from '../../models/index.js';
 import type { ColorMath } from '../color_math/index.js';
 
 const ROLE_ORDER = [
@@ -8,14 +9,28 @@ const ROLE_ORDER = [
 type Role = (typeof ROLE_ORDER)[number];
 const DISABLED_TEXT_ROLES: readonly Role[] = ['WindowText', 'Text', 'ButtonText', 'PlaceholderText'];
 
-/** The Qt palette qt5ct and qt6ct read, in Adwaita's light or dark tones with the selection color. */
+/** A Qt palette's three color groups, each with its 21 colors in QPalette::ColorRole's order. */
+export interface QtPaletteGroups {
+    readonly active: string[];
+    readonly inactive: string[];
+    readonly disabled: string[];
+}
+
+/** Qt palettes in a color scheme's colors, for Theme My GNOME's Qt platform theme. */
 export class QtPaletteBuilder {
     constructor(private readonly colorMath: ColorMath) {}
 
-    roles(dark: boolean, selectionColor: string): Record<Role, string> {
+    /**
+     * The scheme's own palette, for Theme My GNOME's Qt platform theme: windows on its background, lists and fields on
+     * its surface, its text everywhere, and the accent for selections.
+     */
+    schemeRoles(scheme: CustomScheme, accentColor: string): Record<Role, string> {
         const math = this.colorMath;
-        const selection = math.normalize(selectionColor);
-        const [window, base, text, button] = dark ? ['#242424', '#1e1e1e', '#ffffff', '#353535'] : ['#f6f5f4', '#ffffff', '#1f1f1f', '#ececec'];
+        const accent = math.normalize(accentColor);
+        const window = math.normalize(scheme.background);
+        const base = math.normalize(scheme.surface);
+        const text = math.normalize(scheme.text);
+        const button = math.mix(window, text, 0.1);
         return {
             WindowText: text,
             Button: button,
@@ -29,10 +44,10 @@ export class QtPaletteBuilder {
             Base: base,
             Window: window,
             Shadow: '#000000',
-            Highlight: selection,
-            HighlightedText: math.readableForeground(selection),
-            Link: math.mix(selection, text, 0.15),
-            LinkVisited: math.mix(selection, '#9141ac', 0.5),
+            Highlight: accent,
+            HighlightedText: math.readableForeground(accent),
+            Link: math.mix(accent, text, 0.15),
+            LinkVisited: math.mix(accent, '#9141ac', 0.5),
             AlternateBase: math.mix(base, text, 0.04),
             NoRole: window,
             ToolTipBase: math.mix(window, text, 0.08),
@@ -41,13 +56,19 @@ export class QtPaletteBuilder {
         };
     }
 
-    qtCtScheme(dark: boolean, selection: string): string {
-        const active = this.roles(dark, selection);
+    schemeGroups(scheme: CustomScheme, accent: string): QtPaletteGroups {
+        const active = this.schemeRoles(scheme, accent);
+        const disabled = this.disabled(active);
+        const list = (colors: Record<Role, string>): string[] => ROLE_ORDER.map(role => colors[role]);
+        return { active: list(active), inactive: list(active), disabled: list(disabled) };
+    }
+
+    /** Text half faded into the window, the selection dimmed: how disabled widgets look. */
+    disabled(active: Record<Role, string>): Record<Role, string> {
         const disabled = { ...active };
         for (const role of DISABLED_TEXT_ROLES)
             disabled[role] = this.colorMath.mix(active[role], active.Window, 0.55);
         disabled.Highlight = this.colorMath.mix(active.Highlight, active.Window, 0.5);
-        const serialize = (colors: Record<Role, string>): string => ROLE_ORDER.map(role => this.colorMath.toQtArgb(colors[role])).join(', ');
-        return `[ColorScheme]\nactive_colors=${serialize(active)}\ndisabled_colors=${serialize(disabled)}\ninactive_colors=${serialize(active)}\n`;
+        return disabled;
     }
 }

@@ -43,8 +43,9 @@ export default class ThemeMyGnomeExtension extends Extension {
         const processes = new AppProcesses(files, new SystemProcessControl(), clock, credentials.get_unix_user(), credentials.get_unix_pid());
         const reopenApps = new ReopenApps(windows, new DesktopEntries(configuration, new IniEditor(files), files), processes, new ShellLauncher(), clock, files,
             [`${configuration.configHome}/autostart`, `${configuration.systemRoot.replace(/\/$/, '')}/etc/xdg/autostart`]);
+        const worker = new WorkerClient(`${this.path}/worker.js`, logger);
         const switcher = new ProfileSwitcher(
-            settings, preferences, new WorkerClient(`${this.path}/worker.js`, logger), reopenApps, new ReopenPrompt(reopenApps, preferences),
+            settings, preferences, worker, reopenApps, new ReopenPrompt(reopenApps, preferences),
             new ScreenFade(), new StShellStyles(), clock, files, logger, configuration.profilesDirectory);
         const service = new DBusService(switcher, logger);
         const indicator = new PanelIndicator(switcher, this.path, () => this.openPreferences());
@@ -54,6 +55,10 @@ export default class ThemeMyGnomeExtension extends Extension {
         service.enable();
         blur.enable();
         indicator.enable();
+        // Qt may have been updated since the last login: its library is built again for it, in the worker.
+        worker.run({ command: 'build-qt-theme' })
+            .then(({ built }) => built && logger.info('rebuilt the Qt library for the installed Qt'))
+            .catch(error => logger.error('The Qt library could not be built', error));
         this.runtime = { logger, clock, windows, switcher, service, blur, indicator };
         logger.info('enabled');
     }

@@ -41,6 +41,10 @@
       <default>false</default>
       <summary>Whether Chameleon's profiles, schemes, backups and settings were taken over</summary>
     </key>
+    <key name="migrated-kvantum-schemes" type="b">
+      <default>false</default>
+      <summary>Whether Kvantum's color schemes were turned into Theme My GNOME schemes</summary>
+    </key>
     <key name="declined-add-ons" type="as">
       <default>[]</default>
       <summary>Add-ons the user asked not to be offered again</summary>

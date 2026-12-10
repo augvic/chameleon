@@ -61,6 +61,14 @@ export class Preferences {
         this.settings.set_boolean('migrated-from-chameleon', true);
     }
 
+    migratedKvantumSchemes(): boolean {
+        return this.settings.get_boolean('migrated-kvantum-schemes');
+    }
+
+    setMigratedKvantumSchemes(): void {
+        this.settings.set_boolean('migrated-kvantum-schemes', true);
+    }
+
     declinedAddOns(): Set<string> {
         return new Set(this.settings.get_strv('declined-add-ons'));
     }

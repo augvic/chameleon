@@ -8,7 +8,6 @@ export interface ToolkitChoicesFields {
     readonly qtStyle: string;
     readonly qtPlatformTheme: string;
     readonly kdeColorScheme: string;
-    readonly kvantumTheme: string;
     readonly gtkCustom: CustomScheme | null;
     /** The scheme the profile names, and its four colors, for targets that dress the desktop itself in them. */
     readonly colorScheme: string;
@@ -30,7 +29,6 @@ export class ToolkitChoices implements ToolkitChoicesFields {
     readonly qtStyle: string;
     readonly qtPlatformTheme: string;
     readonly kdeColorScheme: string;
-    readonly kvantumTheme: string;
     readonly gtkCustom: CustomScheme | null;
     readonly colorScheme: string;
     readonly palette: CustomScheme | null;
@@ -47,7 +45,6 @@ export class ToolkitChoices implements ToolkitChoicesFields {
         this.qtStyle = fields.qtStyle;
         this.qtPlatformTheme = fields.qtPlatformTheme;
         this.kdeColorScheme = fields.kdeColorScheme;
-        this.kvantumTheme = fields.kvantumTheme;
         this.gtkCustom = fields.gtkCustom;
         this.colorScheme = fields.colorScheme;
         this.palette = fields.palette;

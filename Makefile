@@ -29,6 +29,7 @@ build: node_modules
 	cp $(SRC)/backends/gnome_shell_theme/overview.css.in $(SRC)/backends/gnome_shell_theme/shell.css.in $(BUILD)/backends/gnome_shell_theme/
 	cp $(SRC)/environment/login_screen_helper/theme-my-gnome-login-screen.sh $(BUILD)/environment/login_screen_helper/
 	cp -r $(SRC)/icons $(BUILD)/
+	cp -r $(SRC)/qt_theme $(BUILD)/
 	mkdir -p $(BUILD)/schemas
 	cp $(SRC)/schemas/*.gschema.xml $(BUILD)/schemas/
 	glib-compile-schemas $(BUILD)/schemas

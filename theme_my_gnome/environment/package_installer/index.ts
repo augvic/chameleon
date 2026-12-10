@@ -11,10 +11,7 @@ const MANAGERS: Readonly<Record<string, readonly string[]>> = {
 };
 /** The package that provides each add-on, per family; a family missing from an entry has none in its repositories. */
 const PACKAGES: Readonly<Record<string, Readonly<Record<string, string>>>> = {
-    kvantum: { arch: 'kvantum', debian: 'qt-style-kvantum', fedora: 'kvantum', suse: 'kvantum-qt6' },
     'adw-gtk3': { arch: 'adw-gtk-theme', fedora: 'adw-gtk3-theme' },
-    qt6ct: { arch: 'qt6ct', debian: 'qt6ct', fedora: 'qt6ct', suse: 'qt6ct' },
-    breeze: { arch: 'breeze', debian: 'kde-style-breeze', fedora: 'plasma-breeze', suse: 'breeze6-style' },
 };
 const ALIASES: Readonly<Record<string, string>> = {
     ubuntu: 'debian', opensuse: 'suse', 'opensuse-tumbleweed': 'suse', 'opensuse-leap': 'suse', rhel: 'fedora', centos: 'fedora',

@@ -63,15 +63,14 @@ export function compose(directory: string, settings: Gio.Settings, logger: Logge
     const iconThemes = new catalogs.IconThemes(directories, files, ini, sorting);
     const iconFamilies = new catalogs.IconFamilies(iconThemes, directories, files, sorting);
     const gtkThemes = new catalogs.GtkThemes(directories, files, sorting);
-    const kvantumThemes = new catalogs.KvantumThemes(configuration, files, sorting);
     const kdeSchemes = new catalogs.KdeColorSchemes(configuration, files, sorting);
     const customSchemes = new catalogs.CustomSchemes(configuration, files, schemeCodec, sorting);
-    const colorSchemes = new catalogs.ColorSchemes(kdeSchemes, kvantumThemes, customSchemes, math, schemeBuilder);
+    const colorSchemes = new catalogs.ColorSchemes(kdeSchemes, customSchemes, math, schemeBuilder);
     const wallpapers = new catalogs.Wallpapers(configuration, files, sorting);
     const portalBackends = new catalogs.PortalBackends(configuration, files, sorting);
-    const qtStyles = new catalogs.QtStyles(files);
-    const qtPlatformThemes = new catalogs.QtPlatformThemes(files, new environment.Programs());
-    const synchronization = new Synchronization(qtStyles, qtPlatformThemes, kvantumThemes, colorSchemes, schemeBuilder, iconFamilies, gtkThemes);
+    const qtThemeBuilder = new environment.QtThemeBuilder(`${directory}/qt_theme`, configuration.join(configuration.applicationData, 'qt'),
+        configuration.join(configuration.cacheHome, 'theme-my-gnome', 'qt-build'), runner, files);
+    const synchronization = new Synchronization(colorSchemes, schemeBuilder, iconFamilies, gtkThemes, qtThemeBuilder);
     const asyncRunner = new environment.AsyncRunner();
     const packageInstaller = new environment.PackageInstaller(asyncRunner, files, configuration.systemRoot);
 
@@ -86,13 +85,11 @@ export function compose(directory: string, settings: Gio.Settings, logger: Logge
         new backends.Gtk2(configuration, gtkThemes, fonts, files),
         new backends.Gtk3(configuration, ini, block, fonts, accents, schemeBuilder),
         new backends.Gtk4(configuration, gtkThemes, ini, block, fonts, accents, schemeBuilder, files),
-        new backends.QtCt(5, configuration, ini, fonts, new QtPaletteBuilder(math), files),
-        new backends.QtCt(6, configuration, ini, fonts, new QtPaletteBuilder(math), files),
-        new backends.KvantumSchemeTheme(configuration, kvantumThemes, schemeBuilder, math, files),
-        new backends.Kvantum(configuration, ini),
+        // Before the session's variables, which point Qt apps at the library once it is built.
+        new backends.QtTheme(configuration, qtThemeBuilder, new QtPaletteBuilder(math), math, fonts, files, gsettings),
         new backends.KdeApplications(configuration, ini, fonts, new backends.KdeSchemeWriter(configuration, kdeSchemes, ini, math, files), bus, files),
         new backends.CursorFallback(configuration, ini),
-        new backends.SessionEnvironment(configuration, files, bus),
+        new backends.SessionEnvironment(configuration, files, bus, qtThemeBuilder),
         new backends.Fontconfig(configuration, fonts, files, new environment.ProcessLauncher()),
         new backends.XdgPortal(configuration, portalBackends, files, bus),
         new backends.Wallpaper(gsettings),
@@ -104,13 +101,13 @@ export function compose(directory: string, settings: Gio.Settings, logger: Logge
     const listBackups = new actions.ListBackups(configuration, files);
     const saveProfile = new actions.SaveProfile(configuration, codec, files);
     return {
-        configuration, files, preferences, appearances, codec, math, gradient, synchronization, shellStyles, displayManager, tilingSettings,
+        configuration, files, preferences, appearances, codec, math, gradient, synchronization, shellStyles, displayManager, tilingSettings, qtThemeBuilder,
         blurStyle: new ShellBlurStyle(math),
         catalogs: {
             colorSchemes, customSchemes, iconFamilies, wallpapers, portalBackends,
             cursorThemes: new catalogs.CursorThemes(iconThemes, new environment.XcursorReader(files), files),
             fontFamilies: new catalogs.FontFamilies(sorting),
-            addOns: new catalogs.AddOns(packageInstaller, gtkThemes, kvantumThemes, qtPlatformThemes, qtStyles, tilingSettings),
+            addOns: new catalogs.AddOns(packageInstaller, gtkThemes, tilingSettings),
         },
         actions: {
             applyAppearance: new actions.ApplyAppearance(all, synchronization,
@@ -133,6 +130,7 @@ export function compose(directory: string, settings: Gio.Settings, logger: Logge
             installAddOns: new actions.InstallAddOns(packageInstaller,
                 new environment.ExtensionInstaller(asyncRunner, files, configuration.join(configuration.cacheHome, 'theme-my-gnome', 'downloads'))),
             migrateFromChameleon: new actions.MigrateFromChameleon(configuration, preferences, gsettings, files),
+            migrateKvantumSchemes: new actions.MigrateKvantumSchemes(configuration, preferences, ini, schemeCodec, math, files),
         },
     };
 }

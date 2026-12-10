@@ -68,6 +68,9 @@ export class KdeApplications implements Backend {
             settings[AUTOMATIC_LOOK_AND_FEEL] = 'false';
         this.merge(sections, 'KDE', settings);
         this.merge(sections, 'WM', { activeFont: this.fontFormatter.qt6(appearance.fonts.windowTitle) });
+        // Outside Plasma, KDE apps pick Breeze's light or dark scheme themselves, blue accent and all, unless their
+        // settings name a scheme: kdeglobals names this one for all of them.
+        this.merge(sections, 'UiSettings', { ColorScheme: scheme['General']?.['ColorScheme'] ?? null });
         this.iniEditor.updateSections(this.path, sections);
         if (automaticLookAndFeel)
             this.notifyLookAndFeel();

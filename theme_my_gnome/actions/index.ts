@@ -14,6 +14,8 @@ export { ListProfiles } from './list_profiles/index.js';
 export { LoadProfile } from './load_profile/index.js';
 export { MigrateFromChameleon } from './migrate_from_chameleon/index.js';
 export type { MigratedPreferences } from './migrate_from_chameleon/index.js';
+export { MigrateKvantumSchemes } from './migrate_kvantum_schemes/index.js';
+export type { KvantumMigrationPreferences } from './migrate_kvantum_schemes/index.js';
 export { ReopenApps } from './reopen_apps/index.js';
 export type { AppLauncher, OpenWindows } from './reopen_apps/index.js';
 export { RestoreBackup } from './restore_backup/index.js';

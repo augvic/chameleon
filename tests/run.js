@@ -112,11 +112,6 @@ for (const [accent, expected] of Object.entries(parity.accents)) {
     check(`accent gtk3 ${accent}`, eq(accents.gtk3Rules(accent), expected.gtk3));
     check(`accent gtk4 ${accent}`, eq(accents.gtk4Rules(accent), expected.gtk4));
 }
-const qtPalettes = new QtPaletteBuilder(math);
-for (const [key, expected] of Object.entries(parity.qt_palettes)) {
-    const [dark, accent] = key.split(':');
-    check(`qt palette ${key}`, qtPalettes.qtCtScheme(dark === 'True', accent) === expected, qtPalettes.qtCtScheme(dark === 'True', accent));
-}
 const recolorer = new SvgRecolorer(math);
 for (const [target, expected] of Object.entries(parity.recolored))
     check(`recolor ${target}`, recolorer.recolor(parity.svg, target) === expected, recolorer.recolor(parity.svg, target));
@@ -132,10 +127,9 @@ const directories = new catalogs.ThemeDirectories(configuration, files);
 const iconThemes = new catalogs.IconThemes(directories, files, new IniEditor(files), sorting);
 const families = new catalogs.IconFamilies(iconThemes, directories, files, sorting);
 const lookup = new catalogs.IconLookup(iconThemes, files);
-const kvantum = new catalogs.KvantumThemes(configuration, files, sorting, [`${system}/usr-share/qt/libkvantum.so`]);
 const kde = new catalogs.KdeColorSchemes(configuration, files, sorting);
 const customSchemes = new catalogs.CustomSchemes(configuration, files, schemes, sorting);
-const colorSchemes = new catalogs.ColorSchemes(kde, kvantum, customSchemes, math, builder);
+const colorSchemes = new catalogs.ColorSchemes(kde, customSchemes, math, builder);
 const wallpapers = new catalogs.Wallpapers(configuration, files, sorting);
 const portals = new catalogs.PortalBackends(configuration, files, sorting);
 const cursors = new catalogs.CursorThemes(iconThemes, new XcursorReader(files), files);
@@ -155,8 +149,6 @@ same('icon lookup', {
     documents: relative(lookup.find('Papirus', ['missing', 'folder-documents'], 48)),
     none: lookup.find('Papirus', ['nothing'], 48) === null ? 'None' : 'found',
 }, expected.lookup);
-same('kvantum themes', kvantum.available(), expected.kvantum);
-same('kvantum find', relative(kvantum.find('KvNord')), expected.kvantum_find);
 same('kde schemes', kde.available(), expected.kde);
 same('kde dark', Object.fromEntries(Object.keys(expected.kde_dark).map(name => [name, kde.isDark(name)])), expected.kde_dark);
 same('kde read', kde.read('KvNord'), expected.kde_read);
@@ -174,13 +166,10 @@ same('dialog providers', portals.dialogProviders().map(backend => backend.name).
 same('cursor themes', cursors.available().map(theme => theme.name), expected.cursors);
 same('cursor sizes', cursors.sizes('Bibata'), expected.cursor_sizes);
 same('cursor previews', cursors.previewImages('Bibata', 30).map(image => [image.nominalSize, image.width, image.hotspotX, image.hotspotY, image.argbPixels.length]), expected.cursor_previews);
-check('qt style without breeze', new catalogs.QtStyles(files, [`${system}/usr-share/qt/none`]).preferred() === 'Fusion');
 
 // ── Synchronization ──────────────────────────────────────────────────────
-const synchronization = new Synchronization(
-    new catalogs.QtStyles(files, [`${system}/usr-share/qt/styles`]),
-    new catalogs.QtPlatformThemes(files, { exists: () => false }, [`${system}/usr-share/qt/platformthemes`]),
-    kvantum, colorSchemes, builder, families, new catalogs.GtkThemes(directories, files, sorting));
+// Where the Qt library cannot be built, Qt is left as it is: no platform theme, and Qt's own Fusion for KDE apps.
+const synchronization = new Synchronization(colorSchemes, builder, families, new catalogs.GtkThemes(directories, files, sorting), { canBuild: () => false });
 for (const { scheme, accent, icons, choices } of parity.synchronization) {
     const appearance = appearances.create();
     appearance.themes.colorScheme = scheme;
@@ -189,7 +178,7 @@ for (const { scheme, accent, icons, choices } of parity.synchronization) {
     const made = synchronization.toolkits(appearance);
     same(`toolkits for ${scheme}`, {
         gtk_theme: made.gtkTheme, gtk_dark: made.gtkDark, desktop_color_scheme: made.desktopColorScheme, qt_dark: made.qtDark,
-        qt_style: made.qtStyle, qt_platform_theme: made.qtPlatformTheme, kde_color_scheme: made.kdeColorScheme, kvantum_theme: made.kvantumTheme,
+        qt_style: made.qtStyle, qt_platform_theme: made.qtPlatformTheme, kde_color_scheme: made.kdeColorScheme,
         gtk_custom: made.gtkCustom ? made.gtkCustom.slug : null, color_scheme: made.colorScheme, palette: made.palette ? made.palette.slug : null,
         gtk_icon_theme: made.gtkIconTheme, qt_icon_theme: made.qtIconTheme, gtk_scheme_theme: made.gtkSchemeTheme, gtk_scheme_base: made.gtkSchemeBase,
         live_gtk_theme: made.liveGtkTheme,
@@ -268,10 +257,6 @@ const qtConfiguration = new Configuration({ HOME: qtScratch, XDG_DATA_DIRS: `${s
 const bus = new MemoryBus();
 const writer = new backends.KdeSchemeWriter(qtConfiguration, kde, ini, math, files);
 const qtTargets = [
-    new backends.QtCt(5, qtConfiguration, ini, fonts, new QtPaletteBuilder(math), files),
-    new backends.QtCt(6, qtConfiguration, ini, fonts, new QtPaletteBuilder(math), files),
-    new backends.KvantumSchemeTheme(qtConfiguration, kvantum, builder, math, files),
-    new backends.Kvantum(qtConfiguration, ini),
     new backends.KdeApplications(qtConfiguration, ini, fonts, writer, bus, files),
 ];
 for (const round of parity.targets_qt_kde) {
@@ -288,7 +273,13 @@ for (const round of parity.targets_qt_kde) {
         target.apply(appearance, choices);
     const written = {};
     for (const [name, path] of walk(qtScratch)) {
-        const text = normalizeQt(files.readText(path).replaceAll(qtScratch, '<home>'));
+        let text = normalizeQt(files.readText(path).replaceAll(qtScratch, '<home>'));
+        if (name.endsWith('kdeglobals')) {
+            // Chameleon left KDE apps outside Plasma on Breeze's own scheme; Theme My GNOME names its scheme for them.
+            const named = /\n?\[UiSettings\]\nColorScheme=(.*)\n/.exec(text);
+            check(`${round.scheme}: KDE apps are told to use the scheme`, named !== null && named[1] === /^ColorScheme=(.*)$/m.exec(text)?.[1], text);
+            text = text.replace(/\n?\[UiSettings\]\nColorScheme=.*\n/, '');
+        }
         let key = normalizeQt(name);
         const base = /^X-Theme-My-Gnome-Base=(.*)$/m.exec(text);
         if (key.endsWith('<generated-scheme>.colors') && base)
@@ -328,7 +319,7 @@ const launched = [];
 const moreTargets = [
     new backends.Fontconfig(moreConfiguration, fonts, files, { spawn: argv => launched.push(argv) }),
     new backends.CursorFallback(moreConfiguration, ini),
-    new backends.SessionEnvironment(moreConfiguration, files, moreBus),
+    new backends.SessionEnvironment(moreConfiguration, files, moreBus, { pluginPaths: () => [] }),
     new backends.XdgPortal(moreConfiguration, portals, files, moreBus),
     new backends.AppFonts(moreConfiguration, block, fonts),
     new backends.Wallpaper(moreSettings),
@@ -416,6 +407,192 @@ check('older stylesheets removed once the Shell let them go', files.isFile(loade
 shellTheme.apply(appearances.create(), glassChoices);
 check('reapplying keeps the shown stylesheet', files.isFile(loaded[3]) && !files.exists(loaded[1]), JSON.stringify(loaded));
 files.removeTree(shellScratch);
+
+// ── Symbolic icons KDE and Qt apps paint in the scheme's text color ─────
+{
+    const recolorer = new SvgRecolorer(math);
+    const adwaita = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><g fill="#2e3436"><path d="M3 1h3"/></g><path style="fill:#e01b24" d="M1 1"/><path style="stroke:#888" d="M2 2"/></svg>';
+    const made = recolorer.followingColorScheme(adwaita);
+    check('grays become the text color under KDE\'s color scheme class, colored details stay', made !== null
+        && made.includes('<style id="current-color-scheme" type="text/css">.ColorScheme-Text { color:#2e3436; }</style><g class="ColorScheme-Text">')
+        && made.includes('<g fill="currentColor">') && made.includes('stroke:currentColor') && made.includes('fill:#e01b24') && made.endsWith('</g></svg>'), made);
+    check('an icon that already follows the scheme, or has no gray, is left as it is',
+        recolorer.followingColorScheme('<svg><style id="current-color-scheme">.ColorScheme-Text{color:#444}</style><path class="ColorScheme-Text" style="fill:currentColor"/></svg>') === null
+        && recolorer.followingColorScheme('<svg><path fill="#e01b24"/></svg>') === null);
+
+    const iconScratch = GLib.dir_make_tmp('theme-my-gnome-XXXXXX');
+    const base = `${iconScratch}/.local/share/icons/Plain`;
+    files.writeText(`${base}/index.theme`, '[Icon Theme]\nName=Plain\nInherits=hicolor\nDirectories=symbolic/actions,scalable/places\n\n[symbolic/actions]\nSize=16\nContext=Actions\nType=Scalable\n\n[scalable/places]\nSize=64\nContext=Places\nType=Scalable\n');
+    files.writeText(`${base}/symbolic/actions/media-playback-pause-symbolic.svg`, adwaita);
+    files.writeText(`${base}/symbolic/actions/document-save.svg`, adwaita);
+    const iconConfiguration = new Configuration({ HOME: iconScratch, XDG_DATA_DIRS: `${iconScratch}/none` });
+    const iconCatalog = new catalogs.IconThemes(new catalogs.ThemeDirectories(iconConfiguration, files), files, new IniEditor(files), sorting);
+    const { FolderThemeBuilder } = await import(`file://${root}/actions/index.js`);
+    const madeTheme = new FolderThemeBuilder(iconConfiguration, iconCatalog, recolorer, { run: () => new CommandResult(0, '', '') }, files).build('Plain', '#e66100');
+    const generated = `${iconScratch}/.local/share/icons/${madeTheme}`;
+    check('a theme without SVG folders still gets its symbolic icons made recolorable', files.isFile(`${generated}/symbolic/actions/media-playback-pause-symbolic.svg`)
+        && files.readText(`${generated}/symbolic/actions/media-playback-pause-symbolic.svg`).includes('current-color-scheme') && !files.exists(`${generated}/symbolic/actions/document-save.svg`));
+    const generatedIndex = files.readText(`${generated}/index.theme`);
+    check('and declares that it follows the color scheme', generatedIndex.includes('FollowsColorScheme=true') && generatedIndex.includes('[symbolic/actions]'), generatedIndex);
+    files.removeTree(iconScratch);
+}
+
+// ── Kvantum's color schemes, taken over once ────────────────────────────
+{
+    const kvScratch = GLib.dir_make_tmp('theme-my-gnome-XXXXXX');
+    const kvConfiguration = new Configuration({ HOME: kvScratch, XDG_DATA_DIRS: `${system}/usr-share` });
+    const kvantumTheme = (name, colors) => files.writeText(`${kvScratch}/.config/Kvantum/${name}/${name}.kvconfig`, `[%General]\nx=1\n\n[GeneralColors]\n${colors}\n`);
+    kvantumTheme('KvOcean', 'window.color=#385768\nbase.color=#232332ff\ntext.color=white\nwindow.text.color=white\nhighlight.color=#007ca0');
+    kvantumTheme('Kv Short', 'window.color=#fed\ntext.color=black');
+    kvantumTheme('KvBroken', 'window.color=nonsense\ntext.color=white');
+    kvantumTheme('ThemeMyGnome-Qt-0123456789', 'window.color=#000000\ntext.color=white');
+    const profile = (name, scheme) => files.writeText(`${kvScratch}/.local/share/theme-my-gnome/profiles/${name}.json`,
+        JSON.stringify({ format: 'theme-my-gnome-profile', version: 1, appearance: { name, themes: { color_scheme: scheme } } }, null, 2));
+    profile('ocean', 'KvOcean');
+    profile('plain', 'adwaita:dark');
+    const flags = { migrated: false };
+    const { MigrateKvantumSchemes } = await import(`file://${root}/actions/index.js`);
+    const migration = new MigrateKvantumSchemes(kvConfiguration,
+        { migratedKvantumSchemes: () => flags.migrated, setMigratedKvantumSchemes: () => { flags.migrated = true; } }, new IniEditor(files), schemes, math, files);
+    const done = migration.execute();
+    // The user's own two, and the system's KvGnomeDark: the system's others have no colors.
+    same('Kvantum themes with colors become schemes, and their profiles follow', done, ['3 Kvantum color schemes', '1 profile pointed at it']);
+    const kvSchemes = new catalogs.CustomSchemes(kvConfiguration, files, schemes, sorting);
+    const ocean = kvSchemes.find('custom:kvantum-kvocean');
+    same("their window, list and text colors, the window's for the header", ocean && [ocean.name, ocean.background, ocean.surface, ocean.header, ocean.text, ocean.opacity],
+        ['KvOcean', '#385768', '#232332', '#385768', '#ffffff', 100]);
+    check("the system's themes too", kvSchemes.find('custom:kvantum-kvgnomedark')?.background === '#353535');
+    const short = kvSchemes.find('custom:kvantum-kv-short');
+    same('short colors and names, and no list color', short && [short.background, short.surface, short.text], ['#ffeedd', '#ffeedd', '#000000']);
+    check('themes without readable colors are left out, as is a scheme the extension made',
+        !kvSchemes.available().some(scheme => scheme.name === 'KvBroken' || scheme.name.startsWith('ThemeMyGnome') || scheme.name === 'KvNord'));
+    const read = name => JSON.parse(files.readText(`${kvScratch}/.local/share/theme-my-gnome/profiles/${name}.json`)).appearance.themes.color_scheme;
+    same('a profile on a Kvantum scheme now names its own', [read('ocean'), read('plain')], ['custom:kvantum-kvocean', 'adwaita:dark']);
+    check("the extension's own Kvantum themes are removed", !files.exists(`${kvScratch}/.config/Kvantum/ThemeMyGnome-Qt-0123456789`) && files.exists(`${kvScratch}/.config/Kvantum/KvOcean`));
+    files.writeText(`${kvScratch}/.local/share/theme-my-gnome/schemes/kvantum-kvocean.json`, schemes.dumps(new CustomScheme('Mine', 'kvantum-kvocean', '#111111', '#222222', '#333333', '#eeeeee')));
+    check('it runs once', flags.migrated && migration.execute().length === 0 && kvSchemes.find('custom:kvantum-kvocean').name === 'Mine');
+    flags.migrated = false;
+    migration.execute();
+    check("a scheme the user already has is kept", kvSchemes.find('custom:kvantum-kvocean').name === 'Mine');
+    const listed = new catalogs.ColorSchemes(kde, kvSchemes, math, builder).available();
+    check('a KDE scheme taken over is listed once, as the user\'s own', listed.filter(entry => entry.name === 'KvNord').length <= 1);
+    files.removeTree(kvScratch);
+}
+
+// ── Qt apps: Theme My GNOME's own Qt library ─────────────────────────────
+{
+    const { QtThemeBuilder, SubprocessRunner } = await import(`file://${root}/environment/index.js`);
+    const { QtPaletteBuilder } = await import(`file://${root}/palette/index.js`);
+    const ownQt = new Synchronization(colorSchemes, builder, families, new catalogs.GtkThemes(directories, files, sorting), { canBuild: () => true });
+    const glassAppearance = Object.assign(appearances.create(), { themes: { colorScheme: 'custom:glass' } });
+    const glassToolkits = ownQt.toolkits(glassAppearance);
+    check('Qt apps use the own platform theme and style when the library can be built', glassToolkits.qtPlatformTheme === 'thememygnome' && glassToolkits.qtStyle === 'ThemeMyGnome', JSON.stringify([glassToolkits.qtPlatformTheme, glassToolkits.qtStyle]));
+
+    const variables = (paths, decoration = false) => new backends.SessionEnvironment(new Configuration({ HOME: '/nowhere' }), files, new MemoryBus(),
+        { pluginPaths: () => paths, hasDecoration: () => decoration }).variables(glassAppearance, glassToolkits);
+    same('Qt apps are pointed at the built library', [variables(['/a/qt6/plugins', '/a/qt5/plugins']).QT_QPA_PLATFORMTHEME, variables(['/a/qt6/plugins', '/a/qt5/plugins']).QT_PLUGIN_PATH], ['thememygnome', '/a/qt6/plugins:/a/qt5/plugins']);
+    check('not before it is built', !('QT_QPA_PLATFORMTHEME' in variables([])) && !('QT_PLUGIN_PATH' in variables([])));
+    check('its title bar once built', variables(['/a/qt6/plugins'], true).QT_WAYLAND_DECORATION === 'thememygnome' && !('QT_WAYLAND_DECORATION' in variables(['/a/qt6/plugins'], false)));
+
+    const qtScratch = GLib.dir_make_tmp('theme-my-gnome-XXXXXX');
+    /** CMake and qmake as a fake: records each command and leaves the plugins a build would. */
+    class FakeQt {
+        constructor() { this.calls = []; this.version = { 6: '6.12.1', 5: '5.15.19' }; this.failing = null; }
+        exists(program) { return ['cmake', 'qmake6', 'qmake-qt5'].includes(program); }
+        run(argv) {
+            this.calls.push(argv);
+            if (argv[1] === '-query')
+                return new CommandResult(0, `${this.version[argv[0] === 'qmake6' ? 6 : 5]}\n`, '');
+            const build = argv.includes('-B') ? argv[argv.indexOf('-B') + 1] : argv[2];
+            const major = build.endsWith('qt6') ? 6 : 5;
+            if (this.failing === major)
+                return new CommandResult(1, 'step one\nfatal error: qpa/qplatformtheme.h: No such file', '');
+            if (argv[1] === '--build')
+                for (const plugin of ['platformthemes/libthememygnome.so', 'styles/libthememygnome-style.so', ...(major === 6 ? ['wayland-decoration-client/libthememygnome-decoration.so'] : [])])
+                    files.writeText(`${build}/plugins/${plugin}`, `qt${major} ${this.version[major]}`);
+            return new CommandResult(0, '', '');
+        }
+    }
+    const source = `${qtScratch}/source`;
+    files.writeText(`${source}/CMakeLists.txt`, 'project(x)\n');
+    files.writeText(`${source}/platform_theme/platform_theme.cpp`, '// one\n');
+    const fakeQt = new FakeQt();
+    const qtBuilder = () => new QtThemeBuilder(source, `${qtScratch}/out`, `${qtScratch}/build`, fakeQt, files);
+    check('the library is built when CMake and a Qt are here', qtBuilder().canBuild() && !new QtThemeBuilder(`${qtScratch}/none`, `${qtScratch}/out`, `${qtScratch}/build`, fakeQt, files).canBuild());
+    check('nothing to point Qt at before it is built', qtBuilder().pluginPaths().length === 0 && !qtBuilder().isUpToDate());
+    qtBuilder().ensure();
+    const built = qtBuilder();
+    same('built for each Qt installed', built.pluginPaths(), [`${qtScratch}/out/qt6/plugins`, `${qtScratch}/out/qt5/plugins`]);
+    check('the plugins are in the folders Qt looks in', files.readText(`${qtScratch}/out/qt6/plugins/platformthemes/libthememygnome.so`) === 'qt6 6.12.1'
+        && files.readText(`${qtScratch}/out/qt5/plugins/styles/libthememygnome-style.so`) === 'qt5 5.15.19' && !files.exists(`${qtScratch}/build/qt6`));
+    check('the title bar is built for Qt 6', built.hasDecoration() && files.isFile(`${qtScratch}/out/qt6/plugins/wayland-decoration-client/libthememygnome-decoration.so`)
+        && !files.exists(`${qtScratch}/out/qt5/plugins/wayland-decoration-client`));
+    check('built for the right Qt, in release', fakeQt.calls.some(argv => argv.includes('-DQT_MAJOR=6') && argv.includes('-DCMAKE_BUILD_TYPE=Release')) && fakeQt.calls.some(argv => argv.includes('-DQT_MAJOR=5')));
+    const builds = () => fakeQt.calls.filter(argv => argv[1] === '--build').length;
+    const before = builds();
+    built.ensure();
+    check('not built again while nothing changed', builds() === before && built.isUpToDate());
+    fakeQt.version[6] = '6.13.0';
+    check('Qt 6 updated: out of date', !qtBuilder().isUpToDate());
+    qtBuilder().ensure();
+    check('built again for the new Qt 6 only', builds() === before + 1 && files.readText(`${qtScratch}/out/qt6/plugins/platformthemes/libthememygnome.so`) === 'qt6 6.13.0');
+    files.writeText(`${source}/platform_theme/platform_theme.cpp`, '// two\n');
+    check('a changed library is out of date', !qtBuilder().isUpToDate());
+    fakeQt.failing = 5;
+    let refused = '';
+    try { qtBuilder().ensure(); } catch (error) { refused = error.message; }
+    check('a build that fails says why, and the other Qt is still built', refused.includes('Qt 5') && refused.includes('qplatformtheme.h') && qtBuilder().isCurrent(6, '6.13.0'), refused);
+
+    const layouts = { now: 'appmenu:minimize,maximize,close' };
+    const qtTheme = new backends.QtTheme(new Configuration({ HOME: qtScratch }), qtBuilder(), new QtPaletteBuilder(math), math, fonts, files,
+        { getString: (schema, key) => schema === 'org.gnome.desktop.wm.preferences' && key === 'button-layout' ? layouts.now : null });
+    const fontAppearance = Object.assign(appearances.create(), { themes: { colorScheme: 'custom:glass' } });
+    fontAppearance.fonts.interface = { family: 'Inter "Display"', size: 10.5 };
+    fontAppearance.fonts.monospace = { family: 'JetBrains Mono', size: 11 };
+    fontAppearance.colors.accent = '#E66100';
+    const conf = qtTheme.settings(fontAppearance, glassToolkits);
+    const value = key => conf.match(new RegExp(`^${key}=(.*)$`, 'm'))?.[1];
+    const active = value('active').split(', ');
+    check('the palette has the 21 colors of each group', ['active', 'inactive', 'disabled'].every(key => value(key).split(', ').length === 21), conf);
+    check('windows on the scheme background, lists on its surface, its text, the accent for selections',
+        active[10] === '#10202a' && active[9] === '#162c38' && active[0] === '#e6f2f5' && active[12] === '#e66100', active.join(' '));
+    same('the look: dark, accent, the scheme opacity', [value('dark'), value('accent'), value('opacity')], ['true', '#e66100', '80']);
+    same('fonts both Qt versions read, quoted and escaped', [value('general'), value('fixed')], ['"Inter \\"Display\\",10.5"', '"JetBrains Mono,11"']);
+    check('the icon theme and the apps kept opaque', value('theme') === glassToolkits.qtIconTheme && value('opaque_apps').includes('vlc'));
+    check("the title bar has GNOME's buttons, quoted", value('buttons') === '"appmenu:minimize,maximize,close"', value('buttons'));
+    layouts.now = "close'; rm -rf /";
+    check("a layout that is not GNOME's gets GNOME's default", qtTheme.settings(fontAppearance, glassToolkits).includes('buttons="appmenu:close"'));
+    const plain = qtTheme.settings(appearances.create(), Object.assign(Object.create(Object.getPrototypeOf(glassToolkits)), glassToolkits, { palette: null, qtDark: false }));
+    check('a scheme without colors gets Adwaita light', plain.includes('active=#1f1f1f') && plain.match(/^opacity=(.*)$/m)[1] === '100', plain.slice(0, 200));
+    files.removeTree(qtScratch);
+
+    // The real library, when this machine can build it: built, then loaded by a Qt 6 app (PyQt6) with a scheme.
+    const realScratch = GLib.dir_make_tmp('theme-my-gnome-XXXXXX');
+    const real = new QtThemeBuilder(`${root}/qt_theme`, `${realScratch}/out`, `${realScratch}/build`, new SubprocessRunner(), files);
+    const hasPyQt = GLib.spawn_command_line_sync("python3 -c 'import PyQt6.QtWidgets'")[3] === 0;
+    if (real.canBuild() && real.versions().has(6) && hasPyQt) {
+        let failure = '';
+        try { real.ensure(); } catch (error) { failure = error.message; }
+        check('the real Qt library builds', failure === '' && real.pluginPaths().length === real.versions().size, failure);
+        files.writeText(`${realScratch}/qt.conf`, qtTheme.settings(fontAppearance, glassToolkits));
+        const launcher = new Gio.SubprocessLauncher({ flags: Gio.SubprocessFlags.STDOUT_PIPE | Gio.SubprocessFlags.STDERR_PIPE });
+        for (const [key, setting] of Object.entries({ QT_QPA_PLATFORM: 'offscreen', QT_QPA_PLATFORMTHEME: 'thememygnome', QT_PLUGIN_PATH: real.pluginPath(6), THEME_MY_GNOME_QT_CONFIG: `${realScratch}/qt.conf` }))
+            launcher.setenv(key, setting, true);
+        const probe = launcher.spawnv(['python3', '-c', [
+            'from PyQt6.QtWidgets import QApplication, QMainWindow, QPushButton', 'from PyQt6.QtCore import Qt', 'from PyQt6.QtGui import QPalette', 'app = QApplication([])',
+            'print(app.style().name(), app.palette().color(QPalette.ColorRole.Window).name(), app.palette().color(QPalette.ColorRole.Highlight).name(), app.font().family())',
+            'window = QMainWindow()', 'button = QPushButton()', 'button.setParent(window)', 'translucent = Qt.WidgetAttribute.WA_TranslucentBackground',
+            'print(window.testAttribute(translucent), button.testAttribute(translucent))',
+        ].join('\n')]);
+        const [, stdout, stderr] = probe.communicate_utf8(null, null);
+        const [look, windows] = (stdout ?? '').trim().split('\n');
+        same('a Qt 6 app takes the style, the palette and the font', look, 'thememygnome #10202a #e66100 Inter "Display"', stderr);
+        same('in a translucent scheme its windows are made translucent as they are built, not a button put in one', windows, 'True False', stderr);
+    } else {
+        print('skip the real Qt library: CMake, Qt 6 or PyQt6 missing');
+    }
+    files.removeTree(realScratch);
+}
 
 // ── Login screen (GDM), with the real root helper run unprivileged on a scratch system ──
 /** Runs what pkexec would run, as the user, against the scratch system. */
@@ -523,7 +700,7 @@ const { Logger } = await import(`file://${root}/logger/index.js`);
     const commands = [];
     const folderBuilder = new actions.FolderThemeBuilder(actionConfiguration, iconThemes, recolorer, { run: argv => { commands.push(argv); return new CommandResult(0, '', ''); } }, files);
     const name = folderBuilder.build('Folders', '#e66100');
-    check('folder theme named like Chameleon', name === parity.folder_theme.name, name);
+    check('folder theme named after its base, color and format', name === parity.folder_theme.name, name);
     const themeDirectory = `${home}/.local/share/icons/${name}`;
     same('folder theme files', Object.fromEntries(walk(themeDirectory).map(([file, path]) => [file, files.readText(path)])), parity.folder_theme.files);
     check('icon cache refreshed', commands.length === 1 && commands[0][0] === 'gtk-update-icon-cache' && commands[0][3].endsWith(`/${name}`));
@@ -964,20 +1141,21 @@ const { AppProcesses } = await import(`file://${root}/environment/index.js`);
         .map(text => installerFor(text).family()), ['arch', 'arch', 'debian', 'suse', '']);
     check('adw-gtk3 is not offered where the distribution has none', !installerFor('ID=debian\n').canInstall('adw-gtk3') && installerFor('ID=fedora\n').canInstall('adw-gtk3'));
     const runner = new FakeRunner();
-    await installerFor('ID=arch\n', runner).install(['kvantum', 'qt6ct']);
-    same('packages install at once through pkexec', runner.calls, [['pkexec', 'pacman', '-S', '--needed', '--noconfirm', 'kvantum', 'qt6ct']]);
+    await installerFor('ID=arch\n', runner).install(['adw-gtk3']);
+    same('packages install through pkexec', runner.calls, [['pkexec', 'pacman', '-S', '--needed', '--noconfirm', 'adw-gtk-theme']]);
+    check('Kvantum, qt6ct and Breeze are add-ons no more', ['kvantum', 'qt6ct', 'breeze'].every(key => !installerFor('ID=arch\n').canInstall(key)));
 
     const missingTiling = { isAvailable: () => false };
-    const addOns = new AddOns(installerFor('ID=arch\n'), { find: () => null }, { styleInstalled: () => false }, { recommended: () => '' }, { preferred: () => 'Fusion' }, missingTiling);
-    same('every missing add-on is offered', addOns.missing().map(addOn => addOn.key), ['kvantum', 'adw-gtk3', 'qt6ct', 'breeze', 'tiling-my-gnome@augvic']);
-    const nothingMissing = new AddOns(installerFor('ID=arch\n'), { find: () => ({}) }, { styleInstalled: () => true }, { recommended: () => 'qt6ct' }, { preferred: () => 'Breeze' }, { isAvailable: () => true });
+    const addOns = new AddOns(installerFor('ID=arch\n'), { find: () => null }, missingTiling);
+    same('every missing add-on is offered', addOns.missing().map(addOn => addOn.key), ['adw-gtk3', 'tiling-my-gnome@augvic']);
+    const nothingMissing = new AddOns(installerFor('ID=arch\n'), { find: () => ({}) }, { isAvailable: () => true });
     same('nothing is offered when all is there', nothingMissing.missing(), []);
 
     const refused = new FakeRunner(126);
     const install = new actions.InstallAddOns(installerFor('ID=arch\n', refused), new ExtensionInstaller(refused, files, `${rootDirectory}/downloads`));
-    const results = await install.execute([{ key: 'kvantum', name: 'Kvantum', description: '', kind: 'package' }, { key: 'tiling-my-gnome@augvic', name: 'Tiling My GNOME', description: '', kind: 'release' }]);
+    const results = await install.execute([{ key: 'adw-gtk3', name: 'adw-gtk3', description: '', kind: 'package' }, { key: 'tiling-my-gnome@augvic', name: 'Tiling My GNOME', description: '', kind: 'release' }]);
     same('each add-on gets its own result', results.map(result => [result.label, result.succeeded, result.message]),
-        [['Kvantum', false, 'The administrator password was not given.'], ['Tiling My GNOME', false, 'Could not download it: no release found.']]);
+        [['adw-gtk3', false, 'The administrator password was not given.'], ['Tiling My GNOME', false, 'Could not download it: no release found.']]);
     const fetched = new FakeRunner();
     await new ExtensionInstaller(fetched, files, `${rootDirectory}/downloads`).installRelease('tiling-my-gnome@augvic', 'https://example.invalid/x.zip');
     same('a release is downloaded, installed and enabled', fetched.calls.map(call => call.slice(0, 2)), [['curl', '--fail'], ['gnome-extensions', 'install'], ['gnome-extensions', 'enable']]);
