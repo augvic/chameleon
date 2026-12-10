@@ -17,7 +17,8 @@ function summary(root: Composition, path: string, name: string, appearance: Appe
     return {
         path, name, wallpaper: appearance.wallpaper.desktop, accent: appearance.colors.accent,
         scheme: toolkits.palette?.name ?? toolkits.kdeColorScheme, dark: toolkits.gtkDark,
-        look: JSON.stringify([appearance.themes.colorScheme, appearance.icons.theme, appearance.colors.accent.toLowerCase(), toolkits.gtkSchemeTheme]),
+        look: JSON.stringify([appearance.themes.colorScheme, appearance.icons.theme, appearance.colors.accent.toLowerCase(), toolkits.gtkSchemeTheme,
+            appearance.applications.alphabeticalMenu, appearance.applications.dashToDock]),
     };
 }
 

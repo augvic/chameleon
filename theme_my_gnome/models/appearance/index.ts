@@ -71,6 +71,12 @@ export interface WindowBorderSettings {
     unfocused: string[];
 }
 
+/** Native GNOME app grid and dock preferences, saved with each profile. */
+export interface ApplicationsSettings {
+    alphabeticalMenu: boolean;
+    dashToDock: boolean;
+}
+
 export const DEFAULT_WINDOW_RADIUS = 12;
 export const MAX_WINDOW_RADIUS = 60;
 
@@ -85,6 +91,7 @@ export interface Appearance {
     portals: PortalSettings;
     wallpaper: WallpaperSettings;
     windowBorders: WindowBorderSettings;
+    applications: ApplicationsSettings;
 }
 
 /** Builds appearances: GNOME's own look as the starting point, and independent copies to edit. */
@@ -109,6 +116,7 @@ export class Appearances {
             portals: { default: '', interfaces: {} },
             wallpaper: { desktop: '', lockScreen: '', loginScreen: '', fit: 'zoom' },
             windowBorders: { radius: DEFAULT_WINDOW_RADIUS, focused: [], unfocused: [] },
+            applications: { alphabeticalMenu: false, dashToDock: false },
         };
     }
 

@@ -1,4 +1,5 @@
 export { accentPage } from './accent_page/index.js';
+export { applicationsPage } from './applications_page/index.js';
 export { backupsPage } from './backups_page/index.js';
 export { colorSchemesPage } from './color_schemes_page/index.js';
 export { cursorsPage } from './cursors_page/index.js';

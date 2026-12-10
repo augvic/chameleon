@@ -9,6 +9,8 @@ import type { BorderGradient } from '../../palette/index.js';
 
 const INTERFACE = 'org.gnome.desktop.interface';
 const WM = 'org.gnome.desktop.wm.preferences';
+const SHELL = 'org.gnome.shell';
+const SHELL_LAYOUT = 'app-picker-layout';
 const ACCENT_RULE = /@define-color accent_color (#[0-9a-fA-F]{6});/;
 /** The applied scheme, as this extension and Chameleon recorded it in gtk.css. */
 const SCHEME_RULE = /(?:theme-my-gnome|chameleon)-scheme: (\S.*?) \*\//;
@@ -20,6 +22,7 @@ export class CaptureAppearance {
     constructor(
         private readonly configuration: Configuration,
         private readonly gsettings: SettingsStore,
+        private readonly ownSettings: ExtensionSettingsStore,
         private readonly tilingSettings: ExtensionSettingsStore,
         private readonly iniEditor: IniEditor,
         private readonly iconThemes: IconThemes,
@@ -35,6 +38,7 @@ export class CaptureAppearance {
         appearance.name = 'Current system';
         this.captureGtk(appearance);
         this.captureGsettings(appearance);
+        this.captureApplications(appearance);
         this.captureQt(appearance);
         this.captureIcons(appearance);
         this.capturePortals(appearance);
@@ -51,6 +55,12 @@ export class CaptureAppearance {
         const unfocused = this.borderGradient.parse(this.tilingSettings.getString('inactive-border') ?? '');
         appearance.windowBorders.focused = focused ? [...focused.colors] : [];
         appearance.windowBorders.unfocused = unfocused ? [...unfocused.colors] : [];
+    }
+
+    captureApplications(appearance: Appearance): void {
+        const layout = this.gsettings.get(SHELL, SHELL_LAYOUT);
+        appearance.applications.alphabeticalMenu = layout === '@aa{sv} []' || layout === '[]';
+        appearance.applications.dashToDock = this.ownSettings.get('native-dock-enabled') === 'true';
     }
 
     captureWallpaper(appearance: Appearance): void {

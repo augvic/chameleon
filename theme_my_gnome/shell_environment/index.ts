@@ -3,3 +3,4 @@ export { ShellLauncher } from './shell_launcher/index.js';
 export { StShellStyles } from './shell_styles/index.js';
 export { ShellWindows } from './shell_windows/index.js';
 export { ShellBlur } from './shell_blur/index.js';
+export { NativeDock } from './native_dock/index.js';

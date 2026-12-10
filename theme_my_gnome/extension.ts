@@ -13,7 +13,7 @@ import type { OpenWindow } from './models/index.js';
 import { EXTENSION_PREFERENCES_APP } from './models/open_window/index.js';
 import { Preferences } from './preferences/index.js';
 import { ColorMath, ShellBlurStyle } from './palette/index.js';
-import { ShellBlur, ShellLauncher, ShellWindows, StShellStyles } from './shell_environment/index.js';
+import { NativeDock, ShellBlur, ShellLauncher, ShellWindows, StShellStyles } from './shell_environment/index.js';
 import { DBusService, PanelIndicator, ProfileSwitcher, ReopenPrompt, ScreenFade } from './ui/index.js';
 
 /** Everything `enable()` builds, kept so `disable()` can take it apart in reverse. */
@@ -24,6 +24,7 @@ interface Runtime {
     readonly switcher: ProfileSwitcher;
     readonly service: DBusService;
     readonly blur: ShellBlur;
+    readonly dock: NativeDock;
     readonly indicator: PanelIndicator;
 }
 
@@ -54,6 +55,7 @@ export default class ThemeMyGnomeExtension extends Extension {
         const service = new DBusService(switcher, logger);
         const indicator = new PanelIndicator(switcher, this.path, () => this.openPreferences());
         const blur = new ShellBlur(settings, preferences, new ShellBlurStyle(new ColorMath()), configuration, files, logger);
+        const dock = new NativeDock(settings);
         windows.enable();
         switcher.enable();
         service.enable();
@@ -65,7 +67,7 @@ export default class ThemeMyGnomeExtension extends Extension {
             .then(({ built }) => built && logger.info('rebuilt the Qt library for the installed Qt'))
             .catch(error => logger.error('The Qt library could not be built', error));
         this.trackPreferences(windows);
-        this.runtime = { logger, clock, windows, switcher, service, blur, indicator };
+        this.runtime = { logger, clock, windows, switcher, service, blur, dock, indicator };
         logger.info('enabled');
     }
 
@@ -117,6 +119,7 @@ export default class ThemeMyGnomeExtension extends Extension {
         this.restorePreferences?.();
         this.restorePreferences = null;
         runtime.indicator.disable();
+        runtime.dock.disable();
         runtime.blur.disable();
         runtime.service.disable();
         runtime.switcher.disable();

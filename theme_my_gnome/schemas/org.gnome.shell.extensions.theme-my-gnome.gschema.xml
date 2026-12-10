@@ -54,5 +54,13 @@
       <default>[]</default>
       <summary>Add-ons the user asked not to be offered again</summary>
     </key>
+    <key name="native-dock-enabled" type="b">
+      <default>false</default>
+      <summary>Whether Theme My GNOME shows its native dock</summary>
+    </key>
+    <key name="original-app-picker-layout" type="s">
+      <default>''</default>
+      <summary>The app grid layout to restore when alphabetical order is disabled</summary>
+    </key>
   </schema>
 </schemalist>

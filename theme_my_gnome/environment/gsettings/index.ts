@@ -32,8 +32,8 @@ export class GSettings implements SettingsStore {
     }
 
     getString(schema: string, key: string): string | null {
-        const raw = this.get(schema, key);
-        return raw === null ? null : raw.replace(/^['"]|['"]$/g, '');
+        const settings = this.open(schema);
+        return settings !== null && settings.settings_schema.has_key(key) ? settings.get_string(key) : null;
     }
 
     setRaw(schema: string, key: string, serializedValue: string): boolean {

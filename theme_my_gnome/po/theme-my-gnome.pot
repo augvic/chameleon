@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Theme My GNOME\n"
 "Report-Msgid-Bugs-To: https://github.com/augvic/theme-my-gnome/issues\n"
-"POT-Creation-Date: 2026-12-10 18:19-0300\n"
+"POT-Creation-Date: 2026-12-10 18:28-0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -166,7 +166,7 @@ msgid "Hue"
 msgstr ""
 
 #: theme_my_gnome/preferences_window/index.ts:34
-#: theme_my_gnome/preferences_window/index.ts:197
+#: theme_my_gnome/preferences_window/index.ts:198
 msgid "Custom profile"
 msgstr ""
 
@@ -205,6 +205,31 @@ msgstr ""
 
 #: theme_my_gnome/preferences_window/pages/accent_page/index.ts:16
 msgid "Any color"
+msgstr ""
+
+#: theme_my_gnome/preferences_window/pages/applications_page/index.ts:9
+#: theme_my_gnome/preferences_window/pages/applications_page/index.ts:10
+msgid "Applications"
+msgstr ""
+
+#: theme_my_gnome/preferences_window/pages/applications_page/index.ts:10
+msgid "Choose how GNOME shows your apps."
+msgstr ""
+
+#: theme_my_gnome/preferences_window/pages/applications_page/index.ts:12
+msgid "Menu in alphabetical order"
+msgstr ""
+
+#: theme_my_gnome/preferences_window/pages/applications_page/index.ts:13
+msgid "Sort the app grid alphabetically and keep your previous arrangement to restore later."
+msgstr ""
+
+#: theme_my_gnome/preferences_window/pages/applications_page/index.ts:20
+msgid "Dash to Dock"
+msgstr ""
+
+#: theme_my_gnome/preferences_window/pages/applications_page/index.ts:21
+msgid "Keep a dock with favorite and running apps visible on the desktop."
 msgstr ""
 
 #: theme_my_gnome/preferences_window/pages/backups_page/index.ts:13

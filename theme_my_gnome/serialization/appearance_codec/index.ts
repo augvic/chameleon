@@ -54,6 +54,10 @@ export class AppearanceCodec {
                     unfocused: [...appearance.windowBorders.unfocused],
                     ...(appearance.windowBorders.radius === DEFAULT_WINDOW_RADIUS ? {} : { radius: appearance.windowBorders.radius }),
                 },
+                applications: {
+                    alphabetical_menu: appearance.applications.alphabeticalMenu,
+                    dash_to_dock: appearance.applications.dashToDock,
+                },
             },
         };
         return `${JSON.stringify(document, null, 2)}\n`;
@@ -87,6 +91,14 @@ export class AppearanceCodec {
             portals: this.portals(this.section(data, 'portals')),
             wallpaper: this.wallpaper(this.section(data, 'wallpaper')),
             windowBorders: this.windowBorders(this.section(data, 'window_borders')),
+            applications: this.applications(this.section(data, 'applications'), defaults.applications),
+        };
+    }
+
+    applications(data: Mapping, fallback: Appearance['applications']): Appearance['applications'] {
+        return {
+            alphabeticalMenu: this.boolean(data, 'alphabetical_menu', fallback.alphabeticalMenu),
+            dashToDock: this.boolean(data, 'dash_to_dock', fallback.dashToDock),
         };
     }
 
@@ -203,6 +215,13 @@ export class AppearanceCodec {
         const value = data[key] ?? fallback;
         if (typeof value !== 'number' || Number.isNaN(value))
             throw new ProfileFormatError(`'${key}' must be a number.`);
+        return value;
+    }
+
+    boolean(data: Mapping, key: string, fallback: boolean): boolean {
+        const value = data[key] ?? fallback;
+        if (typeof value !== 'boolean')
+            throw new ProfileFormatError(`'${key}' must be true or false.`);
         return value;
     }
 

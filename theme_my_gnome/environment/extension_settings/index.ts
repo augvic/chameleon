@@ -39,8 +39,8 @@ export class ExtensionSettings implements ExtensionSettingsStore {
     }
 
     getString(key: string): string | null {
-        const raw = this.get(key);
-        return raw === null ? null : raw.replace(/^['"]|['"]$/g, '');
+        const settings = this.open();
+        return settings !== null && settings.settings_schema.has_key(key) ? settings.get_string(key) : null;
     }
 
     setRaw(key: string, serializedValue: string): boolean {

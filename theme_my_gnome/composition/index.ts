@@ -48,6 +48,22 @@ export function compose(directory: string, settings: Gio.Settings, logger: Logge
     const gsettings = new environment.GSettings();
     const preferences = new Preferences(settings);
     const tilingSettings = new environment.ExtensionSettings([configuration.dataHome, ...configuration.dataDirs], 'tiling-my-gnome@augvic', 'org.gnome.shell.extensions.tiling-my-gnome', files);
+    const ownExtensionSettings: environment.ExtensionSettingsStore = {
+        isAvailable: () => true,
+        get: key => settings.settings_schema.has_key(key) ? settings.get_value(key).print(false) : null,
+        getString: key => settings.settings_schema.has_key(key) ? settings.get_string(key) : null,
+        setRaw: (key, text) => {
+            if (!settings.settings_schema.has_key(key))
+                return false;
+            try {
+                const value = GLib.Variant.parse(settings.settings_schema.get_key(key).get_value_type(), text, null, null);
+                return settings.get_value(key).equal(value) || settings.set_value(key, value);
+            } catch {
+                return false;
+            }
+        },
+        setString: (key, value) => settings.settings_schema.has_key(key) && settings.set_string(key, value),
+    };
 
     const math = new ColorMath();
     const gradient = new BorderGradient();
@@ -81,6 +97,7 @@ export function compose(directory: string, settings: Gio.Settings, logger: Logge
     const loginScreen = new backends.LoginScreen(configuration, displayManager, loginHelper, preferences, iconThemes, math, fonts, runner, files);
     const all: Backend[] = [
         new backends.GtkSchemeTheme(configuration, gtkThemes, schemeBuilder, accents, files, windowCorners),
+        new backends.Applications(gsettings, ownExtensionSettings),
         new backends.GnomeSettings(gsettings, fonts, math),
         new backends.GnomeShellTheme(configuration, `${directory}/backends/gnome_shell_theme/overview.css.in`, `${directory}/backends/gnome_shell_theme/shell.css.in`, math, files, shellStyles),
         new backends.Gtk2(configuration, gtkThemes, fonts, files),
@@ -115,7 +132,7 @@ export function compose(directory: string, settings: Gio.Settings, logger: Logge
                 new actions.FolderThemeBuilder(configuration, iconThemes, new SvgRecolorer(math), runner, files), createBackup, listBackups, appearances, logger),
             updateLoginScreen: new actions.UpdateLoginScreen(loginScreen, synchronization, logger),
             allowUnattendedLoginScreen: new actions.AllowUnattendedLoginScreen(loginHelper, preferences),
-            captureAppearance: new actions.CaptureAppearance(configuration, gsettings, tilingSettings, ini, iconThemes, iconFamilies, fonts, gradient, appearances, files),
+            captureAppearance: new actions.CaptureAppearance(configuration, gsettings, ownExtensionSettings, tilingSettings, ini, iconThemes, iconFamilies, fonts, gradient, appearances, files),
             createBackup, listBackups,
             restoreBackup: new actions.RestoreBackup(configuration, all, files, logger),
             deleteBackup: new actions.DeleteBackup(configuration, files),
