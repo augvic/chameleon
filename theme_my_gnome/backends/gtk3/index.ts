@@ -2,7 +2,8 @@ import type { Configuration } from '../../configuration/index.js';
 import type { IniEditor, IniUpdate, ManagedBlock } from '../../environment/index.js';
 import type { FontFormatter } from '../../formatting/index.js';
 import type { Appearance, ToolkitChoices } from '../../models/index.js';
-import type { AccentStylesheet, CustomSchemeBuilder } from '../../palette/index.js';
+import type { AccentStylesheet, CustomSchemeBuilder, WindowCornerStylesheet } from '../../palette/index.js';
+import { WindowCornerStylesheet as DefaultWindowCornerStylesheet } from '../../palette/window_corner_stylesheet/index.js';
 import type { Backend } from '../backend/index.js';
 
 /** Lets the applied scheme be read back from gtk.css, which GNOME's own settings cannot tell. */
@@ -24,6 +25,7 @@ export class Gtk3 implements Backend {
         private readonly fontFormatter: FontFormatter,
         private readonly accentStylesheet: AccentStylesheet,
         private readonly customSchemeBuilder: CustomSchemeBuilder,
+        private readonly windowCorners: WindowCornerStylesheet = new DefaultWindowCornerStylesheet(),
     ) {
         this.directory = configuration.join(configuration.configHome, 'gtk-3.0');
     }
@@ -70,6 +72,6 @@ export class Gtk3 implements Backend {
             // colors repeated here would pin open apps to the previous scheme when the theme changes.
             return marker.join('\n');
         const custom = toolkits.gtkCustom !== null ? this.customSchemeBuilder.gtk3Rules(toolkits.gtkCustom) : [];
-        return [...marker, ...custom, this.accentStylesheet.gtk3Rules(appearance.colors.accent).join('\n')].join('\n');
+        return [...marker, ...custom, ...this.accentStylesheet.gtk3Rules(appearance.colors.accent), ...this.windowCorners.gtk3(appearance.windowBorders.radius)].join('\n');
     }
 }

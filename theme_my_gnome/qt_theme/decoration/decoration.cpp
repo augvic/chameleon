@@ -295,6 +295,9 @@ void Decoration::drawButton(QPainter &painter, Button button) const
 
 void Decoration::paint(QPaintDevice *device)
 {
+    const QtScheme scheme = SchemeFile::read(SchemeFile::path());
+    m_cornerRadius = scheme.valid ? scheme.windowRadius : CORNER_RADIUS;
+
     QPainter painter(device);
     painter.setRenderHint(QPainter::Antialiasing);
     painter.setCompositionMode(QPainter::CompositionMode_Source);
@@ -303,7 +306,7 @@ void Decoration::paint(QPaintDevice *device)
 
     // The title bar, rounded at the top unless the window fills the screen, in the window's own color.
     const QPalette palette = QGuiApplication::palette();
-    const qreal radius = isTiled() ? 0 : CORNER_RADIUS;
+    const qreal radius = isTiled() ? 0 : m_cornerRadius;
     const QRectF bar = titleBar();
     QPainterPath shape;
     shape.addRoundedRect(bar.adjusted(0, 0, 0, radius), radius, radius);

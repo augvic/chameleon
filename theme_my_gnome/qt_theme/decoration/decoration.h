@@ -41,6 +41,7 @@ private:
     QList<Button> m_left;
     QList<Button> m_right;
     qreal m_opacity = 1.0;
+    qreal m_cornerRadius = 12;
     Button m_hovered = Button::None;
     Button m_pressed = Button::None;
     QElapsedTimer m_lastClick;

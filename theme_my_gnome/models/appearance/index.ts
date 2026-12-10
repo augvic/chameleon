@@ -63,14 +63,16 @@ export interface WallpaperSettings {
     fit: WallpaperFit;
 }
 
-/**
- * Border colors for the Tiling My Gnome extension. Several colors make a gradient; an empty list leaves the
- * extension's own setting untouched.
- */
+/** GTK and Qt window-corner rounding, plus the focused and unfocused Tiling My GNOME border colors. */
 export interface WindowBorderSettings {
+    /** Window-corner radius in pixels; Tiling My GNOME can detect the rendered shape automatically. */
+    radius: number;
     focused: string[];
     unfocused: string[];
 }
+
+export const DEFAULT_WINDOW_RADIUS = 12;
+export const MAX_WINDOW_RADIUS = 60;
 
 /** A whole look: what a profile holds and what applying it sets. */
 export interface Appearance {
@@ -106,7 +108,7 @@ export class Appearances {
             },
             portals: { default: '', interfaces: {} },
             wallpaper: { desktop: '', lockScreen: '', loginScreen: '', fit: 'zoom' },
-            windowBorders: { focused: [], unfocused: [] },
+            windowBorders: { radius: DEFAULT_WINDOW_RADIUS, focused: [], unfocused: [] },
         };
     }
 

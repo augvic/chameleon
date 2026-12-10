@@ -2,6 +2,7 @@ import Adw from 'gi://Adw';
 import Gtk from 'gi://Gtk';
 
 import type { Composition } from '../../../composition/index.js';
+import { MAX_WINDOW_RADIUS } from '../../../models/index.js';
 import { MAX_BORDER_COLORS } from '../../../palette/index.js';
 import { colorButton, draftPage } from '../../page_kit/index.js';
 import type { PageContext } from '../../page_kit/index.js';
@@ -12,6 +13,31 @@ type Field = 'focused' | 'unfocused';
 /** The borders Tiling My GNOME draws around windows: one color, or a gradient of several. */
 export function windowBordersPage(context: PageContext, root: Composition): Adw.PreferencesPage {
     const page = draftPage(context, _('Window Borders'), 'theme-my-gnome-borders-symbolic');
+    const corners = new Adw.PreferencesGroup({
+        title: _('Window Corners'),
+        description: _('Set the app window rounding in pixels (0 = square). Tiling My GNOME detects the corners automatically.'),
+    });
+    const radius = new Adw.SpinRow({
+        title: _('Window rounding'),
+        digits: 0,
+        adjustment: new Gtk.Adjustment({ lower: 0, upper: MAX_WINDOW_RADIUS, step_increment: 1, page_increment: 5, value: context.draft.appearance.windowBorders.radius }),
+    });
+    corners.add(radius);
+    page.add(corners);
+    let replacing = false;
+    radius.connect('notify::value', () => {
+        if (!replacing)
+            context.draft.edit(appearance => {
+                appearance.windowBorders.radius = Math.round(radius.value);
+            });
+    });
+    const refreshRadius = () => {
+        replacing = true;
+        radius.value = context.draft.appearance.windowBorders.radius;
+        replacing = false;
+    };
+    context.draft.connect('replaced', refreshRadius);
+
     if (!root.tilingSettings.isAvailable()) {
         page.add(new Adw.PreferencesGroup({ title: _('Window Borders'), description: _('Install Tiling My GNOME to draw colored borders around windows.') }));
         return page;

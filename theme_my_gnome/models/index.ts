@@ -1,4 +1,4 @@
-export { ANTIALIASING, Appearances, HINTING, WALLPAPER_FITS } from './appearance/index.js';
+export { ANTIALIASING, Appearances, DEFAULT_WINDOW_RADIUS, HINTING, MAX_WINDOW_RADIUS, WALLPAPER_FITS } from './appearance/index.js';
 export type {
     Antialiasing, AppFont, Appearance, ColorSettings, CursorSettings, FontSettings, FontSpec, Hinting, IconSettings,
     PortalSettings, ThemeSettings, WallpaperFit, WallpaperSettings, WindowBorderSettings,

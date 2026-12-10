@@ -95,6 +95,7 @@ export class QtTheme implements Backend {
             // The title bar's buttons where GNOME puts its own; quoted, as QSettings would split it at the commas.
             '[Decoration]',
             `buttons="${this.buttonLayout()}"`,
+            `window_radius=${appearance.windowBorders.radius}`,
         ];
         return `${lines.join('\n')}\n`;
     }

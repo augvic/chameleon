@@ -1,5 +1,5 @@
 import { ProfileFormatError } from '../../errors/index.js';
-import { ANTIALIASING, Appearances, HINTING, WALLPAPER_FITS } from '../../models/index.js';
+import { ANTIALIASING, Appearances, DEFAULT_WINDOW_RADIUS, HINTING, MAX_WINDOW_RADIUS, WALLPAPER_FITS } from '../../models/index.js';
 import type { AppFont, Appearance, FontSettings, FontSpec, ThemeSettings, WallpaperSettings, WindowBorderSettings } from '../../models/index.js';
 import type { BorderGradient, ColorMath } from '../../palette/index.js';
 
@@ -49,7 +49,11 @@ export class AppearanceCodec {
                     login_screen: appearance.wallpaper.loginScreen,
                     fit: appearance.wallpaper.fit,
                 },
-                window_borders: { focused: [...appearance.windowBorders.focused], unfocused: [...appearance.windowBorders.unfocused] },
+                window_borders: {
+                    focused: [...appearance.windowBorders.focused],
+                    unfocused: [...appearance.windowBorders.unfocused],
+                    ...(appearance.windowBorders.radius === DEFAULT_WINDOW_RADIUS ? {} : { radius: appearance.windowBorders.radius }),
+                },
             },
         };
         return `${JSON.stringify(document, null, 2)}\n`;
@@ -87,7 +91,10 @@ export class AppearanceCodec {
     }
 
     windowBorders(data: Mapping): WindowBorderSettings {
-        return { focused: this.borderColors(data, 'focused'), unfocused: this.borderColors(data, 'unfocused') };
+        const radius = this.number(data, 'radius', DEFAULT_WINDOW_RADIUS);
+        if (!Number.isInteger(radius) || radius < 0 || radius > MAX_WINDOW_RADIUS)
+            throw new ProfileFormatError(`window_borders.radius must be an integer from 0 to ${MAX_WINDOW_RADIUS}.`);
+        return { radius, focused: this.borderColors(data, 'focused'), unfocused: this.borderColors(data, 'unfocused') };
     }
 
     borderColors(data: Mapping, key: string): string[] {

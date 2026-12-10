@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Theme My GNOME\n"
 "Report-Msgid-Bugs-To: https://github.com/augvic/theme-my-gnome/issues\n"
-"POT-Creation-Date: 2026-12-10 15:19-0300\n"
+"POT-Creation-Date: 2026-12-10 18:09-0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -120,60 +120,61 @@ msgid "Some add-ons were not installed"
 msgstr ""
 
 #: theme_my_gnome/preferences_window/add_on_prompt/index.ts:50
-#: theme_my_gnome/preferences_window/index.ts:69
+#: theme_my_gnome/preferences_window/index.ts:79
 msgid "Close"
 msgstr ""
 
-#: theme_my_gnome/preferences_window/color_picker/index.ts:124
+#: theme_my_gnome/preferences_window/color_picker/index.ts:129
 msgid "Hexadecimal: #rrggbb (Enter to apply)"
 msgstr ""
 
-#: theme_my_gnome/preferences_window/color_picker/index.ts:192
+#: theme_my_gnome/preferences_window/color_picker/index.ts:197
 msgid "Hex"
 msgstr ""
 
-#: theme_my_gnome/preferences_window/color_picker/index.ts:197
+#: theme_my_gnome/preferences_window/color_picker/index.ts:202
 msgid "Hue"
 msgstr ""
 
-#: theme_my_gnome/preferences_window/index.ts:55
-msgid "Nothing was applied"
-msgstr ""
-
-#: theme_my_gnome/preferences_window/index.ts:62
-msgid "Applied. Apps not reopened show it once they start again."
-msgstr ""
-
-#: theme_my_gnome/preferences_window/index.ts:66
-msgid "Applied, with problems"
-msgstr ""
-
-#: theme_my_gnome/preferences_window/index.ts:108
-msgid "Apply"
-msgstr ""
-
-#: theme_my_gnome/preferences_window/index.ts:115
-msgid "Apply the changes"
-msgstr ""
-
-#: theme_my_gnome/preferences_window/index.ts:115
-msgid "Apply the look again, to fix what did not take"
-msgstr ""
-
-#: theme_my_gnome/preferences_window/index.ts:161
+#: theme_my_gnome/preferences_window/index.ts:34
+#: theme_my_gnome/preferences_window/index.ts:197
 msgid "Custom profile"
 msgstr ""
 
+#: theme_my_gnome/preferences_window/index.ts:65
+msgid "Nothing was applied"
+msgstr ""
+
+#: theme_my_gnome/preferences_window/index.ts:72
+msgid "Applied. Apps not reopened show it once they start again."
+msgstr ""
+
+#: theme_my_gnome/preferences_window/index.ts:76
+msgid "Applied, with problems"
+msgstr ""
+
+#: theme_my_gnome/preferences_window/index.ts:119
+msgid "Apply"
+msgstr ""
+
+#: theme_my_gnome/preferences_window/index.ts:126
+msgid "Apply the changes"
+msgstr ""
+
+#: theme_my_gnome/preferences_window/index.ts:126
+msgid "Apply the look again, to fix what did not take"
+msgstr ""
+
+#: theme_my_gnome/preferences_window/pages/accent_page/index.ts:11
 #: theme_my_gnome/preferences_window/pages/accent_page/index.ts:12
-#: theme_my_gnome/preferences_window/pages/accent_page/index.ts:13
 msgid "Accent Color"
 msgstr ""
 
-#: theme_my_gnome/preferences_window/pages/accent_page/index.ts:13
+#: theme_my_gnome/preferences_window/pages/accent_page/index.ts:12
 msgid "Buttons, selections and folder icons use this color in GTK and Qt apps. GNOME Shell uses it directly."
 msgstr ""
 
-#: theme_my_gnome/preferences_window/pages/accent_page/index.ts:17
+#: theme_my_gnome/preferences_window/pages/accent_page/index.ts:16
 msgid "Any color"
 msgstr ""
 
@@ -259,12 +260,12 @@ msgid "New color scheme"
 msgstr ""
 
 #: theme_my_gnome/preferences_window/pages/color_schemes_page/index.ts:44
-#: theme_my_gnome/ui/profile_switcher/switcher_popup/index.ts:30
+#: theme_my_gnome/ui/profile_switcher/switcher_popup/index.ts:35
 msgid "Dark"
 msgstr ""
 
 #: theme_my_gnome/preferences_window/pages/color_schemes_page/index.ts:44
-#: theme_my_gnome/ui/profile_switcher/switcher_popup/index.ts:30
+#: theme_my_gnome/ui/profile_switcher/switcher_popup/index.ts:35
 msgid "Light"
 msgstr ""
 
@@ -322,7 +323,7 @@ msgid "Based on"
 msgstr ""
 
 #: theme_my_gnome/preferences_window/pages/color_schemes_page/scheme_editor/index.ts:75
-#: theme_my_gnome/preferences_window/pages/window_borders_page/index.ts:31
+#: theme_my_gnome/preferences_window/pages/window_borders_page/index.ts:57
 msgid "Colors"
 msgstr ""
 
@@ -557,7 +558,7 @@ msgid "Never"
 msgstr ""
 
 #: theme_my_gnome/preferences_window/pages/settings_page/index.ts:13
-#: theme_my_gnome/ui/panel_indicator/index.ts:45
+#: theme_my_gnome/ui/panel_indicator/index.ts:46
 msgid "Settings"
 msgstr ""
 
@@ -675,48 +676,60 @@ msgstr ""
 msgid "Lock Screen Picture"
 msgstr ""
 
-#: theme_my_gnome/preferences_window/pages/window_borders_page/index.ts:14
-#: theme_my_gnome/preferences_window/pages/window_borders_page/index.ts:16
+#: theme_my_gnome/preferences_window/pages/window_borders_page/index.ts:15
+#: theme_my_gnome/preferences_window/pages/window_borders_page/index.ts:42
 msgid "Window Borders"
 msgstr ""
 
-#: theme_my_gnome/preferences_window/pages/window_borders_page/index.ts:16
+#: theme_my_gnome/preferences_window/pages/window_borders_page/index.ts:17
+msgid "Window Corners"
+msgstr ""
+
+#: theme_my_gnome/preferences_window/pages/window_borders_page/index.ts:18
+msgid "Set the app window rounding in pixels (0 = square). Tiling My GNOME detects the corners automatically."
+msgstr ""
+
+#: theme_my_gnome/preferences_window/pages/window_borders_page/index.ts:21
+msgid "Window rounding"
+msgstr ""
+
+#: theme_my_gnome/preferences_window/pages/window_borders_page/index.ts:42
 msgid "Install Tiling My GNOME to draw colored borders around windows."
 msgstr ""
 
-#: theme_my_gnome/preferences_window/pages/window_borders_page/index.ts:19
+#: theme_my_gnome/preferences_window/pages/window_borders_page/index.ts:45
 msgid "Focused window"
 msgstr ""
 
-#: theme_my_gnome/preferences_window/pages/window_borders_page/index.ts:19
+#: theme_my_gnome/preferences_window/pages/window_borders_page/index.ts:45
 msgid "The window you are typing in."
 msgstr ""
 
-#: theme_my_gnome/preferences_window/pages/window_borders_page/index.ts:19
+#: theme_my_gnome/preferences_window/pages/window_borders_page/index.ts:45
 msgid "Other windows"
 msgstr ""
 
-#: theme_my_gnome/preferences_window/pages/window_borders_page/index.ts:19
+#: theme_my_gnome/preferences_window/pages/window_borders_page/index.ts:45
 msgid "Every window that is not focused."
 msgstr ""
 
-#: theme_my_gnome/preferences_window/pages/window_borders_page/index.ts:29
+#: theme_my_gnome/preferences_window/pages/window_borders_page/index.ts:55
 msgid "Use the accent color"
 msgstr ""
 
-#: theme_my_gnome/preferences_window/pages/window_borders_page/index.ts:31
+#: theme_my_gnome/preferences_window/pages/window_borders_page/index.ts:57
 msgid "Several colors make a gradient"
 msgstr ""
 
-#: theme_my_gnome/preferences_window/pages/window_borders_page/index.ts:46
+#: theme_my_gnome/preferences_window/pages/window_borders_page/index.ts:72
 msgid "Border color"
 msgstr ""
 
-#: theme_my_gnome/preferences_window/pages/window_borders_page/index.ts:53
+#: theme_my_gnome/preferences_window/pages/window_borders_page/index.ts:79
 msgid "Remove the last color"
 msgstr ""
 
-#: theme_my_gnome/preferences_window/pages/window_borders_page/index.ts:58
+#: theme_my_gnome/preferences_window/pages/window_borders_page/index.ts:84
 msgid "Add a color"
 msgstr ""
 
@@ -724,25 +737,25 @@ msgstr ""
 msgid "Theme My GNOME is not running in GNOME Shell. Log out and back in after installing it."
 msgstr ""
 
-#: theme_my_gnome/ui/panel_indicator/index.ts:28
+#: theme_my_gnome/ui/panel_indicator/index.ts:29
 msgid "Switch Profile…"
 msgstr ""
 
-#: theme_my_gnome/ui/profile_switcher/index.ts:82
+#: theme_my_gnome/ui/profile_switcher/index.ts:87
 #, javascript-format
 msgid "Taken over from Chameleon: %s."
 msgstr ""
 
-#: theme_my_gnome/ui/profile_switcher/index.ts:86
+#: theme_my_gnome/ui/profile_switcher/index.ts:91
 #, javascript-format
 msgid "Kvantum is no longer needed. Its colors are now Theme My GNOME schemes: %s."
 msgstr ""
 
-#: theme_my_gnome/ui/profile_switcher/index.ts:171
+#: theme_my_gnome/ui/profile_switcher/index.ts:182
 msgid "Save at least two profiles to switch between them."
 msgstr ""
 
-#: theme_my_gnome/ui/profile_switcher/index.ts:216
+#: theme_my_gnome/ui/profile_switcher/index.ts:239
 #, javascript-format
 msgid "Could not read the profile %s."
 msgstr ""
