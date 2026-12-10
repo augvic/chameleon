@@ -15,13 +15,21 @@ export interface PageContext {
     readonly window: Gtk.Window;
 }
 
-/** A page with a banner that offers to apply the draft whenever it holds changes. */
+/**
+ * A page with a banner that always offers to apply the draft: its changes, or the same look again, which fixes what
+ * did not take (an app that kept the old colors, a setting something else changed).
+ */
 export function draftPage(context: PageContext, title: string, iconName: string): Adw.PreferencesPage {
-    const banner = new Adw.Banner({ title: _('Changes not applied yet'), button_label: _('Apply'), revealed: context.draft.pending });
+    const banner = new Adw.Banner({ revealed: true });
+    const show = () => {
+        const pending = context.draft.pending;
+        banner.title = pending ? _('Changes not applied yet') : _('Something did not take? Apply the look again.');
+        banner.button_label = pending ? _('Apply') : _('Apply again');
+        banner.button_style = pending ? Adw.BannerButtonStyle.SUGGESTED : Adw.BannerButtonStyle.DEFAULT;
+    };
+    show();
     banner.connect('button-clicked', () => context.apply());
-    context.draft.connect('changed', () => {
-        banner.revealed = context.draft.pending;
-    });
+    context.draft.connect('changed', show);
     return new Adw.PreferencesPage({ title, icon_name: iconName, banner });
 }
 

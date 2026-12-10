@@ -4,13 +4,13 @@ import Gtk from 'gi://Gtk';
 
 import type { Composition } from '../../../composition/index.js';
 import type { BackupEntry } from '../../../models/index.js';
-import { refill } from '../../page_kit/index.js';
+import { draftPage, refill } from '../../page_kit/index.js';
 import type { PageContext } from '../../page_kit/index.js';
 import { _ } from '../../../translation/index.js';
 
 /** Copies of the configuration, taken before every apply and on request, with the original always kept. */
 export function backupsPage(context: PageContext, root: Composition): { page: Adw.PreferencesPage; refresh: () => void } {
-    const page = new Adw.PreferencesPage({ title: _('Backups'), icon_name: 'theme-my-gnome-backups-symbolic' });
+    const page = draftPage(context, _('Backups'), 'theme-my-gnome-backups-symbolic');
     const { actions } = root;
     const group = new Adw.PreferencesGroup({ title: _('Backups'), description: _('One is taken before each apply; the newest fifteen are kept, and the original always.') });
     const create = new Gtk.Button({ icon_name: 'list-add-symbolic', tooltip_text: _('Back up now'), css_classes: ['flat'], valign: Gtk.Align.CENTER });

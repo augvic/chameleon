@@ -150,7 +150,16 @@ export class ProfileSwitcher {
         return this.loading;
     }
 
-    private async pressed(action: number, binding: Meta.KeyBinding): Promise<void> {
+    /** Opens the quick switcher without its shortcut (from the panel menu): it stays up until a profile is picked. */
+    showSwitcher(): void {
+        this.open(Meta.KeyBindingAction.NONE, '', 0).catch(error => this.logger.error('Could not open the switcher', error));
+    }
+
+    private pressed(action: number, binding: Meta.KeyBinding): Promise<void> {
+        return this.open(action, binding.get_name(), binding.get_mask());
+    }
+
+    private async open(action: number, name: string, mask: number): Promise<void> {
         if (this.busy || this.popup !== null)
             return;
         const profiles = await this.summaries();
@@ -169,7 +178,7 @@ export class ProfileSwitcher {
             },
         });
         this.popup = popup;
-        if (!popup.show(false, binding.get_name(), binding.get_mask()))
+        if (!popup.show(false, name, mask))
             popup.destroy();
     }
 

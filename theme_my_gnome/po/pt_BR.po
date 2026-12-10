@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Theme My GNOME\n"
 "Report-Msgid-Bugs-To: https://github.com/augvic/theme-my-gnome/issues\n"
-"POT-Creation-Date: 2026-12-09 21:02-0300\n"
+"POT-Creation-Date: 2026-12-10 00:16-0300\n"
 "PO-Revision-Date: 2026-12-09 21:00-0300\n"
 "Last-Translator: Theme My GNOME contributors\n"
 "Language-Team: Portuguese (Brazil)\n"
@@ -117,29 +117,37 @@ msgid "Some add-ons were not installed"
 msgstr "Alguns complementos não foram instalados"
 
 #: theme_my_gnome/preferences_window/add_on_prompt/index.ts:50
-#: theme_my_gnome/preferences_window/index.ts:62
+#: theme_my_gnome/preferences_window/index.ts:64
 msgid "Close"
 msgstr "Fechar"
 
-#: theme_my_gnome/preferences_window/index.ts:48
+#: theme_my_gnome/preferences_window/index.ts:50
 msgid "Nothing was applied"
 msgstr "Nada foi aplicado"
 
-#: theme_my_gnome/preferences_window/index.ts:55
+#: theme_my_gnome/preferences_window/index.ts:57
 msgid "Applied. Apps not reopened show it once they start again."
 msgstr "Aplicado. Os apps que não foram reabertos mostram o novo visual quando abrirem de novo."
 
-#: theme_my_gnome/preferences_window/index.ts:59
+#: theme_my_gnome/preferences_window/index.ts:61
 msgid "Applied, with problems"
 msgstr "Aplicado, com problemas"
 
-#: theme_my_gnome/preferences_window/page_kit/index.ts:20
+#: theme_my_gnome/preferences_window/page_kit/index.ts:26
 msgid "Changes not applied yet"
 msgstr "Alterações ainda não aplicadas"
 
-#: theme_my_gnome/preferences_window/page_kit/index.ts:20
+#: theme_my_gnome/preferences_window/page_kit/index.ts:26
+msgid "Something did not take? Apply the look again."
+msgstr "Algo não pegou? Aplique o visual de novo."
+
+#: theme_my_gnome/preferences_window/page_kit/index.ts:27
 msgid "Apply"
 msgstr "Aplicar"
+
+#: theme_my_gnome/preferences_window/page_kit/index.ts:27
+msgid "Apply again"
+msgstr "Aplicar de novo"
 
 #: theme_my_gnome/preferences_window/pages/accent_page/index.ts:11
 #: theme_my_gnome/preferences_window/pages/accent_page/index.ts:12
@@ -588,71 +596,71 @@ msgstr "Atualizar sem pedir a senha"
 msgid "Asks for it once, to allow this"
 msgstr "Pede a senha uma vez, para permitir isso"
 
-#: theme_my_gnome/preferences_window/pages/wallpaper_page/index.ts:17
+#: theme_my_gnome/preferences_window/pages/wallpaper_page/index.ts:16
 msgid "Fill the screen"
 msgstr "Preencher a tela"
 
-#: theme_my_gnome/preferences_window/pages/wallpaper_page/index.ts:17
+#: theme_my_gnome/preferences_window/pages/wallpaper_page/index.ts:16
 msgid "Fit inside"
 msgstr "Caber na tela"
 
-#: theme_my_gnome/preferences_window/pages/wallpaper_page/index.ts:17
+#: theme_my_gnome/preferences_window/pages/wallpaper_page/index.ts:16
 msgid "Stretch"
 msgstr "Esticar"
 
-#: theme_my_gnome/preferences_window/pages/wallpaper_page/index.ts:17
+#: theme_my_gnome/preferences_window/pages/wallpaper_page/index.ts:16
 msgid "Center"
 msgstr "Centralizar"
 
-#: theme_my_gnome/preferences_window/pages/wallpaper_page/index.ts:17
+#: theme_my_gnome/preferences_window/pages/wallpaper_page/index.ts:16
 msgid "Tile"
 msgstr "Repetir"
 
-#: theme_my_gnome/preferences_window/pages/wallpaper_page/index.ts:17
+#: theme_my_gnome/preferences_window/pages/wallpaper_page/index.ts:16
 msgid "Span all screens"
 msgstr "Estender por todas as telas"
 
-#: theme_my_gnome/preferences_window/pages/wallpaper_page/index.ts:21
+#: theme_my_gnome/preferences_window/pages/wallpaper_page/index.ts:20
 msgid "Wallpaper"
 msgstr "Papel de parede"
 
-#: theme_my_gnome/preferences_window/pages/wallpaper_page/index.ts:22
+#: theme_my_gnome/preferences_window/pages/wallpaper_page/index.ts:21
 msgid "Desktop"
 msgstr "Área de trabalho"
 
-#: theme_my_gnome/preferences_window/pages/wallpaper_page/index.ts:22
+#: theme_my_gnome/preferences_window/pages/wallpaper_page/index.ts:21
 msgid "Pictures you add are kept with Theme My GNOME, so moving the original changes nothing."
 msgstr "As imagens que você adiciona ficam guardadas com o Theme My GNOME, então mover a original não muda nada."
 
-#: theme_my_gnome/preferences_window/pages/wallpaper_page/index.ts:23
+#: theme_my_gnome/preferences_window/pages/wallpaper_page/index.ts:22
 msgid "Add a picture"
 msgstr "Adicionar uma imagem"
 
-#: theme_my_gnome/preferences_window/pages/wallpaper_page/index.ts:61
+#: theme_my_gnome/preferences_window/pages/wallpaper_page/index.ts:64
 msgid "Pictures"
 msgstr "Imagens"
 
-#: theme_my_gnome/preferences_window/pages/wallpaper_page/index.ts:65
+#: theme_my_gnome/preferences_window/pages/wallpaper_page/index.ts:68
 msgid "Add a Picture"
 msgstr "Adicionar uma imagem"
 
-#: theme_my_gnome/preferences_window/pages/wallpaper_page/index.ts:81
+#: theme_my_gnome/preferences_window/pages/wallpaper_page/index.ts:84
 msgid "Picture fit"
 msgstr "Ajuste da imagem"
 
-#: theme_my_gnome/preferences_window/pages/wallpaper_page/index.ts:84
+#: theme_my_gnome/preferences_window/pages/wallpaper_page/index.ts:87
 msgid "Lock screen uses the same picture"
 msgstr "A tela de bloqueio usa a mesma imagem"
 
-#: theme_my_gnome/preferences_window/pages/wallpaper_page/index.ts:85
+#: theme_my_gnome/preferences_window/pages/wallpaper_page/index.ts:88
 msgid "Lock screen picture"
 msgstr "Imagem da tela de bloqueio"
 
-#: theme_my_gnome/preferences_window/pages/wallpaper_page/index.ts:86
+#: theme_my_gnome/preferences_window/pages/wallpaper_page/index.ts:89
 msgid "Choose…"
 msgstr "Escolher…"
 
-#: theme_my_gnome/preferences_window/pages/wallpaper_page/index.ts:97
+#: theme_my_gnome/preferences_window/pages/wallpaper_page/index.ts:100
 msgid "Lock Screen Picture"
 msgstr "Imagem da tela de bloqueio"
 
@@ -701,16 +709,24 @@ msgstr "Adicionar uma cor"
 msgid "Theme My GNOME is not running in GNOME Shell. Log out and back in after installing it."
 msgstr "O Theme My GNOME não está rodando no GNOME Shell. Saia e entre de novo na sessão depois de instalá-lo."
 
+#: theme_my_gnome/ui/panel_indicator/index.ts:28
+msgid "Switch Profile…"
+msgstr "Trocar perfil…"
+
+#: theme_my_gnome/ui/panel_indicator/index.ts:30
+msgid "Settings"
+msgstr "Configurações"
+
 #: theme_my_gnome/ui/profile_switcher/index.ts:82
 #, javascript-format
 msgid "Taken over from Chameleon: %s."
 msgstr "Trazido do Chameleon: %s."
 
-#: theme_my_gnome/ui/profile_switcher/index.ts:158
+#: theme_my_gnome/ui/profile_switcher/index.ts:167
 msgid "Save at least two profiles to switch between them."
 msgstr "Salve pelo menos dois perfis para trocar entre eles."
 
-#: theme_my_gnome/ui/profile_switcher/index.ts:203
+#: theme_my_gnome/ui/profile_switcher/index.ts:212
 #, javascript-format
 msgid "Could not read the profile %s."
 msgstr "Não foi possível ler o perfil %s."
