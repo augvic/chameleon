@@ -7,6 +7,9 @@ const EXTENSION = 'org.gnome.shell.extensions.theme-my-gnome';
 const SHELL_LAYOUT = 'app-picker-layout';
 const ORIGINAL_LAYOUT = 'original-app-picker-layout';
 const NATIVE_DOCK = 'native-dock-enabled';
+const DOCK_POSITION = 'native-dock-position';
+const DOCK_AUTO_HIDE = 'native-dock-auto-hide';
+const DOCK_ICON_SIZE = 'native-dock-icon-size';
 
 /** App-grid ordering and the native dock, through the Shell's settings and this extension's live controller. */
 export class Applications implements Backend {
@@ -29,7 +32,7 @@ export class Applications implements Backend {
         const layout = this.settings.get(SHELL, SHELL_LAYOUT);
         if (layout !== null)
             result[`${SHELL}/${SHELL_LAYOUT}`] = layout;
-        for (const key of [ORIGINAL_LAYOUT, NATIVE_DOCK]) {
+        for (const key of [ORIGINAL_LAYOUT, NATIVE_DOCK, DOCK_POSITION, DOCK_AUTO_HIDE, DOCK_ICON_SIZE]) {
             const value = this.ownSettings.get(key);
             if (value !== null)
                 result[`${EXTENSION}/${key}`] = value;
@@ -51,6 +54,9 @@ export class Applications implements Backend {
     apply(appearance: Appearance): void {
         this.applyAlphabeticalMenu(appearance.applications.alphabeticalMenu);
         this.ownSettings.setRaw(NATIVE_DOCK, String(appearance.applications.dashToDock));
+        this.ownSettings.setString(DOCK_POSITION, appearance.applications.dockPosition);
+        this.ownSettings.setRaw(DOCK_AUTO_HIDE, String(appearance.applications.dockAutoHide));
+        this.ownSettings.setRaw(DOCK_ICON_SIZE, String(appearance.applications.dockIconSize));
     }
 
     applyAlphabeticalMenu(enabled: boolean): void {

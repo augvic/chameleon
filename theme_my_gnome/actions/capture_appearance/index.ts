@@ -61,6 +61,13 @@ export class CaptureAppearance {
         const layout = this.gsettings.get(SHELL, SHELL_LAYOUT);
         appearance.applications.alphabeticalMenu = layout === '@aa{sv} []' || layout === '[]';
         appearance.applications.dashToDock = this.ownSettings.get('native-dock-enabled') === 'true';
+        const position = this.ownSettings.getString('native-dock-position');
+        if (position === 'left' || position === 'right' || position === 'bottom')
+            appearance.applications.dockPosition = position;
+        appearance.applications.dockAutoHide = this.ownSettings.get('native-dock-auto-hide') === 'true';
+        const iconSize = Number(this.ownSettings.get('native-dock-icon-size'));
+        if (Number.isInteger(iconSize) && iconSize >= 24 && iconSize <= 64)
+            appearance.applications.dockIconSize = iconSize;
     }
 
     captureWallpaper(appearance: Appearance): void {

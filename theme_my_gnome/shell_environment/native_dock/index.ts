@@ -1,5 +1,6 @@
 import Clutter from 'gi://Clutter';
 import Gio from 'gi://Gio';
+import GLib from 'gi://GLib';
 import GObject from 'gi://GObject';
 import Shell from 'gi://Shell';
 import St from 'gi://St';
@@ -7,31 +8,46 @@ import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 const ENABLED = 'native-dock-enabled';
-const ICON_SIZE = 44;
+const POSITION = 'native-dock-position';
+const AUTO_HIDE = 'native-dock-auto-hide';
+const ICON_SIZE = 'native-dock-icon-size';
 
 /** A small persistent dock built from GNOME's installed apps, favorites and live window state. */
 export class NativeDock {
     private readonly dock: St.BoxLayout;
+    private readonly revealBar: St.Widget;
     private readonly shellSettings = new Gio.Settings({ schema_id: 'org.gnome.shell' });
     private readonly appSystem = Shell.AppSystem.get_default();
     private readonly connections: [GObject.Object, number][] = [];
     private enabled = false;
+    private autoHide = false;
+    private positionName: 'left' | 'right' | 'bottom' = 'left';
+    private iconSize = 48;
+    private revealed = false;
+    private hideSource = 0;
 
     constructor(private readonly settings: Gio.Settings) {
         this.dock = new St.BoxLayout({
             name: 'theme-my-gnome-native-dock',
             vertical: true,
             style_class: 'theme-my-gnome-native-dock',
-            y_align: Clutter.ActorAlign.CENTER,
             visible: false,
         });
+        this.revealBar = new St.Widget({ name: 'theme-my-gnome-dock-edge', reactive: true, track_hover: true, visible: false });
         Main.layoutManager.addChrome(this.dock, { affectsStruts: true, trackFullscreen: true });
+        Main.layoutManager.addChrome(this.revealBar, { trackFullscreen: true });
         this.connect(settings, `changed::${ENABLED}`, () => this.updateEnabled());
+        this.connect(settings, `changed::${POSITION}`, () => this.updateSettings());
+        this.connect(settings, `changed::${AUTO_HIDE}`, () => this.updateSettings());
+        this.connect(settings, `changed::${ICON_SIZE}`, () => this.updateSettings());
         this.connect(this.shellSettings, 'changed::favorite-apps', () => this.refresh());
         this.connect(this.appSystem, 'installed-changed', () => this.refresh());
         this.connect(this.appSystem as unknown as GObject.Object, 'app-state-changed', () => this.refresh());
+        this.connect(this.dock, 'enter-event', () => this.cancelHide());
+        this.connect(this.dock, 'leave-event', () => this.scheduleHide());
+        this.connect(this.revealBar, 'enter-event', () => this.reveal());
         this.connect(global.display, 'window-created', (_display, window) => {
-            this.connect(window, 'unmanaged', () => this.refresh());
+            this.connectOnce(window, 'unmanaged', () => this.refresh());
             this.refresh();
         });
         this.connect(Main.layoutManager, 'monitors-changed', () => this.position());
@@ -43,8 +59,11 @@ export class NativeDock {
     disable(): void {
         this.connections.forEach(([object, id]) => object.disconnect(id));
         this.connections.length = 0;
+        this.cancelHide();
         Main.layoutManager.removeChrome(this.dock);
+        Main.layoutManager.removeChrome(this.revealBar);
         this.dock.destroy();
+        this.revealBar.destroy();
     }
 
     connect(object: GObject.Object, signal: string, callback: (...args: any[]) => void): void {
@@ -52,23 +71,70 @@ export class NativeDock {
         this.connections.push([object, id]);
     }
 
+    connectOnce(object: GObject.Object, signal: string, callback: (...args: any[]) => void): void {
+        const id = (object as unknown as { connect(signal: string, callback: (...args: any[]) => void): number }).connect(signal, (...args: any[]) => {
+            object.disconnect(id);
+            const index = this.connections.findIndex(([target, signalId]) => target === object && signalId === id);
+            if (index >= 0)
+                this.connections.splice(index, 1);
+            callback(...args);
+        });
+        this.connections.push([object, id]);
+    }
+
     updateEnabled(): void {
         this.enabled = this.settings.get_boolean(ENABLED);
+        this.updateSettings();
         if (this.enabled)
             this.refresh();
         this.updateVisibility();
     }
 
+    updateSettings(): void {
+        this.positionName = this.settings.get_string(POSITION) as typeof this.positionName;
+        if (!['left', 'right', 'bottom'].includes(this.positionName))
+            this.positionName = 'left';
+        this.autoHide = this.settings.get_boolean(AUTO_HIDE);
+        this.iconSize = Math.max(24, Math.min(64, this.settings.get_int(ICON_SIZE)));
+        this.revealed = false;
+        Main.layoutManager.removeChrome(this.dock);
+        Main.layoutManager.addChrome(this.dock, { affectsStruts: !this.autoHide, trackFullscreen: true });
+        this.position();
+        this.updateVisibility();
+    }
+
     updateVisibility(): void {
-        this.dock.visible = this.enabled && !Main.overview.visible;
+        const desktop = this.enabled && !Main.overview.visible;
+        this.dock.visible = desktop && (!this.autoHide || this.revealed);
+        this.revealBar.visible = desktop && this.autoHide;
     }
 
     position(): void {
         const monitor = Main.layoutManager.primaryMonitor;
         if (!monitor)
             return;
-        this.dock.set_position(monitor.x, monitor.y);
-        this.dock.set_height(monitor.height);
+        const horizontal = this.positionName === 'bottom';
+        this.dock.vertical = !horizontal;
+        for (const side of ['left', 'right', 'bottom'])
+            this.dock.remove_style_class_name(`position-${side}`);
+        this.dock.add_style_class_name(`position-${this.positionName}`);
+        if (horizontal) {
+            this.dock.set_height(this.iconSize + 16);
+            const [, width] = this.dock.get_preferred_width(-1);
+            const dockWidth = Math.min(width, monitor.width);
+            this.dock.set_width(dockWidth);
+            this.dock.set_position(monitor.x + Math.round((monitor.width - dockWidth) / 2), monitor.y + monitor.height - this.iconSize - 16);
+            this.revealBar.set_position(monitor.x, monitor.y + monitor.height - 2);
+            this.revealBar.set_size(monitor.width, 2);
+        } else {
+            const x = this.positionName === 'right' ? monitor.x + monitor.width - this.iconSize - 16 : monitor.x;
+            this.dock.set_width(this.iconSize + 16);
+            this.dock.set_height(monitor.height);
+            this.dock.set_position(x, monitor.y);
+            this.revealBar.set_position(this.positionName === 'right' ? monitor.x + monitor.width - 2 : monitor.x, monitor.y);
+            this.revealBar.set_size(2, monitor.height);
+        }
+        this.updateVisibility();
     }
 
     refresh(): void {
@@ -93,9 +159,10 @@ export class NativeDock {
             style_class: 'theme-my-gnome-dock-button',
             can_focus: true,
             track_hover: true,
-            child: new St.Icon({ icon_name: 'view-app-grid-symbolic', icon_size: ICON_SIZE }),
+            child: new St.Icon({ icon_name: 'view-app-grid-symbolic', icon_size: this.iconSize }),
             accessible_name: 'Show Applications',
         });
+        launcher.set_size(this.iconSize + 8, this.iconSize + 8);
         launcher.connect('clicked', () => this.showApplications());
         this.dock.add_child(launcher);
         this.position();
@@ -123,9 +190,10 @@ export class NativeDock {
             style_class: 'theme-my-gnome-dock-button',
             can_focus: true,
             track_hover: true,
-            child: new St.Icon({ gicon: icon, icon_size: ICON_SIZE }),
+            child: new St.Icon({ gicon: icon, icon_size: this.iconSize }),
             accessible_name: app.get_name(),
         });
+        button.set_size(this.iconSize + 8, this.iconSize + 8);
         const running = app.get_state() === Shell.AppState.RUNNING;
         if (running)
             button.add_style_class_name('running');
@@ -142,5 +210,30 @@ export class NativeDock {
             return Clutter.EVENT_PROPAGATE;
         });
         this.dock.add_child(button);
+    }
+
+    reveal(): void {
+        this.cancelHide();
+        this.revealed = true;
+        this.updateVisibility();
+    }
+
+    scheduleHide(): void {
+        if (!this.autoHide)
+            return;
+        this.cancelHide();
+        this.hideSource = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 350, () => {
+            this.hideSource = 0;
+            this.revealed = false;
+            this.updateVisibility();
+            return GLib.SOURCE_REMOVE;
+        });
+    }
+
+    cancelHide(): void {
+        if (this.hideSource === 0)
+            return;
+        GLib.source_remove(this.hideSource);
+        this.hideSource = 0;
     }
 }

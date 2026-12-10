@@ -41,9 +41,19 @@
     background-color: rgba(32, 32, 32, 0.88);
 }
 
+.theme-my-gnome-native-dock.position-right {
+    border-radius: 12px 0 0 12px;
+}
+
+.theme-my-gnome-native-dock.position-bottom {
+    border-radius: 12px 12px 0 0;
+}
+
+#theme-my-gnome-dock-edge {
+    background-color: rgba(0, 0, 0, 0.02);
+}
+
 .theme-my-gnome-dock-button {
-    width: 52px;
-    height: 52px;
     padding: 4px;
     border-radius: 10px;
 }

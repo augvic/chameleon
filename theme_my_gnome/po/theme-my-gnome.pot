@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Theme My GNOME\n"
 "Report-Msgid-Bugs-To: https://github.com/augvic/theme-my-gnome/issues\n"
-"POT-Creation-Date: 2026-12-10 18:28-0300\n"
+"POT-Creation-Date: 2026-12-10 18:34-0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -207,29 +207,57 @@ msgstr ""
 msgid "Any color"
 msgstr ""
 
-#: theme_my_gnome/preferences_window/pages/applications_page/index.ts:9
 #: theme_my_gnome/preferences_window/pages/applications_page/index.ts:10
+#: theme_my_gnome/preferences_window/pages/applications_page/index.ts:11
 msgid "Applications"
 msgstr ""
 
-#: theme_my_gnome/preferences_window/pages/applications_page/index.ts:10
+#: theme_my_gnome/preferences_window/pages/applications_page/index.ts:11
 msgid "Choose how GNOME shows your apps."
 msgstr ""
 
-#: theme_my_gnome/preferences_window/pages/applications_page/index.ts:12
+#: theme_my_gnome/preferences_window/pages/applications_page/index.ts:13
 msgid "Menu in alphabetical order"
 msgstr ""
 
-#: theme_my_gnome/preferences_window/pages/applications_page/index.ts:13
+#: theme_my_gnome/preferences_window/pages/applications_page/index.ts:14
 msgid "Sort the app grid alphabetically and keep your previous arrangement to restore later."
 msgstr ""
 
-#: theme_my_gnome/preferences_window/pages/applications_page/index.ts:20
+#: theme_my_gnome/preferences_window/pages/applications_page/index.ts:21
 msgid "Dash to Dock"
 msgstr ""
 
-#: theme_my_gnome/preferences_window/pages/applications_page/index.ts:21
+#: theme_my_gnome/preferences_window/pages/applications_page/index.ts:22
 msgid "Keep a dock with favorite and running apps visible on the desktop."
+msgstr ""
+
+#: theme_my_gnome/preferences_window/pages/applications_page/index.ts:28
+msgid "Dock position"
+msgstr ""
+
+#: theme_my_gnome/preferences_window/pages/applications_page/index.ts:28
+msgid "Left"
+msgstr ""
+
+#: theme_my_gnome/preferences_window/pages/applications_page/index.ts:28
+msgid "Right"
+msgstr ""
+
+#: theme_my_gnome/preferences_window/pages/applications_page/index.ts:28
+msgid "Bottom"
+msgstr ""
+
+#: theme_my_gnome/preferences_window/pages/applications_page/index.ts:33
+msgid "Auto-hide"
+msgstr ""
+
+#: theme_my_gnome/preferences_window/pages/applications_page/index.ts:34
+msgid "Reveal the dock when the pointer reaches the screen edge."
+msgstr ""
+
+#: theme_my_gnome/preferences_window/pages/applications_page/index.ts:41
+msgid "Icon size"
 msgstr ""
 
 #: theme_my_gnome/preferences_window/pages/backups_page/index.ts:13

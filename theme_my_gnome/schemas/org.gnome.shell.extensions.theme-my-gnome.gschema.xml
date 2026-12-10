@@ -58,6 +58,18 @@
       <default>false</default>
       <summary>Whether Theme My GNOME shows its native dock</summary>
     </key>
+    <key name="native-dock-position" type="s">
+      <default>'left'</default>
+      <summary>Screen edge used by the native dock</summary>
+    </key>
+    <key name="native-dock-auto-hide" type="b">
+      <default>false</default>
+      <summary>Whether the native dock hides until the pointer reaches the screen edge</summary>
+    </key>
+    <key name="native-dock-icon-size" type="i">
+      <default>48</default>
+      <summary>Icon size in the native dock</summary>
+    </key>
     <key name="original-app-picker-layout" type="s">
       <default>''</default>
       <summary>The app grid layout to restore when alphabetical order is disabled</summary>

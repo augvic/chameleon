@@ -75,6 +75,9 @@ export interface WindowBorderSettings {
 export interface ApplicationsSettings {
     alphabeticalMenu: boolean;
     dashToDock: boolean;
+    dockPosition: 'left' | 'right' | 'bottom';
+    dockAutoHide: boolean;
+    dockIconSize: number;
 }
 
 export const DEFAULT_WINDOW_RADIUS = 12;
@@ -116,7 +119,7 @@ export class Appearances {
             portals: { default: '', interfaces: {} },
             wallpaper: { desktop: '', lockScreen: '', loginScreen: '', fit: 'zoom' },
             windowBorders: { radius: DEFAULT_WINDOW_RADIUS, focused: [], unfocused: [] },
-            applications: { alphabeticalMenu: false, dashToDock: false },
+            applications: { alphabeticalMenu: false, dashToDock: false, dockPosition: 'left', dockAutoHide: false, dockIconSize: 48 },
         };
     }
 

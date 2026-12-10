@@ -57,6 +57,9 @@ export class AppearanceCodec {
                 applications: {
                     alphabetical_menu: appearance.applications.alphabeticalMenu,
                     dash_to_dock: appearance.applications.dashToDock,
+                    dock_position: appearance.applications.dockPosition,
+                    dock_auto_hide: appearance.applications.dockAutoHide,
+                    dock_icon_size: appearance.applications.dockIconSize,
                 },
             },
         };
@@ -99,7 +102,17 @@ export class AppearanceCodec {
         return {
             alphabeticalMenu: this.boolean(data, 'alphabetical_menu', fallback.alphabeticalMenu),
             dashToDock: this.boolean(data, 'dash_to_dock', fallback.dashToDock),
+            dockPosition: this.choice(data, 'dock_position', ['left', 'right', 'bottom'], fallback.dockPosition),
+            dockAutoHide: this.boolean(data, 'dock_auto_hide', fallback.dockAutoHide),
+            dockIconSize: this.dockIconSize(data, fallback.dockIconSize),
         };
+    }
+
+    dockIconSize(data: Mapping, fallback: number): number {
+        const value = this.number(data, 'dock_icon_size', fallback);
+        if (!Number.isInteger(value) || value < 24 || value > 64)
+            throw new ProfileFormatError("'dock_icon_size' must be an integer from 24 to 64.");
+        return value;
     }
 
     windowBorders(data: Mapping): WindowBorderSettings {
