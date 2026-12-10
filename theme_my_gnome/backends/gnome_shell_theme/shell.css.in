@@ -1,0 +1,2352 @@
+/* GNOME Shell's colors for its menus, dialogs, notifications, popups and widgets, from its dark style, with GNOME's
+   own selectors so its cascade is kept whole. Each gray is replaced by its place between the color scheme's background
+   (0) and text (1), which Theme My GNOME fills in. Built by tools/shell_template.js from GNOME Shell 51.2. */
+
+stage {
+  color: @TONE+1.000@; }
+
+.icon-button {
+  color: @TONE+1.000@;
+  background-color: st-mix(@TONE+1.000@, @TONE+0.000@, 9%); }
+
+.message .message-header .message-expand-button {
+  color: @TONE+1.000@;
+  background-color: st-mix(@TONE+1.000@, @TONE+0.000@, 9%); }
+
+.message .message-header .message-close-button {
+  color: @TONE+1.000@;
+  background-color: st-mix(@TONE+1.000@, @TONE+0.000@, 9%); }
+
+.message-notification-group .message-collapse-button {
+  color: @TONE+1.000@;
+  background-color: st-mix(@TONE+1.000@, @TONE+0.000@, 9%); }
+
+.calendar .calendar-month-header .pager-button {
+  color: @TONE+1.000@;
+  background-color: st-mix(@TONE+1.000@, @TONE+0.000@, 9%); }
+
+.button {
+  color: @TONE+1.000@;
+  background-color: st-mix(@TONE+1.000@, @TONE+0.000@, 9%); }
+
+.icon-button:focus {
+  color: @TONE+1.000@;
+  box-shadow: inset 0 0 0 2px st-transparentize(@ACCENT_INK@, 0.2) !important;
+  background-color: st-mix(@ACCENT_INK@, st-mix(@TONE+1.000@, @TONE+0.000@, 9%), 5%); }
+
+.message .message-header .message-expand-button:focus {
+  color: @TONE+1.000@;
+  box-shadow: inset 0 0 0 2px st-transparentize(@ACCENT_INK@, 0.2) !important;
+  background-color: st-mix(@ACCENT_INK@, st-mix(@TONE+1.000@, @TONE+0.000@, 9%), 5%); }
+
+.message .message-header .message-close-button:focus {
+  color: @TONE+1.000@;
+  box-shadow: inset 0 0 0 2px st-transparentize(@ACCENT_INK@, 0.2) !important;
+  background-color: st-mix(@ACCENT_INK@, st-mix(@TONE+1.000@, @TONE+0.000@, 9%), 5%); }
+
+.message-notification-group .message-collapse-button:focus {
+  color: @TONE+1.000@;
+  box-shadow: inset 0 0 0 2px st-transparentize(@ACCENT_INK@, 0.2) !important;
+  background-color: st-mix(@ACCENT_INK@, st-mix(@TONE+1.000@, @TONE+0.000@, 9%), 5%); }
+
+.calendar .calendar-month-header .pager-button:focus {
+  color: @TONE+1.000@;
+  box-shadow: inset 0 0 0 2px st-transparentize(@ACCENT_INK@, 0.2) !important;
+  background-color: st-mix(@ACCENT_INK@, st-mix(@TONE+1.000@, @TONE+0.000@, 9%), 5%); }
+
+.button:focus {
+  color: @TONE+1.000@;
+  box-shadow: inset 0 0 0 2px st-transparentize(@ACCENT_INK@, 0.2) !important;
+  background-color: st-mix(@ACCENT_INK@, st-mix(@TONE+1.000@, @TONE+0.000@, 9%), 5%); }
+
+.icon-button:focus:hover {
+  background-color: st-mix(@ACCENT_INK@, @SHADE@(st-mix(@TONE+1.000@, @TONE+0.000@, 9%), 4%), 5%); }
+
+.message .message-header .message-expand-button:focus:hover {
+  background-color: st-mix(@ACCENT_INK@, @SHADE@(st-mix(@TONE+1.000@, @TONE+0.000@, 9%), 4%), 5%); }
+
+.message .message-header .message-close-button:focus:hover {
+  background-color: st-mix(@ACCENT_INK@, @SHADE@(st-mix(@TONE+1.000@, @TONE+0.000@, 9%), 4%), 5%); }
+
+.message-notification-group .message-collapse-button:focus:hover {
+  background-color: st-mix(@ACCENT_INK@, @SHADE@(st-mix(@TONE+1.000@, @TONE+0.000@, 9%), 4%), 5%); }
+
+.calendar .calendar-month-header .pager-button:focus:hover {
+  background-color: st-mix(@ACCENT_INK@, @SHADE@(st-mix(@TONE+1.000@, @TONE+0.000@, 9%), 4%), 5%); }
+
+.button:focus:hover {
+  background-color: st-mix(@ACCENT_INK@, @SHADE@(st-mix(@TONE+1.000@, @TONE+0.000@, 9%), 4%), 5%); }
+
+.icon-button:hover {
+  color: @TONE+1.000@;
+  background-color: @SHADE@(st-mix(@TONE+1.000@, @TONE+0.000@, 9%), 4%); }
+
+.message .message-header .message-expand-button:hover {
+  color: @TONE+1.000@;
+  background-color: @SHADE@(st-mix(@TONE+1.000@, @TONE+0.000@, 9%), 4%); }
+
+.message .message-header .message-close-button:hover {
+  color: @TONE+1.000@;
+  background-color: @SHADE@(st-mix(@TONE+1.000@, @TONE+0.000@, 9%), 4%); }
+
+.message-notification-group .message-collapse-button:hover {
+  color: @TONE+1.000@;
+  background-color: @SHADE@(st-mix(@TONE+1.000@, @TONE+0.000@, 9%), 4%); }
+
+.calendar .calendar-month-header .pager-button:hover {
+  color: @TONE+1.000@;
+  background-color: @SHADE@(st-mix(@TONE+1.000@, @TONE+0.000@, 9%), 4%); }
+
+.button:hover {
+  color: @TONE+1.000@;
+  background-color: @SHADE@(st-mix(@TONE+1.000@, @TONE+0.000@, 9%), 4%); }
+
+.icon-button:insensitive {
+  color: st-transparentize(@TONE+1.000@, 0.5);
+  background-color: @DEEPEN@(st-mix(@TONE+1.000@, @TONE+0.000@, 9%), 3%); }
+
+.message .message-header .message-expand-button:insensitive {
+  color: st-transparentize(@TONE+1.000@, 0.5);
+  background-color: @DEEPEN@(st-mix(@TONE+1.000@, @TONE+0.000@, 9%), 3%); }
+
+.message .message-header .message-close-button:insensitive {
+  color: st-transparentize(@TONE+1.000@, 0.5);
+  background-color: @DEEPEN@(st-mix(@TONE+1.000@, @TONE+0.000@, 9%), 3%); }
+
+.message-notification-group .message-collapse-button:insensitive {
+  color: st-transparentize(@TONE+1.000@, 0.5);
+  background-color: @DEEPEN@(st-mix(@TONE+1.000@, @TONE+0.000@, 9%), 3%); }
+
+.calendar .calendar-month-header .pager-button:insensitive {
+  color: st-transparentize(@TONE+1.000@, 0.5);
+  background-color: @DEEPEN@(st-mix(@TONE+1.000@, @TONE+0.000@, 9%), 3%); }
+
+.button:insensitive {
+  color: st-transparentize(@TONE+1.000@, 0.5);
+  background-color: @DEEPEN@(st-mix(@TONE+1.000@, @TONE+0.000@, 9%), 3%); }
+
+.icon-button:selected {
+  color: @TONE+1.000@;
+  background-color: @SHADE@(st-mix(@TONE+1.000@, @TONE+0.000@, 9%), 9%); }
+
+.message .message-header .message-expand-button:selected {
+  color: @TONE+1.000@;
+  background-color: @SHADE@(st-mix(@TONE+1.000@, @TONE+0.000@, 9%), 9%); }
+
+.message .message-header .message-close-button:selected {
+  color: @TONE+1.000@;
+  background-color: @SHADE@(st-mix(@TONE+1.000@, @TONE+0.000@, 9%), 9%); }
+
+.message-notification-group .message-collapse-button:selected {
+  color: @TONE+1.000@;
+  background-color: @SHADE@(st-mix(@TONE+1.000@, @TONE+0.000@, 9%), 9%); }
+
+.calendar .calendar-month-header .pager-button:selected {
+  color: @TONE+1.000@;
+  background-color: @SHADE@(st-mix(@TONE+1.000@, @TONE+0.000@, 9%), 9%); }
+
+.button:selected {
+  color: @TONE+1.000@;
+  background-color: @SHADE@(st-mix(@TONE+1.000@, @TONE+0.000@, 9%), 9%); }
+
+.icon-button:active {
+  color: @TONE+1.000@;
+  background-color: @SHADE@(st-mix(@TONE+1.000@, @TONE+0.000@, 9%), 9%); }
+
+.message .message-header .message-expand-button:active {
+  color: @TONE+1.000@;
+  background-color: @SHADE@(st-mix(@TONE+1.000@, @TONE+0.000@, 9%), 9%); }
+
+.message .message-header .message-close-button:active {
+  color: @TONE+1.000@;
+  background-color: @SHADE@(st-mix(@TONE+1.000@, @TONE+0.000@, 9%), 9%); }
+
+.message-notification-group .message-collapse-button:active {
+  color: @TONE+1.000@;
+  background-color: @SHADE@(st-mix(@TONE+1.000@, @TONE+0.000@, 9%), 9%); }
+
+.calendar .calendar-month-header .pager-button:active {
+  color: @TONE+1.000@;
+  background-color: @SHADE@(st-mix(@TONE+1.000@, @TONE+0.000@, 9%), 9%); }
+
+.button:active {
+  color: @TONE+1.000@;
+  background-color: @SHADE@(st-mix(@TONE+1.000@, @TONE+0.000@, 9%), 9%); }
+
+.icon-button:selected:hover {
+  background-color: @SHADE@(@SHADE@(st-mix(@TONE+1.000@, @TONE+0.000@, 9%), 9%), 4%); }
+
+.message .message-header .message-expand-button:selected:hover {
+  background-color: @SHADE@(@SHADE@(st-mix(@TONE+1.000@, @TONE+0.000@, 9%), 9%), 4%); }
+
+.message .message-header .message-close-button:selected:hover {
+  background-color: @SHADE@(@SHADE@(st-mix(@TONE+1.000@, @TONE+0.000@, 9%), 9%), 4%); }
+
+.message-notification-group .message-collapse-button:selected:hover {
+  background-color: @SHADE@(@SHADE@(st-mix(@TONE+1.000@, @TONE+0.000@, 9%), 9%), 4%); }
+
+.calendar .calendar-month-header .pager-button:selected:hover {
+  background-color: @SHADE@(@SHADE@(st-mix(@TONE+1.000@, @TONE+0.000@, 9%), 9%), 4%); }
+
+.button:selected:hover {
+  background-color: @SHADE@(@SHADE@(st-mix(@TONE+1.000@, @TONE+0.000@, 9%), 9%), 4%); }
+
+.icon-button:active:hover {
+  background-color: @SHADE@(@SHADE@(st-mix(@TONE+1.000@, @TONE+0.000@, 9%), 9%), 4%); }
+
+.message .message-header .message-expand-button:active:hover {
+  background-color: @SHADE@(@SHADE@(st-mix(@TONE+1.000@, @TONE+0.000@, 9%), 9%), 4%); }
+
+.message .message-header .message-close-button:active:hover {
+  background-color: @SHADE@(@SHADE@(st-mix(@TONE+1.000@, @TONE+0.000@, 9%), 9%), 4%); }
+
+.message-notification-group .message-collapse-button:active:hover {
+  background-color: @SHADE@(@SHADE@(st-mix(@TONE+1.000@, @TONE+0.000@, 9%), 9%), 4%); }
+
+.calendar .calendar-month-header .pager-button:active:hover {
+  background-color: @SHADE@(@SHADE@(st-mix(@TONE+1.000@, @TONE+0.000@, 9%), 9%), 4%); }
+
+.button:active:hover {
+  background-color: @SHADE@(@SHADE@(st-mix(@TONE+1.000@, @TONE+0.000@, 9%), 9%), 4%); }
+
+.icon-button:selected:focus {
+  background-color: st-mix(@ACCENT_INK@, @SHADE@(st-mix(@TONE+1.000@, @TONE+0.000@, 9%), 9%), 5%); }
+
+.message .message-header .message-expand-button:selected:focus {
+  background-color: st-mix(@ACCENT_INK@, @SHADE@(st-mix(@TONE+1.000@, @TONE+0.000@, 9%), 9%), 5%); }
+
+.message .message-header .message-close-button:selected:focus {
+  background-color: st-mix(@ACCENT_INK@, @SHADE@(st-mix(@TONE+1.000@, @TONE+0.000@, 9%), 9%), 5%); }
+
+.message-notification-group .message-collapse-button:selected:focus {
+  background-color: st-mix(@ACCENT_INK@, @SHADE@(st-mix(@TONE+1.000@, @TONE+0.000@, 9%), 9%), 5%); }
+
+.calendar .calendar-month-header .pager-button:selected:focus {
+  background-color: st-mix(@ACCENT_INK@, @SHADE@(st-mix(@TONE+1.000@, @TONE+0.000@, 9%), 9%), 5%); }
+
+.button:selected:focus {
+  background-color: st-mix(@ACCENT_INK@, @SHADE@(st-mix(@TONE+1.000@, @TONE+0.000@, 9%), 9%), 5%); }
+
+.icon-button:active:focus {
+  background-color: st-mix(@ACCENT_INK@, @SHADE@(st-mix(@TONE+1.000@, @TONE+0.000@, 9%), 9%), 5%); }
+
+.message .message-header .message-expand-button:active:focus {
+  background-color: st-mix(@ACCENT_INK@, @SHADE@(st-mix(@TONE+1.000@, @TONE+0.000@, 9%), 9%), 5%); }
+
+.message .message-header .message-close-button:active:focus {
+  background-color: st-mix(@ACCENT_INK@, @SHADE@(st-mix(@TONE+1.000@, @TONE+0.000@, 9%), 9%), 5%); }
+
+.message-notification-group .message-collapse-button:active:focus {
+  background-color: st-mix(@ACCENT_INK@, @SHADE@(st-mix(@TONE+1.000@, @TONE+0.000@, 9%), 9%), 5%); }
+
+.calendar .calendar-month-header .pager-button:active:focus {
+  background-color: st-mix(@ACCENT_INK@, @SHADE@(st-mix(@TONE+1.000@, @TONE+0.000@, 9%), 9%), 5%); }
+
+.button:active:focus {
+  background-color: st-mix(@ACCENT_INK@, @SHADE@(st-mix(@TONE+1.000@, @TONE+0.000@, 9%), 9%), 5%); }
+
+.icon-button:checked {
+  color: @TONE+1.000@;
+  background-color: @SHADE@(st-mix(@TONE+1.000@, @TONE+0.000@, 9%), 8%); }
+
+.message .message-header .message-expand-button:checked {
+  color: @TONE+1.000@;
+  background-color: @SHADE@(st-mix(@TONE+1.000@, @TONE+0.000@, 9%), 8%); }
+
+.message .message-header .message-close-button:checked {
+  color: @TONE+1.000@;
+  background-color: @SHADE@(st-mix(@TONE+1.000@, @TONE+0.000@, 9%), 8%); }
+
+.message-notification-group .message-collapse-button:checked {
+  color: @TONE+1.000@;
+  background-color: @SHADE@(st-mix(@TONE+1.000@, @TONE+0.000@, 9%), 8%); }
+
+.calendar .calendar-month-header .pager-button:checked {
+  color: @TONE+1.000@;
+  background-color: @SHADE@(st-mix(@TONE+1.000@, @TONE+0.000@, 9%), 8%); }
+
+.button:checked {
+  color: @TONE+1.000@;
+  background-color: @SHADE@(st-mix(@TONE+1.000@, @TONE+0.000@, 9%), 8%); }
+
+.icon-button:checked:hover {
+  background-color: @SHADE@(@SHADE@(st-mix(@TONE+1.000@, @TONE+0.000@, 9%), 8%), 4%); }
+
+.message .message-header .message-expand-button:checked:hover {
+  background-color: @SHADE@(@SHADE@(st-mix(@TONE+1.000@, @TONE+0.000@, 9%), 8%), 4%); }
+
+.message .message-header .message-close-button:checked:hover {
+  background-color: @SHADE@(@SHADE@(st-mix(@TONE+1.000@, @TONE+0.000@, 9%), 8%), 4%); }
+
+.message-notification-group .message-collapse-button:checked:hover {
+  background-color: @SHADE@(@SHADE@(st-mix(@TONE+1.000@, @TONE+0.000@, 9%), 8%), 4%); }
+
+.calendar .calendar-month-header .pager-button:checked:hover {
+  background-color: @SHADE@(@SHADE@(st-mix(@TONE+1.000@, @TONE+0.000@, 9%), 8%), 4%); }
+
+.button:checked:hover {
+  background-color: @SHADE@(@SHADE@(st-mix(@TONE+1.000@, @TONE+0.000@, 9%), 8%), 4%); }
+
+.icon-button:checked:active {
+  background-color: @SHADE@(@SHADE@(st-mix(@TONE+1.000@, @TONE+0.000@, 9%), 8%), 9%); }
+
+.message .message-header .message-expand-button:checked:active {
+  background-color: @SHADE@(@SHADE@(st-mix(@TONE+1.000@, @TONE+0.000@, 9%), 8%), 9%); }
+
+.message .message-header .message-close-button:checked:active {
+  background-color: @SHADE@(@SHADE@(st-mix(@TONE+1.000@, @TONE+0.000@, 9%), 8%), 9%); }
+
+.message-notification-group .message-collapse-button:checked:active {
+  background-color: @SHADE@(@SHADE@(st-mix(@TONE+1.000@, @TONE+0.000@, 9%), 8%), 9%); }
+
+.calendar .calendar-month-header .pager-button:checked:active {
+  background-color: @SHADE@(@SHADE@(st-mix(@TONE+1.000@, @TONE+0.000@, 9%), 8%), 9%); }
+
+.button:checked:active {
+  background-color: @SHADE@(@SHADE@(st-mix(@TONE+1.000@, @TONE+0.000@, 9%), 8%), 9%); }
+
+.calendar .calendar-day-heading {
+  color: @TONE+1.000@;
+  background-color: @TONE+0.000@; }
+
+.calendar .calendar-day {
+  color: @TONE+1.000@;
+  background-color: @TONE+0.000@; }
+
+.calendar .calendar-month-header .calendar-month-label {
+  color: @TONE+1.000@;
+  background-color: @TONE+0.000@; }
+
+.icon-button.flat {
+  color: @TONE+1.000@;
+  background-color: @TONE+0.000@; }
+
+.message .message-header .flat.message-expand-button {
+  color: @TONE+1.000@;
+  background-color: @TONE+0.000@; }
+
+.message .message-header .flat.message-close-button {
+  color: @TONE+1.000@;
+  background-color: @TONE+0.000@; }
+
+.message-notification-group .flat.message-collapse-button {
+  color: @TONE+1.000@;
+  background-color: @TONE+0.000@; }
+
+.calendar .calendar-month-header .pager-button {
+  color: @TONE+1.000@;
+  background-color: @TONE+0.000@; }
+
+.button.flat {
+  color: @TONE+1.000@;
+  background-color: @TONE+0.000@; }
+
+.calendar .calendar-day-heading:focus {
+  color: @TONE+1.000@;
+  box-shadow: inset 0 0 0 2px st-transparentize(@ACCENT_INK@, 0.2) !important;
+  background-color: st-mix(@ACCENT_INK@, rgba(@TONE_RGB+0.000@, 0.25), 5%); }
+
+.calendar .calendar-day:focus {
+  color: @TONE+1.000@;
+  box-shadow: inset 0 0 0 2px st-transparentize(@ACCENT_INK@, 0.2) !important;
+  background-color: st-mix(@ACCENT_INK@, rgba(@TONE_RGB+0.000@, 0.25), 5%); }
+
+.calendar .calendar-month-header .calendar-month-label:focus {
+  color: @TONE+1.000@;
+  box-shadow: inset 0 0 0 2px st-transparentize(@ACCENT_INK@, 0.2) !important;
+  background-color: st-mix(@ACCENT_INK@, rgba(@TONE_RGB+0.000@, 0.25), 5%); }
+
+.icon-button.flat:focus {
+  color: @TONE+1.000@;
+  box-shadow: inset 0 0 0 2px st-transparentize(@ACCENT_INK@, 0.2) !important;
+  background-color: st-mix(@ACCENT_INK@, rgba(@TONE_RGB+0.000@, 0.25), 5%); }
+
+.message .message-header .flat.message-expand-button:focus {
+  color: @TONE+1.000@;
+  box-shadow: inset 0 0 0 2px st-transparentize(@ACCENT_INK@, 0.2) !important;
+  background-color: st-mix(@ACCENT_INK@, rgba(@TONE_RGB+0.000@, 0.25), 5%); }
+
+.message .message-header .flat.message-close-button:focus {
+  color: @TONE+1.000@;
+  box-shadow: inset 0 0 0 2px st-transparentize(@ACCENT_INK@, 0.2) !important;
+  background-color: st-mix(@ACCENT_INK@, rgba(@TONE_RGB+0.000@, 0.25), 5%); }
+
+.message-notification-group .flat.message-collapse-button:focus {
+  color: @TONE+1.000@;
+  box-shadow: inset 0 0 0 2px st-transparentize(@ACCENT_INK@, 0.2) !important;
+  background-color: st-mix(@ACCENT_INK@, rgba(@TONE_RGB+0.000@, 0.25), 5%); }
+
+.calendar .calendar-month-header .pager-button:focus {
+  color: @TONE+1.000@;
+  box-shadow: inset 0 0 0 2px st-transparentize(@ACCENT_INK@, 0.2) !important;
+  background-color: st-mix(@ACCENT_INK@, rgba(@TONE_RGB+0.000@, 0.25), 5%); }
+
+.button.flat:focus {
+  color: @TONE+1.000@;
+  box-shadow: inset 0 0 0 2px st-transparentize(@ACCENT_INK@, 0.2) !important;
+  background-color: st-mix(@ACCENT_INK@, rgba(@TONE_RGB+0.000@, 0.25), 5%); }
+
+.calendar .calendar-day-heading:focus:hover {
+  background-color: st-mix(@ACCENT_INK@, @SHADE@(@TONE+0.000@, 7%), 5%); }
+
+.calendar .calendar-day:focus:hover {
+  background-color: st-mix(@ACCENT_INK@, @SHADE@(@TONE+0.000@, 7%), 5%); }
+
+.calendar .calendar-month-header .calendar-month-label:focus:hover {
+  background-color: st-mix(@ACCENT_INK@, @SHADE@(@TONE+0.000@, 7%), 5%); }
+
+.icon-button.flat:focus:hover {
+  background-color: st-mix(@ACCENT_INK@, @SHADE@(@TONE+0.000@, 7%), 5%); }
+
+.message .message-header .flat.message-expand-button:focus:hover {
+  background-color: st-mix(@ACCENT_INK@, @SHADE@(@TONE+0.000@, 7%), 5%); }
+
+.message .message-header .flat.message-close-button:focus:hover {
+  background-color: st-mix(@ACCENT_INK@, @SHADE@(@TONE+0.000@, 7%), 5%); }
+
+.message-notification-group .flat.message-collapse-button:focus:hover {
+  background-color: st-mix(@ACCENT_INK@, @SHADE@(@TONE+0.000@, 7%), 5%); }
+
+.calendar .calendar-month-header .pager-button:focus:hover {
+  background-color: st-mix(@ACCENT_INK@, @SHADE@(@TONE+0.000@, 7%), 5%); }
+
+.button.flat:focus:hover {
+  background-color: st-mix(@ACCENT_INK@, @SHADE@(@TONE+0.000@, 7%), 5%); }
+
+.calendar .calendar-day-heading:hover {
+  color: @TONE+1.000@;
+  background-color: @SHADE@(@TONE+0.000@, 7%); }
+
+.calendar .calendar-day:hover {
+  color: @TONE+1.000@;
+  background-color: @SHADE@(@TONE+0.000@, 7%); }
+
+.calendar .calendar-month-header .calendar-month-label:hover {
+  color: @TONE+1.000@;
+  background-color: @SHADE@(@TONE+0.000@, 7%); }
+
+.icon-button.flat:hover {
+  color: @TONE+1.000@;
+  background-color: @SHADE@(@TONE+0.000@, 7%); }
+
+.message .message-header .flat.message-expand-button:hover {
+  color: @TONE+1.000@;
+  background-color: @SHADE@(@TONE+0.000@, 7%); }
+
+.message .message-header .flat.message-close-button:hover {
+  color: @TONE+1.000@;
+  background-color: @SHADE@(@TONE+0.000@, 7%); }
+
+.message-notification-group .flat.message-collapse-button:hover {
+  color: @TONE+1.000@;
+  background-color: @SHADE@(@TONE+0.000@, 7%); }
+
+.calendar .calendar-month-header .pager-button:hover {
+  color: @TONE+1.000@;
+  background-color: @SHADE@(@TONE+0.000@, 7%); }
+
+.button.flat:hover {
+  color: @TONE+1.000@;
+  background-color: @SHADE@(@TONE+0.000@, 7%); }
+
+.calendar .calendar-day-heading:insensitive {
+  color: st-transparentize(@TONE+1.000@, 0.5);
+  background-color: @TONE+0.000@; }
+
+.calendar .calendar-day:insensitive {
+  color: st-transparentize(@TONE+1.000@, 0.5);
+  background-color: @TONE+0.000@; }
+
+.calendar .calendar-month-header .calendar-month-label:insensitive {
+  color: st-transparentize(@TONE+1.000@, 0.5);
+  background-color: @TONE+0.000@; }
+
+.icon-button.flat:insensitive {
+  color: st-transparentize(@TONE+1.000@, 0.5);
+  background-color: @TONE+0.000@; }
+
+.message .message-header .flat.message-expand-button:insensitive {
+  color: st-transparentize(@TONE+1.000@, 0.5);
+  background-color: @TONE+0.000@; }
+
+.message .message-header .flat.message-close-button:insensitive {
+  color: st-transparentize(@TONE+1.000@, 0.5);
+  background-color: @TONE+0.000@; }
+
+.message-notification-group .flat.message-collapse-button:insensitive {
+  color: st-transparentize(@TONE+1.000@, 0.5);
+  background-color: @TONE+0.000@; }
+
+.calendar .calendar-month-header .pager-button:insensitive {
+  color: st-transparentize(@TONE+1.000@, 0.5);
+  background-color: @TONE+0.000@; }
+
+.button.flat:insensitive {
+  color: st-transparentize(@TONE+1.000@, 0.5);
+  background-color: @TONE+0.000@; }
+
+.calendar .calendar-day-heading:selected {
+  color: @TONE+1.000@;
+  background-color: @SHADE@(@TONE+0.000@, 9%); }
+
+.calendar .calendar-day:selected {
+  color: @TONE+1.000@;
+  background-color: @SHADE@(@TONE+0.000@, 9%); }
+
+.calendar .calendar-month-header .calendar-month-label:selected {
+  color: @TONE+1.000@;
+  background-color: @SHADE@(@TONE+0.000@, 9%); }
+
+.icon-button.flat:selected {
+  color: @TONE+1.000@;
+  background-color: @SHADE@(@TONE+0.000@, 9%); }
+
+.message .message-header .flat.message-expand-button:selected {
+  color: @TONE+1.000@;
+  background-color: @SHADE@(@TONE+0.000@, 9%); }
+
+.message .message-header .flat.message-close-button:selected {
+  color: @TONE+1.000@;
+  background-color: @SHADE@(@TONE+0.000@, 9%); }
+
+.message-notification-group .flat.message-collapse-button:selected {
+  color: @TONE+1.000@;
+  background-color: @SHADE@(@TONE+0.000@, 9%); }
+
+.calendar .calendar-month-header .pager-button:selected {
+  color: @TONE+1.000@;
+  background-color: @SHADE@(@TONE+0.000@, 9%); }
+
+.button.flat:selected {
+  color: @TONE+1.000@;
+  background-color: @SHADE@(@TONE+0.000@, 9%); }
+
+.calendar .calendar-day-heading:active {
+  color: @TONE+1.000@;
+  background-color: @SHADE@(@TONE+0.000@, 9%); }
+
+.calendar .calendar-day:active {
+  color: @TONE+1.000@;
+  background-color: @SHADE@(@TONE+0.000@, 9%); }
+
+.calendar .calendar-month-header .calendar-month-label:active {
+  color: @TONE+1.000@;
+  background-color: @SHADE@(@TONE+0.000@, 9%); }
+
+.icon-button.flat:active {
+  color: @TONE+1.000@;
+  background-color: @SHADE@(@TONE+0.000@, 9%); }
+
+.message .message-header .flat.message-expand-button:active {
+  color: @TONE+1.000@;
+  background-color: @SHADE@(@TONE+0.000@, 9%); }
+
+.message .message-header .flat.message-close-button:active {
+  color: @TONE+1.000@;
+  background-color: @SHADE@(@TONE+0.000@, 9%); }
+
+.message-notification-group .flat.message-collapse-button:active {
+  color: @TONE+1.000@;
+  background-color: @SHADE@(@TONE+0.000@, 9%); }
+
+.calendar .calendar-month-header .pager-button:active {
+  color: @TONE+1.000@;
+  background-color: @SHADE@(@TONE+0.000@, 9%); }
+
+.button.flat:active {
+  color: @TONE+1.000@;
+  background-color: @SHADE@(@TONE+0.000@, 9%); }
+
+.calendar .calendar-day-heading:selected:hover {
+  background-color: @SHADE@(@SHADE@(@TONE+0.000@, 9%), 7%); }
+
+.calendar .calendar-day:selected:hover {
+  background-color: @SHADE@(@SHADE@(@TONE+0.000@, 9%), 7%); }
+
+.calendar .calendar-month-header .calendar-month-label:selected:hover {
+  background-color: @SHADE@(@SHADE@(@TONE+0.000@, 9%), 7%); }
+
+.icon-button.flat:selected:hover {
+  background-color: @SHADE@(@SHADE@(@TONE+0.000@, 9%), 7%); }
+
+.message .message-header .flat.message-expand-button:selected:hover {
+  background-color: @SHADE@(@SHADE@(@TONE+0.000@, 9%), 7%); }
+
+.message .message-header .flat.message-close-button:selected:hover {
+  background-color: @SHADE@(@SHADE@(@TONE+0.000@, 9%), 7%); }
+
+.message-notification-group .flat.message-collapse-button:selected:hover {
+  background-color: @SHADE@(@SHADE@(@TONE+0.000@, 9%), 7%); }
+
+.calendar .calendar-month-header .pager-button:selected:hover {
+  background-color: @SHADE@(@SHADE@(@TONE+0.000@, 9%), 7%); }
+
+.button.flat:selected:hover {
+  background-color: @SHADE@(@SHADE@(@TONE+0.000@, 9%), 7%); }
+
+.calendar .calendar-day-heading:active:hover {
+  background-color: @SHADE@(@SHADE@(@TONE+0.000@, 9%), 7%); }
+
+.calendar .calendar-day:active:hover {
+  background-color: @SHADE@(@SHADE@(@TONE+0.000@, 9%), 7%); }
+
+.calendar .calendar-month-header .calendar-month-label:active:hover {
+  background-color: @SHADE@(@SHADE@(@TONE+0.000@, 9%), 7%); }
+
+.icon-button.flat:active:hover {
+  background-color: @SHADE@(@SHADE@(@TONE+0.000@, 9%), 7%); }
+
+.message .message-header .flat.message-expand-button:active:hover {
+  background-color: @SHADE@(@SHADE@(@TONE+0.000@, 9%), 7%); }
+
+.message .message-header .flat.message-close-button:active:hover {
+  background-color: @SHADE@(@SHADE@(@TONE+0.000@, 9%), 7%); }
+
+.message-notification-group .flat.message-collapse-button:active:hover {
+  background-color: @SHADE@(@SHADE@(@TONE+0.000@, 9%), 7%); }
+
+.calendar .calendar-month-header .pager-button:active:hover {
+  background-color: @SHADE@(@SHADE@(@TONE+0.000@, 9%), 7%); }
+
+.button.flat:active:hover {
+  background-color: @SHADE@(@SHADE@(@TONE+0.000@, 9%), 7%); }
+
+.calendar .calendar-day-heading:selected:focus {
+  background-color: st-mix(@ACCENT_INK@, @SHADE@(@TONE+0.000@, 9%), 5%); }
+
+.calendar .calendar-day:selected:focus {
+  background-color: st-mix(@ACCENT_INK@, @SHADE@(@TONE+0.000@, 9%), 5%); }
+
+.calendar .calendar-month-header .calendar-month-label:selected:focus {
+  background-color: st-mix(@ACCENT_INK@, @SHADE@(@TONE+0.000@, 9%), 5%); }
+
+.icon-button.flat:selected:focus {
+  background-color: st-mix(@ACCENT_INK@, @SHADE@(@TONE+0.000@, 9%), 5%); }
+
+.message .message-header .flat.message-expand-button:selected:focus {
+  background-color: st-mix(@ACCENT_INK@, @SHADE@(@TONE+0.000@, 9%), 5%); }
+
+.message .message-header .flat.message-close-button:selected:focus {
+  background-color: st-mix(@ACCENT_INK@, @SHADE@(@TONE+0.000@, 9%), 5%); }
+
+.message-notification-group .flat.message-collapse-button:selected:focus {
+  background-color: st-mix(@ACCENT_INK@, @SHADE@(@TONE+0.000@, 9%), 5%); }
+
+.calendar .calendar-month-header .pager-button:selected:focus {
+  background-color: st-mix(@ACCENT_INK@, @SHADE@(@TONE+0.000@, 9%), 5%); }
+
+.button.flat:selected:focus {
+  background-color: st-mix(@ACCENT_INK@, @SHADE@(@TONE+0.000@, 9%), 5%); }
+
+.calendar .calendar-day-heading:active:focus {
+  background-color: st-mix(@ACCENT_INK@, @SHADE@(@TONE+0.000@, 9%), 5%); }
+
+.calendar .calendar-day:active:focus {
+  background-color: st-mix(@ACCENT_INK@, @SHADE@(@TONE+0.000@, 9%), 5%); }
+
+.calendar .calendar-month-header .calendar-month-label:active:focus {
+  background-color: st-mix(@ACCENT_INK@, @SHADE@(@TONE+0.000@, 9%), 5%); }
+
+.icon-button.flat:active:focus {
+  background-color: st-mix(@ACCENT_INK@, @SHADE@(@TONE+0.000@, 9%), 5%); }
+
+.message .message-header .flat.message-expand-button:active:focus {
+  background-color: st-mix(@ACCENT_INK@, @SHADE@(@TONE+0.000@, 9%), 5%); }
+
+.message .message-header .flat.message-close-button:active:focus {
+  background-color: st-mix(@ACCENT_INK@, @SHADE@(@TONE+0.000@, 9%), 5%); }
+
+.message-notification-group .flat.message-collapse-button:active:focus {
+  background-color: st-mix(@ACCENT_INK@, @SHADE@(@TONE+0.000@, 9%), 5%); }
+
+.calendar .calendar-month-header .pager-button:active:focus {
+  background-color: st-mix(@ACCENT_INK@, @SHADE@(@TONE+0.000@, 9%), 5%); }
+
+.button.flat:active:focus {
+  background-color: st-mix(@ACCENT_INK@, @SHADE@(@TONE+0.000@, 9%), 5%); }
+
+.calendar .calendar-day-heading:checked {
+  color: @TONE+1.000@;
+  background-color: @SHADE@(@TONE+0.000@, 8%); }
+
+.calendar .calendar-day:checked {
+  color: @TONE+1.000@;
+  background-color: @SHADE@(@TONE+0.000@, 8%); }
+
+.calendar .calendar-month-header .calendar-month-label:checked {
+  color: @TONE+1.000@;
+  background-color: @SHADE@(@TONE+0.000@, 8%); }
+
+.icon-button.flat:checked {
+  color: @TONE+1.000@;
+  background-color: @SHADE@(@TONE+0.000@, 8%); }
+
+.message .message-header .flat.message-expand-button:checked {
+  color: @TONE+1.000@;
+  background-color: @SHADE@(@TONE+0.000@, 8%); }
+
+.message .message-header .flat.message-close-button:checked {
+  color: @TONE+1.000@;
+  background-color: @SHADE@(@TONE+0.000@, 8%); }
+
+.message-notification-group .flat.message-collapse-button:checked {
+  color: @TONE+1.000@;
+  background-color: @SHADE@(@TONE+0.000@, 8%); }
+
+.calendar .calendar-month-header .pager-button:checked {
+  color: @TONE+1.000@;
+  background-color: @SHADE@(@TONE+0.000@, 8%); }
+
+.button.flat:checked {
+  color: @TONE+1.000@;
+  background-color: @SHADE@(@TONE+0.000@, 8%); }
+
+.calendar .calendar-day-heading:checked:hover {
+  background-color: @SHADE@(@SHADE@(@TONE+0.000@, 8%), 7%); }
+
+.calendar .calendar-day:checked:hover {
+  background-color: @SHADE@(@SHADE@(@TONE+0.000@, 8%), 7%); }
+
+.calendar .calendar-month-header .calendar-month-label:checked:hover {
+  background-color: @SHADE@(@SHADE@(@TONE+0.000@, 8%), 7%); }
+
+.icon-button.flat:checked:hover {
+  background-color: @SHADE@(@SHADE@(@TONE+0.000@, 8%), 7%); }
+
+.message .message-header .flat.message-expand-button:checked:hover {
+  background-color: @SHADE@(@SHADE@(@TONE+0.000@, 8%), 7%); }
+
+.message .message-header .flat.message-close-button:checked:hover {
+  background-color: @SHADE@(@SHADE@(@TONE+0.000@, 8%), 7%); }
+
+.message-notification-group .flat.message-collapse-button:checked:hover {
+  background-color: @SHADE@(@SHADE@(@TONE+0.000@, 8%), 7%); }
+
+.calendar .calendar-month-header .pager-button:checked:hover {
+  background-color: @SHADE@(@SHADE@(@TONE+0.000@, 8%), 7%); }
+
+.button.flat:checked:hover {
+  background-color: @SHADE@(@SHADE@(@TONE+0.000@, 8%), 7%); }
+
+.calendar .calendar-day-heading:checked:active {
+  background-color: @SHADE@(@SHADE@(@TONE+0.000@, 8%), 9%); }
+
+.calendar .calendar-day:checked:active {
+  background-color: @SHADE@(@SHADE@(@TONE+0.000@, 8%), 9%); }
+
+.calendar .calendar-month-header .calendar-month-label:checked:active {
+  background-color: @SHADE@(@SHADE@(@TONE+0.000@, 8%), 9%); }
+
+.icon-button.flat:checked:active {
+  background-color: @SHADE@(@SHADE@(@TONE+0.000@, 8%), 9%); }
+
+.message .message-header .flat.message-expand-button:checked:active {
+  background-color: @SHADE@(@SHADE@(@TONE+0.000@, 8%), 9%); }
+
+.message .message-header .flat.message-close-button:checked:active {
+  background-color: @SHADE@(@SHADE@(@TONE+0.000@, 8%), 9%); }
+
+.message-notification-group .flat.message-collapse-button:checked:active {
+  background-color: @SHADE@(@SHADE@(@TONE+0.000@, 8%), 9%); }
+
+.calendar .calendar-month-header .pager-button:checked:active {
+  background-color: @SHADE@(@SHADE@(@TONE+0.000@, 8%), 9%); }
+
+.button.flat:checked:active {
+  background-color: @SHADE@(@SHADE@(@TONE+0.000@, 8%), 9%); }
+
+.keyboard-brightness-level .button:checked {
+  color: -st-accent-fg-color;
+  background-color: -st-accent-color; }
+
+.quick-toggle:checked {
+  color: -st-accent-fg-color;
+  background-color: -st-accent-color; }
+
+.calendar .calendar-day.calendar-today {
+  color: -st-accent-fg-color;
+  background-color: -st-accent-color; }
+
+.icon-button.default {
+  color: -st-accent-fg-color;
+  background-color: -st-accent-color; }
+
+.message .message-header .default.message-expand-button {
+  color: -st-accent-fg-color;
+  background-color: -st-accent-color; }
+
+.message .message-header .default.message-close-button {
+  color: -st-accent-fg-color;
+  background-color: -st-accent-color; }
+
+.message-notification-group .default.message-collapse-button {
+  color: -st-accent-fg-color;
+  background-color: -st-accent-color; }
+
+.calendar .calendar-month-header .default.pager-button {
+  color: -st-accent-fg-color;
+  background-color: -st-accent-color; }
+
+.button.default {
+  color: -st-accent-fg-color;
+  background-color: -st-accent-color; }
+
+.keyboard-brightness-level .button:focus:checked {
+  color: -st-accent-fg-color;
+  box-shadow: inset 0 0 0 2px st-transparentize(@ACCENT_INK@, 0.2) !important;
+  box-shadow: inset 0 0 0 2px st-transparentize(@SHADE@(-st-accent-color, 30%), 0.2) !important;
+  background-color: st-mix(@ACCENT_INK@, -st-accent-color, 5%); }
+
+.quick-toggle:focus:checked {
+  color: -st-accent-fg-color;
+  box-shadow: inset 0 0 0 2px st-transparentize(@ACCENT_INK@, 0.2) !important;
+  box-shadow: inset 0 0 0 2px st-transparentize(@SHADE@(-st-accent-color, 30%), 0.2) !important;
+  background-color: st-mix(@ACCENT_INK@, -st-accent-color, 5%); }
+
+.calendar .calendar-day.calendar-today:focus {
+  color: -st-accent-fg-color;
+  box-shadow: inset 0 0 0 2px st-transparentize(@ACCENT_INK@, 0.2) !important;
+  box-shadow: inset 0 0 0 2px st-transparentize(@SHADE@(-st-accent-color, 30%), 0.2) !important;
+  background-color: st-mix(@ACCENT_INK@, -st-accent-color, 5%); }
+
+.icon-button.default:focus {
+  color: -st-accent-fg-color;
+  box-shadow: inset 0 0 0 2px st-transparentize(@ACCENT_INK@, 0.2) !important;
+  box-shadow: inset 0 0 0 2px st-transparentize(@SHADE@(-st-accent-color, 30%), 0.2) !important;
+  background-color: st-mix(@ACCENT_INK@, -st-accent-color, 5%); }
+
+.message .message-header .default.message-expand-button:focus {
+  color: -st-accent-fg-color;
+  box-shadow: inset 0 0 0 2px st-transparentize(@ACCENT_INK@, 0.2) !important;
+  box-shadow: inset 0 0 0 2px st-transparentize(@SHADE@(-st-accent-color, 30%), 0.2) !important;
+  background-color: st-mix(@ACCENT_INK@, -st-accent-color, 5%); }
+
+.message .message-header .default.message-close-button:focus {
+  color: -st-accent-fg-color;
+  box-shadow: inset 0 0 0 2px st-transparentize(@ACCENT_INK@, 0.2) !important;
+  box-shadow: inset 0 0 0 2px st-transparentize(@SHADE@(-st-accent-color, 30%), 0.2) !important;
+  background-color: st-mix(@ACCENT_INK@, -st-accent-color, 5%); }
+
+.message-notification-group .default.message-collapse-button:focus {
+  color: -st-accent-fg-color;
+  box-shadow: inset 0 0 0 2px st-transparentize(@ACCENT_INK@, 0.2) !important;
+  box-shadow: inset 0 0 0 2px st-transparentize(@SHADE@(-st-accent-color, 30%), 0.2) !important;
+  background-color: st-mix(@ACCENT_INK@, -st-accent-color, 5%); }
+
+.calendar .calendar-month-header .default.pager-button:focus {
+  color: -st-accent-fg-color;
+  box-shadow: inset 0 0 0 2px st-transparentize(@ACCENT_INK@, 0.2) !important;
+  box-shadow: inset 0 0 0 2px st-transparentize(@SHADE@(-st-accent-color, 30%), 0.2) !important;
+  background-color: st-mix(@ACCENT_INK@, -st-accent-color, 5%); }
+
+.button.default:focus {
+  color: -st-accent-fg-color;
+  box-shadow: inset 0 0 0 2px st-transparentize(@ACCENT_INK@, 0.2) !important;
+  box-shadow: inset 0 0 0 2px st-transparentize(@SHADE@(-st-accent-color, 30%), 0.2) !important;
+  background-color: st-mix(@ACCENT_INK@, -st-accent-color, 5%); }
+
+.keyboard-brightness-level .button:focus:hover:checked {
+  background-color: st-mix(@ACCENT_INK@, @SHADE@(-st-accent-color, 4%), 5%); }
+
+.quick-toggle:focus:hover:checked {
+  background-color: st-mix(@ACCENT_INK@, @SHADE@(-st-accent-color, 4%), 5%); }
+
+.calendar .calendar-day.calendar-today:focus:hover {
+  background-color: st-mix(@ACCENT_INK@, @SHADE@(-st-accent-color, 4%), 5%); }
+
+.icon-button.default:focus:hover {
+  background-color: st-mix(@ACCENT_INK@, @SHADE@(-st-accent-color, 4%), 5%); }
+
+.message .message-header .default.message-expand-button:focus:hover {
+  background-color: st-mix(@ACCENT_INK@, @SHADE@(-st-accent-color, 4%), 5%); }
+
+.message .message-header .default.message-close-button:focus:hover {
+  background-color: st-mix(@ACCENT_INK@, @SHADE@(-st-accent-color, 4%), 5%); }
+
+.message-notification-group .default.message-collapse-button:focus:hover {
+  background-color: st-mix(@ACCENT_INK@, @SHADE@(-st-accent-color, 4%), 5%); }
+
+.calendar .calendar-month-header .default.pager-button:focus:hover {
+  background-color: st-mix(@ACCENT_INK@, @SHADE@(-st-accent-color, 4%), 5%); }
+
+.button.default:focus:hover {
+  background-color: st-mix(@ACCENT_INK@, @SHADE@(-st-accent-color, 4%), 5%); }
+
+.keyboard-brightness-level .button:hover:checked {
+  color: -st-accent-fg-color;
+  background-color: @SHADE@(-st-accent-color, 4%); }
+
+.quick-toggle:hover:checked {
+  color: -st-accent-fg-color;
+  background-color: @SHADE@(-st-accent-color, 4%); }
+
+.calendar .calendar-day.calendar-today:hover {
+  color: -st-accent-fg-color;
+  background-color: @SHADE@(-st-accent-color, 4%); }
+
+.icon-button.default:hover {
+  color: -st-accent-fg-color;
+  background-color: @SHADE@(-st-accent-color, 4%); }
+
+.message .message-header .default.message-expand-button:hover {
+  color: -st-accent-fg-color;
+  background-color: @SHADE@(-st-accent-color, 4%); }
+
+.message .message-header .default.message-close-button:hover {
+  color: -st-accent-fg-color;
+  background-color: @SHADE@(-st-accent-color, 4%); }
+
+.message-notification-group .default.message-collapse-button:hover {
+  color: -st-accent-fg-color;
+  background-color: @SHADE@(-st-accent-color, 4%); }
+
+.calendar .calendar-month-header .default.pager-button:hover {
+  color: -st-accent-fg-color;
+  background-color: @SHADE@(-st-accent-color, 4%); }
+
+.button.default:hover {
+  color: -st-accent-fg-color;
+  background-color: @SHADE@(-st-accent-color, 4%); }
+
+.keyboard-brightness-level .button:insensitive:checked {
+  color: st-transparentize(-st-accent-fg-color, 0.5);
+  background-color: @DEEPEN@(-st-accent-color, 3%); }
+
+.quick-toggle:insensitive:checked {
+  color: st-transparentize(-st-accent-fg-color, 0.5);
+  background-color: @DEEPEN@(-st-accent-color, 3%); }
+
+.calendar .calendar-day.calendar-today:insensitive {
+  color: st-transparentize(-st-accent-fg-color, 0.5);
+  background-color: @DEEPEN@(-st-accent-color, 3%); }
+
+.icon-button.default:insensitive {
+  color: st-transparentize(-st-accent-fg-color, 0.5);
+  background-color: @DEEPEN@(-st-accent-color, 3%); }
+
+.message .message-header .default.message-expand-button:insensitive {
+  color: st-transparentize(-st-accent-fg-color, 0.5);
+  background-color: @DEEPEN@(-st-accent-color, 3%); }
+
+.message .message-header .default.message-close-button:insensitive {
+  color: st-transparentize(-st-accent-fg-color, 0.5);
+  background-color: @DEEPEN@(-st-accent-color, 3%); }
+
+.message-notification-group .default.message-collapse-button:insensitive {
+  color: st-transparentize(-st-accent-fg-color, 0.5);
+  background-color: @DEEPEN@(-st-accent-color, 3%); }
+
+.calendar .calendar-month-header .default.pager-button:insensitive {
+  color: st-transparentize(-st-accent-fg-color, 0.5);
+  background-color: @DEEPEN@(-st-accent-color, 3%); }
+
+.button.default:insensitive {
+  color: st-transparentize(-st-accent-fg-color, 0.5);
+  background-color: @DEEPEN@(-st-accent-color, 3%); }
+
+.keyboard-brightness-level .button:active:checked {
+  color: -st-accent-fg-color;
+  background-color: @SHADE@(-st-accent-color, 9%); }
+
+.quick-toggle:active:checked {
+  color: -st-accent-fg-color;
+  background-color: @SHADE@(-st-accent-color, 9%); }
+
+.calendar .calendar-day.calendar-today:active {
+  color: -st-accent-fg-color;
+  background-color: @SHADE@(-st-accent-color, 9%); }
+
+.icon-button.default:active {
+  color: -st-accent-fg-color;
+  background-color: @SHADE@(-st-accent-color, 9%); }
+
+.message .message-header .default.message-expand-button:active {
+  color: -st-accent-fg-color;
+  background-color: @SHADE@(-st-accent-color, 9%); }
+
+.message .message-header .default.message-close-button:active {
+  color: -st-accent-fg-color;
+  background-color: @SHADE@(-st-accent-color, 9%); }
+
+.message-notification-group .default.message-collapse-button:active {
+  color: -st-accent-fg-color;
+  background-color: @SHADE@(-st-accent-color, 9%); }
+
+.calendar .calendar-month-header .default.pager-button:active {
+  color: -st-accent-fg-color;
+  background-color: @SHADE@(-st-accent-color, 9%); }
+
+.button.default:active {
+  color: -st-accent-fg-color;
+  background-color: @SHADE@(-st-accent-color, 9%); }
+
+.keyboard-brightness-level .button:active:hover:checked {
+  background-color: @SHADE@(@SHADE@(-st-accent-color, 9%), 4%); }
+
+.quick-toggle:active:hover:checked {
+  background-color: @SHADE@(@SHADE@(-st-accent-color, 9%), 4%); }
+
+.calendar .calendar-day.calendar-today:active:hover {
+  background-color: @SHADE@(@SHADE@(-st-accent-color, 9%), 4%); }
+
+.icon-button.default:active:hover {
+  background-color: @SHADE@(@SHADE@(-st-accent-color, 9%), 4%); }
+
+.message .message-header .default.message-expand-button:active:hover {
+  background-color: @SHADE@(@SHADE@(-st-accent-color, 9%), 4%); }
+
+.message .message-header .default.message-close-button:active:hover {
+  background-color: @SHADE@(@SHADE@(-st-accent-color, 9%), 4%); }
+
+.message-notification-group .default.message-collapse-button:active:hover {
+  background-color: @SHADE@(@SHADE@(-st-accent-color, 9%), 4%); }
+
+.calendar .calendar-month-header .default.pager-button:active:hover {
+  background-color: @SHADE@(@SHADE@(-st-accent-color, 9%), 4%); }
+
+.button.default:active:hover {
+  background-color: @SHADE@(@SHADE@(-st-accent-color, 9%), 4%); }
+
+.keyboard-brightness-level .button:active:focus:checked {
+  background-color: st-mix(@ACCENT_INK@, @SHADE@(-st-accent-color, 9%), 5%); }
+
+.quick-toggle:active:focus:checked {
+  background-color: st-mix(@ACCENT_INK@, @SHADE@(-st-accent-color, 9%), 5%); }
+
+.calendar .calendar-day.calendar-today:active:focus {
+  background-color: st-mix(@ACCENT_INK@, @SHADE@(-st-accent-color, 9%), 5%); }
+
+.icon-button.default:active:focus {
+  background-color: st-mix(@ACCENT_INK@, @SHADE@(-st-accent-color, 9%), 5%); }
+
+.message .message-header .default.message-expand-button:active:focus {
+  background-color: st-mix(@ACCENT_INK@, @SHADE@(-st-accent-color, 9%), 5%); }
+
+.message .message-header .default.message-close-button:active:focus {
+  background-color: st-mix(@ACCENT_INK@, @SHADE@(-st-accent-color, 9%), 5%); }
+
+.message-notification-group .default.message-collapse-button:active:focus {
+  background-color: st-mix(@ACCENT_INK@, @SHADE@(-st-accent-color, 9%), 5%); }
+
+.calendar .calendar-month-header .default.pager-button:active:focus {
+  background-color: st-mix(@ACCENT_INK@, @SHADE@(-st-accent-color, 9%), 5%); }
+
+.button.default:active:focus {
+  background-color: st-mix(@ACCENT_INK@, @SHADE@(-st-accent-color, 9%), 5%); }
+
+.calendar {
+  background-color: @TONE+0.087@;
+  box-shadow: 0 1px 2px 0 transparent;
+  border: 1px solid transparent; }
+
+.datemenu-today-button {
+  background-color: @TONE+0.087@;
+  box-shadow: 0 1px 2px 0 transparent;
+  border: 1px solid transparent; }
+
+.quick-toggle-menu {
+  background-color: @TONE+0.087@;
+  box-shadow: 0 1px 2px 0 transparent;
+  border: 1px solid transparent; }
+
+.message {
+  background-color: @TONE+0.087@;
+  box-shadow: 0 1px 2px 0 transparent;
+  border: 1px solid transparent; }
+
+.events-button {
+  background-color: @TONE+0.087@;
+  box-shadow: 0 1px 2px 0 transparent;
+  border: 1px solid transparent; }
+
+.world-clocks-button {
+  background-color: @TONE+0.087@;
+  box-shadow: 0 1px 2px 0 transparent;
+  border: 1px solid transparent; }
+
+.weather-button {
+  background-color: @TONE+0.087@;
+  box-shadow: 0 1px 2px 0 transparent;
+  border: 1px solid transparent; }
+
+.quick-toggle-menu {
+  color: @TONE+1.000@;
+  background-color: @TONE+0.087@; }
+
+.message {
+  color: @TONE+1.000@;
+  background-color: @TONE+0.087@; }
+
+.events-button {
+  color: @TONE+1.000@;
+  background-color: @TONE+0.087@; }
+
+.world-clocks-button {
+  color: @TONE+1.000@;
+  background-color: @TONE+0.087@; }
+
+.weather-button {
+  color: @TONE+1.000@;
+  background-color: @TONE+0.087@; }
+
+.quick-toggle-menu:hover {
+  color: @TONE+1.000@;
+  background-color: @SHADE@(@TONE+0.087@, 4%); }
+
+.message:hover {
+  color: @TONE+1.000@;
+  background-color: @SHADE@(@TONE+0.087@, 4%); }
+
+.events-button:hover {
+  color: @TONE+1.000@;
+  background-color: @SHADE@(@TONE+0.087@, 4%); }
+
+.world-clocks-button:hover {
+  color: @TONE+1.000@;
+  background-color: @SHADE@(@TONE+0.087@, 4%); }
+
+.weather-button:hover {
+  color: @TONE+1.000@;
+  background-color: @SHADE@(@TONE+0.087@, 4%); }
+
+.quick-toggle-menu:active {
+  color: @TONE+1.000@;
+  background-color: @SHADE@(@TONE+0.087@, 9%); }
+
+.message:active {
+  color: @TONE+1.000@;
+  background-color: @SHADE@(@TONE+0.087@, 9%); }
+
+.events-button:active {
+  color: @TONE+1.000@;
+  background-color: @SHADE@(@TONE+0.087@, 9%); }
+
+.world-clocks-button:active {
+  color: @TONE+1.000@;
+  background-color: @SHADE@(@TONE+0.087@, 9%); }
+
+.weather-button:active {
+  color: @TONE+1.000@;
+  background-color: @SHADE@(@TONE+0.087@, 9%); }
+
+.quick-toggle-menu:active:hover {
+  background-color: @SHADE@(@SHADE@(@TONE+0.087@, 9%), 4%); }
+
+.message:active:hover {
+  background-color: @SHADE@(@SHADE@(@TONE+0.087@, 9%), 4%); }
+
+.events-button:active:hover {
+  background-color: @SHADE@(@SHADE@(@TONE+0.087@, 9%), 4%); }
+
+.world-clocks-button:active:hover {
+  background-color: @SHADE@(@SHADE@(@TONE+0.087@, 9%), 4%); }
+
+.weather-button:active:hover {
+  background-color: @SHADE@(@SHADE@(@TONE+0.087@, 9%), 4%); }
+
+.quick-toggle-menu:active:focus {
+  background-color: st-mix(@ACCENT_INK@, @SHADE@(@TONE+0.087@, 9%), 5%); }
+
+.message:active:focus {
+  background-color: st-mix(@ACCENT_INK@, @SHADE@(@TONE+0.087@, 9%), 5%); }
+
+.events-button:active:focus {
+  background-color: st-mix(@ACCENT_INK@, @SHADE@(@TONE+0.087@, 9%), 5%); }
+
+.world-clocks-button:active:focus {
+  background-color: st-mix(@ACCENT_INK@, @SHADE@(@TONE+0.087@, 9%), 5%); }
+
+.weather-button:active:focus {
+  background-color: st-mix(@ACCENT_INK@, @SHADE@(@TONE+0.087@, 9%), 5%); }
+
+.quick-toggle-menu:focus {
+  color: @TONE+1.000@;
+  box-shadow: inset 0 0 0 2px st-transparentize(@ACCENT_INK@, 0.2) !important;
+  background-color: st-mix(@ACCENT_INK@, @TONE+0.087@, 5%); }
+
+.message:focus {
+  color: @TONE+1.000@;
+  box-shadow: inset 0 0 0 2px st-transparentize(@ACCENT_INK@, 0.2) !important;
+  background-color: st-mix(@ACCENT_INK@, @TONE+0.087@, 5%); }
+
+.events-button:focus {
+  color: @TONE+1.000@;
+  box-shadow: inset 0 0 0 2px st-transparentize(@ACCENT_INK@, 0.2) !important;
+  background-color: st-mix(@ACCENT_INK@, @TONE+0.087@, 5%); }
+
+.world-clocks-button:focus {
+  color: @TONE+1.000@;
+  box-shadow: inset 0 0 0 2px st-transparentize(@ACCENT_INK@, 0.2) !important;
+  background-color: st-mix(@ACCENT_INK@, @TONE+0.087@, 5%); }
+
+.weather-button:focus {
+  color: @TONE+1.000@;
+  box-shadow: inset 0 0 0 2px st-transparentize(@ACCENT_INK@, 0.2) !important;
+  background-color: st-mix(@ACCENT_INK@, @TONE+0.087@, 5%); }
+
+.quick-toggle-menu:focus:hover {
+  background-color: st-mix(@ACCENT_INK@, @SHADE@(@TONE+0.087@, 4%), 5%); }
+
+.message:focus:hover {
+  background-color: st-mix(@ACCENT_INK@, @SHADE@(@TONE+0.087@, 4%), 5%); }
+
+.events-button:focus:hover {
+  background-color: st-mix(@ACCENT_INK@, @SHADE@(@TONE+0.087@, 4%), 5%); }
+
+.world-clocks-button:focus:hover {
+  background-color: st-mix(@ACCENT_INK@, @SHADE@(@TONE+0.087@, 4%), 5%); }
+
+.weather-button:focus:hover {
+  background-color: st-mix(@ACCENT_INK@, @SHADE@(@TONE+0.087@, 4%), 5%); }
+
+.quick-toggle-menu:insensitive {
+  color: st-transparentize(@TONE+1.000@, 0.5);
+  background-color: @DEEPEN@(@TONE+0.087@, 3%); }
+
+.message:insensitive {
+  color: st-transparentize(@TONE+1.000@, 0.5);
+  background-color: @DEEPEN@(@TONE+0.087@, 3%); }
+
+.events-button:insensitive {
+  color: st-transparentize(@TONE+1.000@, 0.5);
+  background-color: @DEEPEN@(@TONE+0.087@, 3%); }
+
+.world-clocks-button:insensitive {
+  color: st-transparentize(@TONE+1.000@, 0.5);
+  background-color: @DEEPEN@(@TONE+0.087@, 3%); }
+
+.weather-button:insensitive {
+  color: st-transparentize(@TONE+1.000@, 0.5);
+  background-color: @DEEPEN@(@TONE+0.087@, 3%); }
+
+.calendar {
+  border: 1px solid transparent !important;
+  background-color: transparent;
+  border-color: transparent;
+  box-shadow: none; }
+
+.datemenu-today-button {
+  border: 1px solid transparent !important;
+  background-color: transparent;
+  border-color: transparent;
+  box-shadow: none; }
+
+.calendar:insensitive {
+  background-color: transparent !important; }
+
+.datemenu-today-button:insensitive {
+  background-color: transparent !important; }
+
+.calendar:hover {
+  color: @TONE+1.000@;
+  background-color: @SHADE@(@TONE+0.000@, 7%); }
+
+.datemenu-today-button:hover {
+  color: @TONE+1.000@;
+  background-color: @SHADE@(@TONE+0.000@, 7%); }
+
+.calendar:active {
+  color: @TONE+1.000@;
+  background-color: @SHADE@(@TONE+0.000@, 9%); }
+
+.datemenu-today-button:active {
+  color: @TONE+1.000@;
+  background-color: @SHADE@(@TONE+0.000@, 9%); }
+
+.calendar:active:hover {
+  background-color: @SHADE@(@SHADE@(@TONE+0.000@, 9%), 7%); }
+
+.datemenu-today-button:active:hover {
+  background-color: @SHADE@(@SHADE@(@TONE+0.000@, 9%), 7%); }
+
+.calendar:active:focus {
+  background-color: st-mix(@ACCENT_INK@, @SHADE@(@TONE+0.000@, 9%), 5%); }
+
+.datemenu-today-button:active:focus {
+  background-color: st-mix(@ACCENT_INK@, @SHADE@(@TONE+0.000@, 9%), 5%); }
+
+.calendar:focus {
+  color: @TONE+1.000@;
+  box-shadow: inset 0 0 0 2px st-transparentize(@ACCENT_INK@, 0.2) !important;
+  background-color: st-mix(@ACCENT_INK@, @TONE+0.087@, 5%); }
+
+.datemenu-today-button:focus {
+  color: @TONE+1.000@;
+  box-shadow: inset 0 0 0 2px st-transparentize(@ACCENT_INK@, 0.2) !important;
+  background-color: st-mix(@ACCENT_INK@, @TONE+0.087@, 5%); }
+
+.calendar:focus:hover {
+  background-color: st-mix(@ACCENT_INK@, @SHADE@(@TONE+0.087@, 4%), 5%); }
+
+.datemenu-today-button:focus:hover {
+  background-color: st-mix(@ACCENT_INK@, @SHADE@(@TONE+0.087@, 4%), 5%); }
+
+.calendar:insensitive {
+  color: st-transparentize(@TONE+1.000@, 0.5);
+  background-color: @DEEPEN@(@TONE+0.087@, 3%); }
+
+.datemenu-today-button:insensitive {
+  color: st-transparentize(@TONE+1.000@, 0.5);
+  background-color: @DEEPEN@(@TONE+0.087@, 3%); }
+
+StEntry {
+  selection-background-color: st-transparentize(-st-accent-color, 0.7);
+  selected-color: @TONE+1.000@; }
+
+StEntry {
+  background-color: @TONE+0.090@;
+  color: rgba(@TONE_RGB+1.000@, 0.7); }
+
+StEntry:hover {
+  background-color: @TONE+0.140@;
+  color: @TONE+1.000@; }
+
+StEntry:focus {
+  box-shadow: inset 0 0 0 2px st-transparentize(@ACCENT_INK@, 0.2) !important;
+  background-color: st-mix(@ACCENT_INK@, @TONE+0.090@, 5%);
+  color: @TONE+1.000@; }
+
+StEntry:insensitive {
+  background-color: @TONE+0.053@;
+  color: rgba(@TONE_RGB+1.000@, 0.5); }
+
+StEntry StLabel.hint-text {
+  color: rgba(@TONE_RGB+1.000@, 0.7); }
+
+.notification-button {
+  color: @TONE+1.000@;
+  background-color: rgba(@TONE_RGB+1.000@, 0.15); }
+
+.message .message-header .message-expand-button {
+  color: @TONE+1.000@;
+  background-color: rgba(@TONE_RGB+1.000@, 0.15); }
+
+.message .message-header .message-close-button {
+  color: @TONE+1.000@;
+  background-color: rgba(@TONE_RGB+1.000@, 0.15); }
+
+.notification-button:focus {
+  color: @TONE+1.000@;
+  box-shadow: inset 0 0 0 2px st-transparentize(@ACCENT_INK@, 0.2) !important;
+  background-color: st-mix(@ACCENT_INK@, rgba(@TONE_RGB+1.000@, 0.15), 5%); }
+
+.message .message-header .message-expand-button:focus {
+  color: @TONE+1.000@;
+  box-shadow: inset 0 0 0 2px st-transparentize(@ACCENT_INK@, 0.2) !important;
+  background-color: st-mix(@ACCENT_INK@, rgba(@TONE_RGB+1.000@, 0.15), 5%); }
+
+.message .message-header .message-close-button:focus {
+  color: @TONE+1.000@;
+  box-shadow: inset 0 0 0 2px st-transparentize(@ACCENT_INK@, 0.2) !important;
+  background-color: st-mix(@ACCENT_INK@, rgba(@TONE_RGB+1.000@, 0.15), 5%); }
+
+.notification-button:focus:hover {
+  background-color: st-mix(@ACCENT_INK@, rgba(@TONE_RGB+1.000@, 0.3), 5%); }
+
+.message .message-header .message-expand-button:focus:hover {
+  background-color: st-mix(@ACCENT_INK@, rgba(@TONE_RGB+1.000@, 0.3), 5%); }
+
+.message .message-header .message-close-button:focus:hover {
+  background-color: st-mix(@ACCENT_INK@, rgba(@TONE_RGB+1.000@, 0.3), 5%); }
+
+.notification-button:hover {
+  color: @TONE+1.000@;
+  background-color: rgba(@TONE_RGB+1.000@, 0.3); }
+
+.message .message-header .message-expand-button:hover {
+  color: @TONE+1.000@;
+  background-color: rgba(@TONE_RGB+1.000@, 0.3); }
+
+.message .message-header .message-close-button:hover {
+  color: @TONE+1.000@;
+  background-color: rgba(@TONE_RGB+1.000@, 0.3); }
+
+.notification-button:active {
+  color: @TONE+1.000@;
+  background-color: rgba(@TONE_RGB+1.000@, 0.2); }
+
+.message .message-header .message-expand-button:active {
+  color: @TONE+1.000@;
+  background-color: rgba(@TONE_RGB+1.000@, 0.2); }
+
+.message .message-header .message-close-button:active {
+  color: @TONE+1.000@;
+  background-color: rgba(@TONE_RGB+1.000@, 0.2); }
+
+.notification-button:active:hover {
+  background-color: rgba(@TONE_RGB+1.000@, 0.2); }
+
+.message .message-header .message-expand-button:active:hover {
+  background-color: rgba(@TONE_RGB+1.000@, 0.2); }
+
+.message .message-header .message-close-button:active:hover {
+  background-color: rgba(@TONE_RGB+1.000@, 0.2); }
+
+.notification-button:active:focus {
+  background-color: st-mix(@ACCENT_INK@, rgba(@TONE_RGB+1.000@, 0.2), 5%); }
+
+.message .message-header .message-expand-button:active:focus {
+  background-color: st-mix(@ACCENT_INK@, rgba(@TONE_RGB+1.000@, 0.2), 5%); }
+
+.message .message-header .message-close-button:active:focus {
+  background-color: st-mix(@ACCENT_INK@, rgba(@TONE_RGB+1.000@, 0.2), 5%); }
+
+.notification-button:checked {
+  color: @TONE+1.000@;
+  background-color: @SHADE@(st-mix(@TONE+1.000@, @TONE+0.000@, 9%), 8%); }
+
+.message .message-header .message-expand-button:checked {
+  color: @TONE+1.000@;
+  background-color: @SHADE@(st-mix(@TONE+1.000@, @TONE+0.000@, 9%), 8%); }
+
+.message .message-header .message-close-button:checked {
+  color: @TONE+1.000@;
+  background-color: @SHADE@(st-mix(@TONE+1.000@, @TONE+0.000@, 9%), 8%); }
+
+.notification-button:checked:hover {
+  background-color: @SHADE@(@SHADE@(st-mix(@TONE+1.000@, @TONE+0.000@, 9%), 8%), 4%); }
+
+.message .message-header .message-expand-button:checked:hover {
+  background-color: @SHADE@(@SHADE@(st-mix(@TONE+1.000@, @TONE+0.000@, 9%), 8%), 4%); }
+
+.message .message-header .message-close-button:checked:hover {
+  background-color: @SHADE@(@SHADE@(st-mix(@TONE+1.000@, @TONE+0.000@, 9%), 8%), 4%); }
+
+.notification-button:checked:active {
+  background-color: @SHADE@(@SHADE@(st-mix(@TONE+1.000@, @TONE+0.000@, 9%), 8%), 9%); }
+
+.message .message-header .message-expand-button:checked:active {
+  background-color: @SHADE@(@SHADE@(st-mix(@TONE+1.000@, @TONE+0.000@, 9%), 8%), 9%); }
+
+.message .message-header .message-close-button:checked:active {
+  background-color: @SHADE@(@SHADE@(st-mix(@TONE+1.000@, @TONE+0.000@, 9%), 8%), 9%); }
+
+.notification-button:insensitive {
+  color: st-transparentize(@TONE+1.000@, 0.5);
+  background-color: rgba(@TONE_RGB+1.000@, 0.1); }
+
+.message .message-header .message-expand-button:insensitive {
+  color: st-transparentize(@TONE+1.000@, 0.5);
+  background-color: rgba(@TONE_RGB+1.000@, 0.1); }
+
+.message .message-header .message-close-button:insensitive {
+  color: st-transparentize(@TONE+1.000@, 0.5);
+  background-color: rgba(@TONE_RGB+1.000@, 0.1); }
+
+.modal-dialog .modal-dialog-button-box .modal-dialog-button {
+  color: @TONE+1.000@;
+  background-color: rgba(@TONE_RGB+1.000@, 0.1); }
+
+.modal-dialog .modal-dialog-button-box .modal-dialog-button:focus {
+  color: @TONE+1.000@;
+  box-shadow: inset 0 0 0 2px st-transparentize(@ACCENT_INK@, 0.2) !important;
+  background-color: st-mix(@ACCENT_INK@, rgba(@TONE_RGB+1.000@, 0.1), 5%); }
+
+.modal-dialog .modal-dialog-button-box .modal-dialog-button:focus:hover {
+  background-color: st-mix(@ACCENT_INK@, rgba(@TONE_RGB+1.000@, 0.13), 5%); }
+
+.modal-dialog .modal-dialog-button-box .modal-dialog-button:hover {
+  color: @TONE+1.000@;
+  background-color: rgba(@TONE_RGB+1.000@, 0.13); }
+
+.modal-dialog .modal-dialog-button-box .modal-dialog-button:active {
+  color: @TONE+1.000@;
+  background-color: rgba(@TONE_RGB+1.000@, 0.16); }
+
+.modal-dialog .modal-dialog-button-box .modal-dialog-button:active:hover {
+  background-color: rgba(@TONE_RGB+1.000@, 0.19); }
+
+.modal-dialog .modal-dialog-button-box .modal-dialog-button:active:focus {
+  background-color: st-mix(@ACCENT_INK@, rgba(@TONE_RGB+1.000@, 0.16), 5%); }
+
+.modal-dialog .modal-dialog-button-box .modal-dialog-button:checked {
+  color: @TONE+1.000@;
+  background-color: @SHADE@(st-mix(@TONE+1.000@, @TONE+0.000@, 9%), 8%); }
+
+.modal-dialog .modal-dialog-button-box .modal-dialog-button:checked:hover {
+  background-color: @SHADE@(@SHADE@(st-mix(@TONE+1.000@, @TONE+0.000@, 9%), 8%), 4%); }
+
+.modal-dialog .modal-dialog-button-box .modal-dialog-button:checked:active {
+  background-color: @SHADE@(@SHADE@(st-mix(@TONE+1.000@, @TONE+0.000@, 9%), 8%), 9%); }
+
+.modal-dialog .modal-dialog-button-box .modal-dialog-button:insensitive {
+  color: st-transparentize(@TONE+1.000@, 0.5);
+  background-color: rgba(@TONE_RGB+1.000@, 0.1); }
+
+.dash-label {
+  background-color: rgba(0, 0, 0, 0.9);
+  border: 1px solid rgba(@TONE_RGB+1.000@, 0.1);
+  color: @TONE+1.000@; }
+
+.window-caption {
+  background-color: rgba(0, 0, 0, 0.9);
+  border: 1px solid rgba(@TONE_RGB+1.000@, 0.1);
+  color: @TONE+1.000@; }
+
+.workspace-switcher {
+  color: @TONE+1.000@;
+  background-color: @TONE-0.038@;
+  border: 1px solid rgba(@TONE_RGB+1.000@, 0.02); }
+
+.switcher-list {
+  color: @TONE+1.000@;
+  background-color: @TONE-0.038@;
+  border: 1px solid rgba(@TONE_RGB+1.000@, 0.02); }
+
+.resize-popup {
+  color: @TONE+1.000@;
+  background-color: @TONE-0.038@;
+  border: 1px solid rgba(@TONE_RGB+1.000@, 0.02); }
+
+.osd-window {
+  color: @TONE+1.000@;
+  background-color: @TONE-0.038@;
+  border: 1px solid rgba(@TONE_RGB+1.000@, 0.02); }
+
+.shell-link {
+  color: @SHADE@(-st-accent-color, 20%); }
+
+.shell-link:hover {
+  color: @SHADE@(@SHADE@(-st-accent-color, 20%), 10%); }
+
+.lowres-icon {
+  icon-shadow: 0 1px 2px rgba(0, 0, 0, 0.2); }
+
+StEntry StIcon.capslock-warning {
+  warning-color: #cd9309; }
+
+.check-box:focus StBin {
+  background-color: rgba(0, 0, 0, 0.01);
+  box-shadow: inset 0 0 0 2px st-transparentize(-st-accent-color, 0.65); }
+
+.check-box StIcon {
+  color: transparent;
+  border: 2px solid rgba(@TONE_RGB+1.000@, 0.15); }
+
+.check-box:hover StIcon {
+  border-color: rgba(@TONE_RGB+1.000@, 0.2); }
+
+.check-box:active StIcon {
+  border-color: rgba(@TONE_RGB+1.000@, 0.3); }
+
+.check-box:checked StIcon {
+  background-color: -st-accent-color;
+  color: -st-accent-fg-color;
+  border-color: transparent; }
+
+.check-box:checked:hover StIcon {
+  background-color: @SHADE@(-st-accent-color, 5%);
+  color: @SHADE@(-st-accent-fg-color, 5%); }
+
+.check-box:checked:active StIcon {
+  background-color: @DEEPEN@(-st-accent-color, 7%);
+  color: @DEEPEN@(-st-accent-fg-color, 7%); }
+
+.toggle-switch {
+  color: @TONE+1.000@;
+  background: rgba(@TONE_RGB+1.000@, 0.15); }
+
+.toggle-switch:hover {
+  background: rgba(@TONE_RGB+1.000@, 0.2); }
+
+.toggle-switch .handle {
+  background: @TONE+0.801@;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2); }
+
+.toggle-switch:checked {
+  background: -st-accent-color;
+  color: -st-accent-fg-color; }
+
+.toggle-switch:checked:hover {
+  background-color: @SHADE@(-st-accent-color, 5%);
+  color: @SHADE@(-st-accent-fg-color, 5%); }
+
+.toggle-switch:checked .handle {
+  background: white; }
+
+.slider {
+  color: @TONE+0.885@;
+  -barlevel-background-color: rgba(@TONE_RGB+1.000@, 0.1);
+  -barlevel-active-background-color: -st-accent-color;
+  -barlevel-overdrive-color: #c01c28; }
+
+.slider:hover {
+  color: @TONE+1.000@; }
+
+StScrollBar StBin#trough {
+  background-color: transparent; }
+
+StScrollBar > .vhandle {
+  background-color: @TONE+0.299@;
+  border: 3px solid transparent; }
+
+StScrollBar > .hhandle {
+  background-color: @TONE+0.299@;
+  border: 3px solid transparent; }
+
+StScrollBar > .vhandle:hover {
+  background-color: @TONE+0.503@; }
+
+StScrollBar > .hhandle:hover {
+  background-color: @TONE+0.503@; }
+
+StScrollBar > .vhandle:active {
+  background-color: @TONE+0.399@; }
+
+StScrollBar > .hhandle:active {
+  background-color: @TONE+0.399@; }
+
+.popup-menu {
+  color: @TONE+1.000@; }
+
+.popup-menu-content {
+  border: 1px solid @TONE+0.062@;
+  box-shadow: 0 2px 4px 0 rgba(0, 0, 0, 0.2); }
+
+.candidate-popup-content {
+  background-color: @TONE+0.000@;
+  border: 1px solid @TONE+0.062@;
+  box-shadow: 0 2px 4px 0 rgba(0, 0, 0, 0.2); }
+
+.popup-menu-item {
+  background-color: transparent;
+  border-color: transparent;
+  box-shadow: none; }
+
+.popup-menu-item:insensitive {
+  background-color: transparent !important; }
+
+.popup-menu-item:active {
+  color: @TONE+1.000@;
+  background-color: @SHADE@(@TONE+0.062@, 9%); }
+
+.popup-menu-item:active:hover {
+  background-color: @SHADE@(@SHADE@(@TONE+0.062@, 9%), 7%); }
+
+.popup-menu-item:active:focus {
+  background-color: st-mix(@ACCENT_INK@, @SHADE@(@TONE+0.062@, 9%), 5%); }
+
+.popup-menu-item:hover {
+  color: @TONE+1.000@;
+  background-color: @SHADE@(@TONE+0.062@, 7%); }
+
+.popup-menu-item:selected {
+  color: @TONE+1.000@;
+  background-color: @SHADE@(@TONE+0.062@, 7%); }
+
+.popup-menu-item:checked {
+  color: @TONE+1.000@;
+  background-color: @SHADE@(@TONE+0.062@, 7%); }
+
+.popup-menu-item:insensitive {
+  color: st-transparentize(@TONE+1.000@, 0.5);
+  background-color: @TONE+0.062@; }
+
+.popup-inactive-menu-item {
+  color: @TONE+1.000@; }
+
+.popup-inactive-menu-item:insensitive {
+  color: @TONE+0.503@; }
+
+.popup-sub-menu {
+  border: 1px solid transparent;
+  background-color: @TONE+0.164@; }
+
+.popup-sub-menu .popup-menu-item {
+  background-color: transparent;
+  border-color: transparent;
+  box-shadow: none; }
+
+.popup-sub-menu .popup-menu-item:insensitive {
+  background-color: transparent !important; }
+
+.popup-sub-menu .popup-menu-item:active {
+  color: @TONE+1.000@;
+  background-color: @SHADE@(@TONE+0.164@, 9%); }
+
+.popup-sub-menu .popup-menu-item:active:hover {
+  background-color: @SHADE@(@SHADE@(@TONE+0.164@, 9%), 7%); }
+
+.popup-sub-menu .popup-menu-item:active:focus {
+  background-color: st-mix(@ACCENT_INK@, @SHADE@(@TONE+0.164@, 9%), 5%); }
+
+.popup-sub-menu .popup-menu-item:hover {
+  color: @TONE+1.000@;
+  background-color: @SHADE@(@TONE+0.164@, 7%); }
+
+.popup-sub-menu .popup-menu-item:selected {
+  color: @TONE+1.000@;
+  background-color: @SHADE@(@TONE+0.164@, 7%); }
+
+.popup-sub-menu .popup-menu-item:checked {
+  color: @TONE+1.000@;
+  background-color: @SHADE@(@TONE+0.164@, 7%); }
+
+.popup-sub-menu .popup-menu-item:insensitive {
+  color: st-transparentize(@TONE+1.000@, 0.5);
+  background-color: @TONE+0.164@; }
+
+.popup-separator-menu-item {
+  border: none !important; }
+
+.popup-separator-menu-item .popup-separator-menu-item-separator {
+  background-color: rgba(@TONE_RGB+1.000@, 0.1); }
+
+.popup-sub-menu .popup-separator-menu-item {
+  background-color: transparent; }
+
+.popup-sub-menu .popup-separator-menu-item .popup-separator-menu-item-separator {
+  background-color: rgba(@TONE_RGB+1.000@, 0.1); }
+
+.calendar .calendar-month-header .calendar-month-label {
+  color: @TONE+1.000@ !important; }
+
+.calendar .calendar-day.calendar-weekend {
+  color: @TONE+0.503@; }
+
+.calendar .calendar-day.calendar-other-month {
+  color: rgba(@TONE_RGB+1.000@, 0.5); }
+
+.calendar .calendar-day.calendar-other-month.calendar-weekend {
+  color: rgba(@TONE_RGB+1.000@, 0.5); }
+
+.calendar .calendar-day.calendar-today {
+  color: -st-accent-fg-color !important; }
+
+.calendar .calendar-week-number {
+  background-color: rgba(@TONE_RGB+0.503@, 0.2);
+  color: @TONE+0.503@; }
+
+.events-button .events-box .events-title {
+  color: @TONE+0.618@; }
+
+.events-button .events-box .events-list .event-box .event-time {
+  color: @TONE+0.618@; }
+
+.events-button .events-box .events-list .event-placeholder {
+  color: @TONE+0.618@; }
+
+.world-clocks-button .world-clocks-header {
+  color: @TONE+0.618@; }
+
+.world-clocks-button .world-clocks-header.no-world-clocks {
+  color: @TONE+1.000@; }
+
+.world-clocks-button .world-clocks-grid .world-clocks-timezone {
+  color: @TONE+0.618@; }
+
+.weather-button .weather-box .weather-header-box .weather-header {
+  color: @TONE+0.618@; }
+
+.weather-button .weather-box .weather-header-box .weather-header.no-location {
+  color: @TONE+1.000@; }
+
+.message-list {
+  border: solid rgba(@TONE_RGB+1.000@, 0.1); }
+
+.message-list .message-list-placeholder {
+  color: rgba(@TONE_RGB+1.000@, 0.45); }
+
+.message-notification-group .message-collapse-button {
+  color: @TONE+1.000@;
+  background-color: rgba(@TONE_RGB+1.000@, 0.2);
+  border: 4px transparent solid; }
+
+.message-notification-group .message-collapse-button:hover {
+  background-color: rgba(@TONE_RGB+1.000@, 0.3); }
+
+.message-notification-group .message-collapse-button:active {
+  background-color: rgba(@TONE_RGB+1.000@, 0.2); }
+
+.message {
+  background-color: @TONE+0.154@; }
+
+.message:second-in-stack {
+  background-color: @TONE+0.077@;
+  box-shadow: 0 1px 1px 0 transparent; }
+
+.message:lower-in-stack {
+  background-color: @TONE+0.037@;
+  box-shadow: none;
+  border-color: transparent; }
+
+.message .message-header {
+  color: @TONE+0.618@; }
+
+.message .message-header .message-header-content .event-time {
+  color: @TONE+0.618@; }
+
+.message .message-header .message-expand-button {
+  color: @TONE+1.000@; }
+
+.message .message-header .message-close-button {
+  color: @TONE+1.000@; }
+
+.message .message-box .message-icon.message-themed-icon {
+  background-color: rgba(@TONE_RGB+1.000@, 0.07); }
+
+.message-media-control {
+  color: @TONE+1.000@;
+  border: 1px solid transparent; }
+
+.message-media-control:hover {
+  background-color: @TONE+0.190@;
+  color: @TONE+1.000@; }
+
+.message-media-control:active {
+  background-color: @TONE+0.215@;
+  color: @TONE+1.000@; }
+
+.message-media-control:insensitive {
+  color: @TONE+0.568@; }
+
+.candidate-index {
+  color: @TONE+0.503@; }
+
+.candidate-box:selected {
+  background-color: -st-accent-color;
+  color: -st-accent-fg-color; }
+
+.candidate-box:hover {
+  background-color: @TONE+0.127@;
+  color: white; }
+
+.candidate-page-button-previous {
+  box-shadow: none; }
+
+.candidate-page-button-next {
+  box-shadow: none; }
+
+.notification-banner {
+  box-shadow: 0 2px 4px 2px rgba(0, 0, 0, 0.2); }
+
+.modal-dialog {
+  background-color: @TONE+0.000@;
+  box-shadow: 0 12px 8px 12px rgba(0, 0, 0, 0.03); }
+
+.dialog-list .dialog-list-box .dialog-list-item .dialog-list-item-description {
+  color: @TONE+0.935@; }
+
+.end-session-dialog .end-session-dialog-battery-warning {
+  color: #cd9309;
+  background-color: rgba(205, 147, 9, 0.1); }
+
+.end-session-dialog .dialog-list-title {
+  color: #cd9309;
+  background-color: rgba(205, 147, 9, 0.1); }
+
+.run-dialog .run-dialog-description {
+  color: @TONE+0.745@; }
+
+.prompt-dialog .prompt-dialog-error-label {
+  color: #cd9309;
+  background-color: rgba(205, 147, 9, 0.1); }
+
+.prompt-dialog .prompt-dialog-info-label {
+  color: @TONE+1.000@;
+  background-color: rgba(@TONE_RGB+1.000@, 0.1); }
+
+.polkit-dialog-user-layout .polkit-dialog-user-root-label {
+  color: #cd9309; }
+
+.audio-device-selection-dialog .audio-selection-box .audio-selection-device {
+  color: @TONE+1.000@;
+  background-color: @TONE+0.000@;
+  background-color: transparent; }
+
+.audio-device-selection-dialog .audio-selection-box .audio-selection-device:focus {
+  color: @TONE+1.000@;
+  box-shadow: inset 0 0 0 2px st-transparentize(@ACCENT_INK@, 0.2) !important;
+  background-color: st-mix(@ACCENT_INK@, rgba(@TONE_RGB+0.000@, 0.25), 5%); }
+
+.audio-device-selection-dialog .audio-selection-box .audio-selection-device:focus:hover {
+  background-color: st-mix(@ACCENT_INK@, @SHADE@(@TONE+0.000@, 7%), 5%); }
+
+.audio-device-selection-dialog .audio-selection-box .audio-selection-device:hover {
+  color: @TONE+1.000@;
+  background-color: @SHADE@(@TONE+0.000@, 7%); }
+
+.audio-device-selection-dialog .audio-selection-box .audio-selection-device:active {
+  color: @TONE+1.000@;
+  background-color: @SHADE@(@TONE+0.000@, 9%); }
+
+.audio-device-selection-dialog .audio-selection-box .audio-selection-device:active:hover {
+  background-color: @SHADE@(@SHADE@(@TONE+0.000@, 9%), 7%); }
+
+.audio-device-selection-dialog .audio-selection-box .audio-selection-device:active:focus {
+  background-color: st-mix(@ACCENT_INK@, @SHADE@(@TONE+0.000@, 9%), 5%); }
+
+.audio-device-selection-dialog .audio-selection-box .audio-selection-device:highlighted {
+  color: @TONE+1.000@;
+  background-color: @SHADE@(@TONE+0.000@, 8%); }
+
+.audio-device-selection-dialog .audio-selection-box .audio-selection-device:selected {
+  color: @TONE+1.000@;
+  background-color: @SHADE@(@TONE+0.000@, 8%); }
+
+.audio-device-selection-dialog .audio-selection-box .audio-selection-device:checked {
+  color: @TONE+1.000@;
+  background-color: @SHADE@(@TONE+0.000@, 8%); }
+
+.audio-device-selection-dialog .audio-selection-box .audio-selection-device:highlighted:hover {
+  background-color: @SHADE@(@SHADE@(@TONE+0.000@, 8%), 7%); }
+
+.audio-device-selection-dialog .audio-selection-box .audio-selection-device:selected:hover {
+  background-color: @SHADE@(@SHADE@(@TONE+0.000@, 8%), 7%); }
+
+.audio-device-selection-dialog .audio-selection-box .audio-selection-device:checked:hover {
+  background-color: @SHADE@(@SHADE@(@TONE+0.000@, 8%), 7%); }
+
+.audio-device-selection-dialog .audio-selection-box .audio-selection-device:highlighted:active {
+  background-color: @SHADE@(@SHADE@(@TONE+0.000@, 8%), 9%); }
+
+.audio-device-selection-dialog .audio-selection-box .audio-selection-device:selected:active {
+  background-color: @SHADE@(@SHADE@(@TONE+0.000@, 8%), 9%); }
+
+.audio-device-selection-dialog .audio-selection-box .audio-selection-device:checked:active {
+  background-color: @SHADE@(@SHADE@(@TONE+0.000@, 8%), 9%); }
+
+.audio-device-selection-dialog .audio-selection-box .audio-selection-device:insensitive {
+  color: st-transparentize(@TONE+1.000@, 0.5);
+  background-color: @TONE+0.000@; }
+
+.audio-device-selection-dialog .audio-selection-box .audio-selection-device:drop {
+  background-color: st-transparentize(-st-accent-color, 0.8);
+  box-shadow: inset 0 0 0 2px st-transparentize(-st-accent-color, 0.2); }
+
+.osd-window .level {
+  -barlevel-background-color: rgba(@TONE_RGB+1.000@, 0.1);
+  -barlevel-active-background-color: @TONE+1.000@;
+  -barlevel-overdrive-color: #c01c28; }
+
+.osd-monitor-label {
+  background-color: -st-accent-color;
+  color: -st-accent-fg-color; }
+
+.osd-break-countdown-label {
+  background-color: -st-accent-color;
+  color: -st-accent-fg-color; }
+
+.pad-osd-window {
+  background-color: rgba(0, 0, 0, 0.8); }
+
+.switcher-list {
+  box-shadow: 0 8px 8px 0 rgba(0, 0, 0, 0.2); }
+
+.switcher-list .item-box {
+  color: @TONE+1.000@;
+  background-color: @TONE-0.038@;
+  background-color: transparent; }
+
+.switcher-list .item-box:focus {
+  color: @TONE+1.000@;
+  box-shadow: inset 0 0 0 2px st-transparentize(@ACCENT_INK@, 0.2) !important;
+  background-color: st-mix(@ACCENT_INK@, rgba(@TONE_RGB-0.038@, 0.25), 5%); }
+
+.switcher-list .item-box:focus:hover {
+  background-color: st-mix(@ACCENT_INK@, @SHADE@(@TONE-0.038@, 7%), 5%); }
+
+.switcher-list .item-box:hover {
+  color: @TONE+1.000@;
+  background-color: @SHADE@(@TONE-0.038@, 7%); }
+
+.switcher-list .item-box:active {
+  color: @TONE+1.000@;
+  background-color: @SHADE@(@TONE-0.038@, 9%); }
+
+.switcher-list .item-box:active:hover {
+  background-color: @SHADE@(@SHADE@(@TONE-0.038@, 9%), 7%); }
+
+.switcher-list .item-box:active:focus {
+  background-color: st-mix(@ACCENT_INK@, @SHADE@(@TONE-0.038@, 9%), 5%); }
+
+.switcher-list .item-box:highlighted {
+  color: @TONE+1.000@;
+  background-color: @SHADE@(@TONE-0.038@, 8%); }
+
+.switcher-list .item-box:selected {
+  color: @TONE+1.000@;
+  background-color: @SHADE@(@TONE-0.038@, 8%); }
+
+.switcher-list .item-box:checked {
+  color: @TONE+1.000@;
+  background-color: @SHADE@(@TONE-0.038@, 8%); }
+
+.switcher-list .item-box:highlighted:hover {
+  background-color: @SHADE@(@SHADE@(@TONE-0.038@, 8%), 7%); }
+
+.switcher-list .item-box:selected:hover {
+  background-color: @SHADE@(@SHADE@(@TONE-0.038@, 8%), 7%); }
+
+.switcher-list .item-box:checked:hover {
+  background-color: @SHADE@(@SHADE@(@TONE-0.038@, 8%), 7%); }
+
+.switcher-list .item-box:highlighted:active {
+  background-color: @SHADE@(@SHADE@(@TONE-0.038@, 8%), 9%); }
+
+.switcher-list .item-box:selected:active {
+  background-color: @SHADE@(@SHADE@(@TONE-0.038@, 8%), 9%); }
+
+.switcher-list .item-box:checked:active {
+  background-color: @SHADE@(@SHADE@(@TONE-0.038@, 8%), 9%); }
+
+.switcher-list .item-box:insensitive {
+  color: st-transparentize(@TONE+1.000@, 0.5);
+  background-color: @TONE-0.038@; }
+
+.switcher-list .item-box:drop {
+  background-color: st-transparentize(-st-accent-color, 0.8);
+  box-shadow: inset 0 0 0 2px st-transparentize(-st-accent-color, 0.2); }
+
+.switcher-list .item-box:hover {
+  background: none; }
+
+.switcher-list .item-box:selected {
+  background-color: rgba(@TONE_RGB+1.000@, 0.2); }
+
+.switcher-list .separator {
+  background: rgba(@TONE_RGB+1.000@, 0.1); }
+
+.switcher-arrow {
+  border-color: rgba(@TONE_RGB+1.000@, 0.8);
+  color: rgba(@TONE_RGB+1.000@, 0.8); }
+
+.switcher-arrow:highlighted {
+  border-color: @TONE+1.000@;
+  color: @TONE+1.000@; }
+
+.cycler-highlight {
+  border: 5px solid -st-accent-color; }
+
+.ws-switcher-indicator {
+  background-color: rgba(@TONE_RGB+1.000@, 0.5); }
+
+.ws-switcher-indicator:active {
+  background-color: @TONE+1.000@; }
+
+.quick-toggle-has-menu .quick-toggle-menu-button {
+  color: @TONE+1.000@;
+  background-color: st-mix(@TONE+1.000@, @TONE+0.102@, 9%); }
+
+.quick-toggle-has-menu .quick-toggle-menu-button:focus {
+  color: @TONE+1.000@;
+  box-shadow: inset 0 0 0 2px st-transparentize(@ACCENT_INK@, 0.2) !important;
+  background-color: st-mix(@ACCENT_INK@, st-mix(@TONE+1.000@, @TONE+0.102@, 9%), 5%); }
+
+.quick-toggle-has-menu .quick-toggle-menu-button:focus:hover {
+  background-color: st-mix(@ACCENT_INK@, @SHADE@(st-mix(@TONE+1.000@, @TONE+0.102@, 9%), 4%), 5%); }
+
+.quick-toggle-has-menu .quick-toggle-menu-button:hover {
+  color: @TONE+1.000@;
+  background-color: @SHADE@(st-mix(@TONE+1.000@, @TONE+0.102@, 9%), 4%); }
+
+.quick-toggle-has-menu .quick-toggle-menu-button:active {
+  color: @TONE+1.000@;
+  background-color: @SHADE@(st-mix(@TONE+1.000@, @TONE+0.102@, 9%), 9%); }
+
+.quick-toggle-has-menu .quick-toggle-menu-button:active:hover {
+  background-color: @SHADE@(@SHADE@(st-mix(@TONE+1.000@, @TONE+0.102@, 9%), 9%), 4%); }
+
+.quick-toggle-has-menu .quick-toggle-menu-button:active:focus {
+  background-color: st-mix(@ACCENT_INK@, @SHADE@(st-mix(@TONE+1.000@, @TONE+0.102@, 9%), 9%), 5%); }
+
+.quick-toggle-has-menu .quick-toggle-menu-button:checked {
+  color: -st-accent-fg-color;
+  background-color: st-mix(-st-accent-color, @TONE+1.000@, 85%); }
+
+.quick-toggle-has-menu .quick-toggle-menu-button:checked:focus {
+  color: -st-accent-fg-color;
+  box-shadow: inset 0 0 0 2px st-transparentize(@ACCENT_INK@, 0.2) !important;
+  box-shadow: inset 0 0 0 2px st-transparentize(@SHADE@(-st-accent-color, 30%), 0.2) !important;
+  background-color: st-mix(@ACCENT_INK@, st-mix(-st-accent-color, @TONE+1.000@, 85%), 5%); }
+
+.quick-toggle-has-menu .quick-toggle-menu-button:checked:focus:hover {
+  background-color: st-mix(@ACCENT_INK@, @SHADE@(st-mix(-st-accent-color, @TONE+1.000@, 85%), 4%), 5%); }
+
+.quick-toggle-has-menu .quick-toggle-menu-button:checked:hover {
+  color: -st-accent-fg-color;
+  background-color: @SHADE@(st-mix(-st-accent-color, @TONE+1.000@, 85%), 4%); }
+
+.quick-toggle-has-menu .quick-toggle-menu-button:checked:active {
+  color: -st-accent-fg-color;
+  background-color: @SHADE@(st-mix(-st-accent-color, @TONE+1.000@, 85%), 9%); }
+
+.quick-toggle-has-menu .quick-toggle-menu-button:checked:active:hover {
+  background-color: @SHADE@(@SHADE@(st-mix(-st-accent-color, @TONE+1.000@, 85%), 9%), 4%); }
+
+.quick-toggle-has-menu .quick-toggle-menu-button:checked:active:focus {
+  background-color: st-mix(@ACCENT_INK@, @SHADE@(st-mix(-st-accent-color, @TONE+1.000@, 85%), 9%), 5%); }
+
+.quick-toggle-has-menu:checked .quick-toggle-separator {
+  background-color: st-mix(-st-accent-fg-color, -st-accent-color, 30%); }
+
+.quick-toggle-has-menu .quick-toggle-separator {
+  background-color: rgba(@TONE_RGB+1.000@, 0.25); }
+
+.quick-slider .slider-bin:focus {
+  color: @TONE+1.000@;
+  box-shadow: inset 0 0 0 2px st-transparentize(@ACCENT_INK@, 0.2) !important;
+  background-color: st-mix(@ACCENT_INK@, st-mix(@TONE+1.000@, @TONE+0.000@, 9%), 5%); }
+
+.quick-slider .slider-bin:focus:hover {
+  background-color: st-mix(@ACCENT_INK@, @SHADE@(st-mix(@TONE+1.000@, @TONE+0.000@, 9%), 4%), 5%); }
+
+.quick-toggle-menu:insensitive {
+  color: @TONE+1.000@;
+  background-color: st-mix(@TONE+1.000@, @TONE+0.000@, 9%); }
+
+.quick-toggle-menu .header .icon {
+  background-color: rgba(@TONE_RGB+1.000@, 0.2); }
+
+.quick-toggle-menu .header .icon.active {
+  background-color: -st-accent-color;
+  color: -st-accent-fg-color; }
+
+.quick-settings-system-item .power-item:insensitive {
+  color: @TONE+1.000@;
+  background-color: st-mix(@TONE+1.000@, @TONE+0.000@, 9%);
+  background-color: transparent; }
+
+.device-subtitle {
+  color: rgba(@TONE_RGB+1.000@, 0.5); }
+
+.background-apps-quick-toggle {
+  background-color: transparent; }
+
+.background-app-item .icon-button {
+  background-color: rgba(@TONE_RGB+1.000@, 0.13); }
+
+.background-app-item .calendar .calendar-month-header .pager-button {
+  background-color: rgba(@TONE_RGB+1.000@, 0.13); }
+
+.calendar .calendar-month-header .background-app-item .pager-button {
+  background-color: rgba(@TONE_RGB+1.000@, 0.13); }
+
+.background-app-item .message-notification-group .message-collapse-button {
+  background-color: rgba(@TONE_RGB+1.000@, 0.13); }
+
+.message-notification-group .background-app-item .message-collapse-button {
+  background-color: rgba(@TONE_RGB+1.000@, 0.13); }
+
+.background-app-item .message .message-header .message-expand-button {
+  background-color: rgba(@TONE_RGB+1.000@, 0.13); }
+
+.message .message-header .background-app-item .message-expand-button {
+  background-color: rgba(@TONE_RGB+1.000@, 0.13); }
+
+.background-app-item .message .message-header .message-close-button {
+  background-color: rgba(@TONE_RGB+1.000@, 0.13); }
+
+.message .message-header .background-app-item .message-close-button {
+  background-color: rgba(@TONE_RGB+1.000@, 0.13); }
+
+.background-app-item .icon-button:hover {
+  background-color: rgba(@TONE_RGB+1.000@, 0.22); }
+
+.background-app-item .calendar .calendar-month-header .pager-button:hover {
+  background-color: rgba(@TONE_RGB+1.000@, 0.22); }
+
+.calendar .calendar-month-header .background-app-item .pager-button:hover {
+  background-color: rgba(@TONE_RGB+1.000@, 0.22); }
+
+.background-app-item .message-notification-group .message-collapse-button:hover {
+  background-color: rgba(@TONE_RGB+1.000@, 0.22); }
+
+.message-notification-group .background-app-item .message-collapse-button:hover {
+  background-color: rgba(@TONE_RGB+1.000@, 0.22); }
+
+.background-app-item .message .message-header .message-expand-button:hover {
+  background-color: rgba(@TONE_RGB+1.000@, 0.22); }
+
+.message .message-header .background-app-item .message-expand-button:hover {
+  background-color: rgba(@TONE_RGB+1.000@, 0.22); }
+
+.background-app-item .message .message-header .message-close-button:hover {
+  background-color: rgba(@TONE_RGB+1.000@, 0.22); }
+
+.message .message-header .background-app-item .message-close-button:hover {
+  background-color: rgba(@TONE_RGB+1.000@, 0.22); }
+
+.background-app-item .icon-button:active {
+  background-color: rgba(@TONE_RGB+1.000@, 0.31); }
+
+.background-app-item .calendar .calendar-month-header .pager-button:active {
+  background-color: rgba(@TONE_RGB+1.000@, 0.31); }
+
+.calendar .calendar-month-header .background-app-item .pager-button:active {
+  background-color: rgba(@TONE_RGB+1.000@, 0.31); }
+
+.background-app-item .message-notification-group .message-collapse-button:active {
+  background-color: rgba(@TONE_RGB+1.000@, 0.31); }
+
+.message-notification-group .background-app-item .message-collapse-button:active {
+  background-color: rgba(@TONE_RGB+1.000@, 0.31); }
+
+.background-app-item .message .message-header .message-expand-button:active {
+  background-color: rgba(@TONE_RGB+1.000@, 0.31); }
+
+.message .message-header .background-app-item .message-expand-button:active {
+  background-color: rgba(@TONE_RGB+1.000@, 0.31); }
+
+.background-app-item .message .message-header .message-close-button:active {
+  background-color: rgba(@TONE_RGB+1.000@, 0.31); }
+
+.message .message-header .background-app-item .message-close-button:active {
+  background-color: rgba(@TONE_RGB+1.000@, 0.31); }
+
+.background-app-item.popup-inactive-menu-item {
+  color: @TONE+1.000@; }
+
+.window-close {
+  background-color: rgba(@TONE_RGB+0.050@, 0.98);
+  color: @TONE+0.977@;
+  box-shadow: 0 2px 4px 0 rgba(0, 0, 0, 0.2);
+  border: 2px solid transparent; }
+
+.window-close:hover {
+  background-color: rgba(80, 80, 89, 0.98); }
+
+.window-close:active {
+  background-color: rgba(94, 94, 105, 0.98); }
+
+.system-action-icon {
+  background-color: rgba(@TONE_RGB+0.977@, 0.1);
+  color: @TONE+0.977@; }
+
+.flashspot {
+  background-color: white; }
+
+.caps-lock-warning-label {
+  color: #cd9309; }
+
+#keyboard {
+  background-color: @TONE-0.038@;
+  box-shadow: inset 0 1px 0 0 rgba(@TONE_RGB+1.000@, 0.02); }
+
+.keyboard-key {
+  box-shadow: 0 1px 0 0 rgba(0, 0, 0, 0.2);
+  color: @TONE+1.000@;
+  background-color: st-mix(@TONE+1.000@, @TONE+0.109@, 9%); }
+
+.keyboard-key:focus {
+  color: @TONE+1.000@;
+  box-shadow: inset 0 0 0 2px st-transparentize(@ACCENT_INK@, 0.2) !important;
+  background-color: st-mix(@ACCENT_INK@, st-mix(@TONE+1.000@, @TONE+0.000@, 9%), 5%); }
+
+.keyboard-key:focus:hover {
+  background-color: st-mix(@ACCENT_INK@, @SHADE@(st-mix(@TONE+1.000@, @TONE+0.000@, 9%), 4%), 5%); }
+
+.keyboard-key:hover {
+  color: @TONE+1.000@;
+  background-color: @SHADE@(st-mix(@TONE+1.000@, @TONE+0.109@, 9%), 4%); }
+
+.keyboard-key:active {
+  color: @TONE+1.000@;
+  background-color: @SHADE@(st-mix(@TONE+1.000@, @TONE+0.109@, 9%), 9%); }
+
+.keyboard-key:active:hover {
+  background-color: @SHADE@(@SHADE@(st-mix(@TONE+1.000@, @TONE+0.109@, 9%), 9%), 4%); }
+
+.keyboard-key:active:focus {
+  background-color: st-mix(@ACCENT_INK@, @SHADE@(st-mix(@TONE+1.000@, @TONE+0.109@, 9%), 9%), 5%); }
+
+.keyboard-key:checked {
+  color: @TONE+1.000@;
+  background-color: @SHADE@(st-mix(@TONE+1.000@, @TONE+0.109@, 9%), 8%); }
+
+.keyboard-key:checked:hover {
+  background-color: @SHADE@(@SHADE@(st-mix(@TONE+1.000@, @TONE+0.109@, 9%), 8%), 4%); }
+
+.keyboard-key:checked:active {
+  background-color: @SHADE@(@SHADE@(st-mix(@TONE+1.000@, @TONE+0.109@, 9%), 8%), 9%); }
+
+.keyboard-key.default-key {
+  color: @TONE+1.000@;
+  background-color: st-mix(@TONE+1.000@, @TONE-0.022@, 9%);
+  border: none; }
+
+.keyboard-key.default-key:hover {
+  color: @TONE+1.000@;
+  background-color: @SHADE@(st-mix(@TONE+1.000@, @TONE-0.022@, 9%), 4%); }
+
+.keyboard-key.default-key:active {
+  color: @TONE+1.000@;
+  background-color: @SHADE@(st-mix(@TONE+1.000@, @TONE-0.022@, 9%), 9%); }
+
+.keyboard-key.default-key:active:hover {
+  background-color: @SHADE@(@SHADE@(st-mix(@TONE+1.000@, @TONE-0.022@, 9%), 9%), 4%); }
+
+.keyboard-key.default-key:active:focus {
+  background-color: st-mix(@ACCENT_INK@, @SHADE@(st-mix(@TONE+1.000@, @TONE-0.022@, 9%), 9%), 5%); }
+
+.keyboard-key.default-key:checked {
+  color: @TONE+1.000@;
+  background-color: @SHADE@(st-mix(@TONE+1.000@, @TONE-0.022@, 9%), 8%); }
+
+.keyboard-key.default-key:checked:hover {
+  background-color: @SHADE@(@SHADE@(st-mix(@TONE+1.000@, @TONE-0.022@, 9%), 8%), 4%); }
+
+.keyboard-key.default-key:checked:active {
+  background-color: @SHADE@(@SHADE@(st-mix(@TONE+1.000@, @TONE-0.022@, 9%), 8%), 9%); }
+
+.keyboard-key.default-key:latched {
+  background-color: -st-accent-color; }
+
+.keyboard-subkeys-boxpointer {
+  box-shadow: 0 0 12px 0 rgba(0, 0, 0, 0.1); }
+
+.emoji-page .keyboard-key {
+  background-color: transparent;
+  border: none;
+  color: initial; }
+
+.emoji-panel .keyboard-key:latched {
+  border-color: @SHADE@(-st-accent-color, 5%);
+  background-color: -st-accent-color; }
+
+.word-suggestions {
+  color: @TONE+1.000@; }
+
+.word-suggestions StButton {
+  background-color: transparent;
+  border-color: transparent;
+  box-shadow: none; }
+
+.word-suggestions StButton:insensitive {
+  background-color: transparent !important; }
+
+.word-suggestions StButton:focus {
+  color: @TONE+1.000@;
+  box-shadow: inset 0 0 0 2px st-transparentize(@ACCENT_INK@, 0.2) !important;
+  background-color: st-mix(@ACCENT_INK@, st-mix(@TONE+1.000@, @TONE+0.000@, 9%), 5%); }
+
+.word-suggestions StButton:focus:hover {
+  background-color: st-mix(@ACCENT_INK@, @SHADE@(st-mix(@TONE+1.000@, @TONE+0.000@, 9%), 4%), 5%); }
+
+.word-suggestions StButton:hover {
+  color: @TONE+1.000@;
+  background-color: @SHADE@(st-mix(@TONE+1.000@, @TONE+0.109@, 9%), 4%); }
+
+.word-suggestions StButton:active {
+  color: @TONE+1.000@;
+  background-color: @SHADE@(st-mix(@TONE+1.000@, @TONE+0.109@, 9%), 9%); }
+
+.word-suggestions StButton:active:hover {
+  background-color: @SHADE@(@SHADE@(st-mix(@TONE+1.000@, @TONE+0.109@, 9%), 9%), 4%); }
+
+.word-suggestions StButton:active:focus {
+  background-color: st-mix(@ACCENT_INK@, @SHADE@(st-mix(@TONE+1.000@, @TONE+0.109@, 9%), 9%), 5%); }
+
+.word-suggestions StButton:checked {
+  color: @TONE+1.000@;
+  background-color: @SHADE@(st-mix(@TONE+1.000@, @TONE+0.109@, 9%), 8%); }
+
+.word-suggestions StButton:checked:hover {
+  background-color: @SHADE@(@SHADE@(st-mix(@TONE+1.000@, @TONE+0.109@, 9%), 8%), 4%); }
+
+.word-suggestions StButton:checked:active {
+  background-color: @SHADE@(@SHADE@(st-mix(@TONE+1.000@, @TONE+0.109@, 9%), 8%), 9%); }
+
+.conflicting-session-dialog-content .conflicting-session-dialog-desc-warning {
+  color: #cd9309;
+  background-color: rgba(205, 147, 9, 0.1); }

@@ -371,13 +371,41 @@ files.removeTree(moreScratch);
 const loaded = [];
 const shellStyles = { load: path => loaded.push(path), clear: () => loaded.push(null), current: () => loaded[loaded.length - 1] ?? '' };
 const shellScratch = GLib.dir_make_tmp('theme-my-gnome-XXXXXX');
-const shellTheme = new backends.GnomeShellTheme(new Configuration({ HOME: shellScratch }), `${root}/backends/gnome_shell_theme/overview.css.in`, math, files, shellStyles);
+const shellTheme = new backends.GnomeShellTheme(new Configuration({ HOME: shellScratch }), `${root}/backends/gnome_shell_theme/overview.css.in`, `${root}/backends/gnome_shell_theme/shell.css.in`, math, files, shellStyles);
 for (const [slug, expected] of Object.entries(parity.shell_styles)) {
     const scheme = new CustomScheme(...parity.schemes[slug].fields);
     check(`shell stylesheet ${slug}`, shellTheme.stylesheet(scheme, builder.isDark(scheme)) === expected, shellTheme.stylesheet(scheme, builder.isDark(scheme)).slice(0, 300));
 }
 const glassChoices = synchronization.toolkits(Object.assign(appearances.create(), { themes: { colorScheme: 'custom:glass' } }));
+{
+    const bars = shellTheme.barsStylesheet(new CustomScheme('Ocean', 'ocean', '#385768', '#232332', '#2a4050', '#f0f4f8'));
+    check('the top bar takes the scheme background and text', bars.includes('#panel {\n  background-color: #385768;') && bars.includes('#panel .panel-button {\n  color: #f0f4f8; }') && bars.includes('#panel .panel-button.clock-display {\n  color: #f0f4f8; }'), bars);
+    check('the dock takes the scheme background, and its surface in the overview', bars.includes('#dashtodockContainer #dash .dash-background {\n  background-color: #385768; }') && bars.includes('#dashtodockContainer:overview #dash .dash-background {\n  background-color: #232332; }'), bars);
+    const icons = shellTheme.dockIconsStylesheet(new CustomScheme('Ocean', 'ocean', '#385768', '#232332', '#2a4050', '#f0f4f8'));
+    check('the dock icons show the dock color, not surface tiles', icons.includes('#dashtodockContainer #dash .dash-item-container .overview-tile .overview-icon {\n  background-color: transparent; }') && icons.includes('.overview-tile:hover .overview-icon {\n  background-color: rgba(240, 244, 248, 0.1); }') && !icons.includes('#232332'), icons);
+    const separator = icons.match(/#dashtodockContainer\.bottom\.extended #dash StWidget\.dash-separator \{\n {2}background-color: ([^;]*);/)?.[1];
+    const lightSeparator = shellTheme.dockIconsStylesheet(new CustomScheme('Sand', 'sand', '#f4efe6', '#ffffff', '#e8e0d0', '#2b2620'))
+        .match(/#dashtodockContainer\.left #dash StWidget\.dash-separator \{\n {2}background-color: ([^;]*);/)?.[1];
+    check('the dock separator takes the scheme text on every side, stronger on a light dock', separator === 'rgba(240, 244, 248, 0.15)' && lightSeparator === 'rgba(43, 38, 32, 0.3)'
+        && (icons.match(/StWidget\.dash-separator \{/g) ?? []).length === 16, `${separator} ${lightSeparator}`);
+    check('no dock icon rule has several selectors', !/,\s*\n/.test(icons.replace(/rgba\([^)]*\)/g, '')), icons);
+    const menus = shellTheme.widgetsStylesheet(new CustomScheme('Ocean', 'ocean', '#385768', '#232332', '#2a4050', '#f0f4f8'), true);
+    check('menus fully filled in', menus.length > 1000 && !/@[A-Z_]+[+-]?[\d.]*@/.test(menus), menus.match(/@[A-Z_]+[+-]?[\d.]*@/)?.[0]);
+    check('menu text and buttons in the scheme', menus.includes('.popup-menu {\n  color: #f0f4f8; }') && menus.includes('.button {\n  color: #f0f4f8;\n  background-color: st-mix(#f0f4f8, #385768, 9%); }'), menus.slice(0, 600));
+    check('dialogs in the scheme', menus.includes('stage {\n  color: #f0f4f8; }') && menus.includes('.modal-dialog {\n  background-color: #385768;'), menus.slice(menus.indexOf('.modal-dialog {'), menus.indexOf('.modal-dialog {') + 200));
+    check('checked quick toggles keep the accent', menus.includes('.quick-toggle:checked {\n  color: -st-accent-fg-color;\n  background-color: -st-accent-color; }'));
+    // GNOME's later rules are kept too, so they still override its earlier ones: the date menu's calendar is see-through.
+    check('the cascade is kept whole', /\n\.calendar \{[^}]*background-color: transparent;/.test(menus), menus.match(/[^\n]*\.calendar \{[^}]*\}/g)?.join('\n'));
+    check('the menus keep the top bar\'s or blur\'s background', !/^\.popup-menu-content \{[^}]*background/m.test(menus));
+    check('the lock screen, top bar and overview are left alone', !/^[^\n{]*(unlock-dialog|login-dialog|#panel|#dash|app-folder|search)[^\n{]*\{/m.test(menus));
+    const lightMenus = shellTheme.widgetsStylesheet(new CustomScheme('Sand', 'sand', '#f4efe6', '#ffffff', '#e8e0d0', '#2b2620'), false);
+    check('a light scheme shades menus darker', (lightMenus.match(/st-darken\(/g) ?? []).length > (lightMenus.match(/st-lighten\(/g) ?? []).length * 5 && !lightMenus.includes('st-mix(-st-accent-color, #ffffff, 60%)'));
+    check('no top bar rule has several selectors', !/,\s*\n/.test(bars.replace(/rgba\([^)]*\)/g, '')), bars);
+}
 shellTheme.apply(appearances.create(), glassChoices);
+const glassSheet = files.readText(loaded[0]);
+check('a scheme with blur leaves the top bar to the blur tint', glassChoices.palette.blur > 0 && !glassSheet.includes('#panel {'), glassSheet.slice(-300));
+check('a scheme with blur still shows the dock icons on the tint', glassSheet.includes('.overview-tile .overview-icon {\n  background-color: transparent; }'), glassSheet.slice(-300));
 shellTheme.apply(appearances.create(), synchronization.toolkits(appearances.create()));
 check('shell stylesheet loaded, then replaced, the shown one kept', loaded.length === 2 && loaded[0] !== loaded[1] && files.isFile(loaded[1]) && files.isFile(loaded[0]), JSON.stringify(loaded));
 shellTheme.apply(appearances.create(), glassChoices);
@@ -980,6 +1008,65 @@ if (canRebuild) {
     check("Chameleon's original is adopted as GNOME's own", files.isFile(`${resourcePath}.theme-my-gnome-original`) && !files.exists(`${resourcePath}.chameleon-original`));
     check('one set of login rules, in the scheme', !css.includes('chameleon login') && !css.includes('#ff0000') && css.split('/* >>> theme-my-gnome login >>> */').length === 2 && css.includes('#10202a'), css.slice(-400));
     files.removeTree(themeRoot);
+
+    // GDM's menus and dialogs: the helper colors GNOME's dark rules as tools/shell_template.js and the extension do.
+    const sample = [
+        'stage { color: #ffffff; font-size: 11pt; }',
+        '.popup-menu-content, .candidate-popup-content { padding: 6px; background-color: #36363a; border: 1px solid #424247; box-shadow: 0 2px 4px 0 rgba(0, 0, 0, 0.2); }',
+        '.button, .icon-button { color: #ffffff; background-color: st-mix(#ffffff, #36363a, 9%); }',
+        '.button:hover { background-color: st-lighten(st-mix(#ffffff, #36363a, 9%), 4%); }',
+        '.button:insensitive { color: st-transparentize(#ffffff, 0.5); background-color: st-darken(#2e2e33, 3%); }',
+        '.quick-toggle:checked { color: -st-accent-fg-color; background-color: -st-accent-color; box-shadow: inset 0 0 0 2px st-transparentize(st-mix(-st-accent-color, #ffffff, 60%), 0.2) !important; }',
+        '.modal-dialog { background-color: #36363a; border-radius: 18px; }',
+        '.calendar { background-color: #47474c; }',
+        '.calendar { background-color: transparent; }',
+        '.message { background-color: rgba(54, 54, 58, 0.25); color: #c01c28; }',
+        '#panel { background-color: #000000; }',
+        '.login-dialog .login-dialog-button { color: #fff; }',
+        '#dash .dash-background { background-color: #38383b; }',
+        '/* a comment, { with braces } */ .slider { -barlevel-background-color: rgba(255, 255, 255, 0.1); color: #eee; }',
+    ].join('\n');
+    const parity = (darkCss, label, scheme, colors) => {
+        const parityRoot = GLib.dir_make_tmp('theme-my-gnome-XXXXXX');
+        const resource = `${parityRoot}/usr/share/gnome-shell/gnome-shell-theme.gresource`;
+        const source = `${parityRoot}/source`;
+        files.writeText(`${source}/gnome-shell-dark.css`, darkCss);
+        files.writeText(`${source}/gnome-shell-light.css`, darkCss);
+        files.writeText(`${source}/theme.xml`, '<?xml version="1.0"?><gresources><gresource prefix="/org/gnome/shell/theme"><file>gnome-shell-dark.css</file><file>gnome-shell-light.css</file></gresource></gresources>');
+        files.makeDirectories(GLib.path_get_dirname(resource));
+        GLib.spawn_command_line_sync(`glib-compile-resources --sourcedir=${source} --target=${resource} ${source}/theme.xml`);
+        const template = `${parityRoot}/shell.css.in`;
+        const [, , toolErrors, toolStatus] = GLib.spawn_sync(null, ['gjs', '-m', `${GLib.get_current_dir()}/tools/shell_template.js`, resource, template], null, GLib.SpawnFlags.SEARCH_PATH, null);
+        const ran = runHelper(parityRoot, 'apply', '--manager', 'gdm', '--accent', '#3584e4', '--accent-foreground', '#ffffff', '--gnome-accent', 'blue',
+            '--color-scheme', scheme, '--gdm-colors', colors.join(','));
+        const marker = '/* >>> theme-my-gnome login >>> */';
+        const results = ['dark', 'light'].map(variant => {
+            const built = new TextDecoder().decode(Gio.Resource.load(resource).lookup_data(`/org/gnome/shell/theme/gnome-shell-${variant}.css`, 0).toArray());
+            const block = built.split(marker)[1] ?? '';
+            return block.slice(0, block.indexOf('.login-dialog')).trim();
+        });
+        const theme = new backends.GnomeShellTheme(new Configuration({ HOME: parityRoot }), `${root}/backends/gnome_shell_theme/overview.css.in`, template, math, files, shellStyles);
+        const extension = theme.widgetsStylesheet(new CustomScheme('Login', 'login', colors[0], colors[1], colors[1], colors[4]), scheme === 'dark')
+            .replace(/^\s*\/\*[\s\S]*?\*\/\s*/, '').trim();
+        const expected = `${extension}\n\n.popup-menu-content {\n  background-color: ${colors[0].toLowerCase()}; }`;
+        check(`${label}: the template is built`, toolStatus === 0 && files.isFile(template), new TextDecoder().decode(toolErrors));
+        check(`${label}: GDM rebuilt with its menus and dialogs`, ran.exitCode === 0 && results[0].length > 0, ran.stderr);
+        const firstDifference = [...results[0]].findIndex((character, index) => character !== expected[index]);
+        check(`${label}: GDM's menus and dialogs match the session's`, results[0] === expected && results[1] === expected,
+            `at ${firstDifference}:\n--- helper\n${results[0].slice(Math.max(0, firstDifference - 200), firstDifference + 200)}\n--- extension\n${expected.slice(Math.max(0, firstDifference - 200), firstDifference + 200)}`);
+        files.removeTree(parityRoot);
+        return results[0];
+    };
+    const sampleWidgets = parity(sample, 'sample theme', 'dark', ['#10202a', '#162c38', '#22394a', '#2b4557', '#e6f2f5', '#a6b3b8']);
+    check('GDM keeps its lock screen, top bar and overview rules, and colors the rest', !/login-dialog|#panel|#dash/.test(sampleWidgets)
+        && sampleWidgets.includes('stage {\n  color: #e6f2f5; }') && sampleWidgets.includes('.modal-dialog {\n  background-color: #10202a; }')
+        && sampleWidgets.includes('color: #c01c28;') && /\.calendar \{\n {2}background-color: transparent; \}$/m.test(sampleWidgets), sampleWidgets);
+    parity(sample, 'sample theme, light scheme', 'light', ['#F4EFE6', '#ffffff', '#e8e0d0', '#ddd4c0', '#2B2620', '#6b6359']);
+    const installedTheme = '/usr/share/gnome-shell/gnome-shell-theme.gresource';
+    if (files.isFile(installedTheme)) {
+        const installedDark = new TextDecoder().decode(Gio.Resource.load(installedTheme).lookup_data('/org/gnome/shell/theme/gnome-shell-dark.css', 0).toArray());
+        parity(installedDark, "the installed GNOME Shell's theme", 'dark', ['#363b4a', '#2c303c', '#3a3f4e', '#444958', '#e6e9f0', '#b0b4bc']);
+    }
 } else {
     print('skip GDM theme rebuild: glib-compile-resources or PyGObject missing');
 }

@@ -26,7 +26,7 @@ build: node_modules
 	npx tsc
 	cp $(SRC)/metadata.json $(BUILD)/
 	cp $(SRC)/stylesheet.css $(BUILD)/
-	cp $(SRC)/backends/gnome_shell_theme/overview.css.in $(BUILD)/backends/gnome_shell_theme/
+	cp $(SRC)/backends/gnome_shell_theme/overview.css.in $(SRC)/backends/gnome_shell_theme/shell.css.in $(BUILD)/backends/gnome_shell_theme/
 	cp $(SRC)/environment/login_screen_helper/theme-my-gnome-login-screen.sh $(BUILD)/environment/login_screen_helper/
 	cp -r $(SRC)/icons $(BUILD)/
 	mkdir -p $(BUILD)/schemas

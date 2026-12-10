@@ -18,7 +18,7 @@
 # files are adopted or removed, so neither its permission nor its changes to the login screen are left behind.
 set -eu
 umask 022
-HELPER_VERSION=1
+HELPER_VERSION=2
 PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 export PATH
 NL='
@@ -154,7 +154,7 @@ copy_font() (
 )
 
 # GDM draws the login screen with GNOME Shell's built-in theme, which no setting recolors: the theme itself is rebuilt
-# with the scheme's colors laid over its login and unlock rules. The original is kept beside it, and taken again
+# with the scheme's colors laid over its login rules, menus, dialogs and popups. The original is kept beside it, and taken again
 # whenever a GNOME Shell update replaces the rebuilt one.
 THEME_RESOURCE="$ROOT/usr/share/gnome-shell/gnome-shell-theme.gresource"
 THEME_BACKUP="$THEME_RESOURCE.theme-my-gnome-original"
@@ -296,6 +296,120 @@ GDM_COLORS_END
 THEME_MY_GNOME_LOGIN_CSS
 }
 
+# widgets_css DARK-CSS: the login screen's menus, quick settings, calendar, dialogs and popups in the scheme, as the
+# extension dresses them in a session: GNOME Shell's own dark rules for them, with its selectors, each gray replaced
+# by its place between the scheme's background and text. The same steps as tools/shell_template.js and the
+# extension's GnomeShellTheme, which the tests keep in step. GNOME Shell's theme serves every session, so the
+# extension's own stylesheet, loaded over it, still decides each user's colors there.
+widgets_css() {
+    IFS=, read -r bg surface entry entry_hover ink dim <<GDM_COLORS_END
+$GDM_COLORS
+GDM_COLORS_END
+    python3 - "$1" "$bg" "$ink" "$SCHEME" <<'THEME_MY_GNOME_WIDGETS'
+import math
+import re
+import sys
+
+source, background, ink, scheme = sys.argv[1:5]
+dark = scheme != "light"
+SKIP = re.compile("|".join([
+    "login-dialog", "unlock-dialog", "unlockDialog", "lockDialogGroup", "screen-shield", "web-login", "parental-controls",
+    "LookingGlass", r"\.lg-", "screenshot-ui", "select-area", "magnifier", "ripple", "pie-timer", "lightbox",
+    "welcome-dialog-image", "url-highlighter", "icon-dropshadow", "tile-preview", r"^\.hidden", r"^\.horizontal",
+    r"^\.vertical", "#panel", "#overviewGroup", "#dash", r"\.dash-background", r"\.dash-separator", r"\.dash-item-container",
+    "search", "app-folder", "overview-tile", "app-grid", "icon-grid", "page-indicator", "page-navigation",
+    "workspace-thumbnail", "workspace-background", "workspace-animation", "apps-scroll-view", "secondary-monitor-workspaces",
+    "window-picker", "qr-code", "user-icon",
+]))
+COLOR_PROPERTIES = {"color", "background-color", "background", "border-color", "border", "border-top",
+    "border-bottom", "border-left", "border-right", "box-shadow", "outline", "text-shadow", "icon-shadow", "caret-color",
+    "selection-background-color", "selected-color", "-barlevel-background-color", "-barlevel-active-background-color",
+    "-barlevel-overdrive-color", "-barlevel-border-color", "-barlevel-active-border-color",
+    "-barlevel-overdrive-border-color", "-slider-handle-border-color", "warning-color", "error-color", "success-color"}
+BASE = (0x36, 0x36, 0x3A)
+OWN_BACKGROUND = {".popup-menu-content", ".quick-settings"}
+
+
+def rgb_of(color):
+    return [int(color[index:index + 2], 16) for index in (1, 3, 5)]
+
+
+def average(rgb):
+    return sum(rgb) / 3
+
+
+def is_gray(rgb):
+    return max(rgb) - min(rgb) <= 8 and average(rgb) > 0
+
+
+def round_even(value):
+    # Halves go to the even neighbour, as the extension rounds.
+    floor = math.floor(value)
+    if value - floor != 0.5:
+        return math.floor(value + 0.5)
+    return floor if floor % 2 == 0 else floor + 1
+
+
+def tone(place):
+    first, second = rgb_of(background), rgb_of(ink)
+    return "#" + "".join("%02x" % max(0, min(255, round_even(a * (1 - place) + b * place))) for a, b in zip(first, second))
+
+
+def place_of(rgb):
+    return round((average(rgb) - average(BASE)) / (255 - average(BASE)), 3)
+
+
+def gray_rgba(match):
+    rgb = [int(match.group(index)) for index in (1, 2, 3)]
+    if not is_gray(rgb):
+        return match.group(0)
+    return "rgba(%s, %s)" % (", ".join(str(channel) for channel in rgb_of(tone(place_of(rgb)))), match.group(4))
+
+
+def gray_hex(match):
+    digits = match.group(1)
+    if len(digits) == 3:
+        digits = "".join(digit * 2 for digit in digits)
+    rgb = [int(digits[index:index + 2], 16) for index in (0, 2, 4)]
+    return tone(place_of(rgb)) if is_gray(rgb) else match.group(0)
+
+
+def recolor(value):
+    # The accent's light tint stays as GNOME's dark style writes it: kept aside while the grays are replaced.
+    value = value.replace("st-mix(-st-accent-color, #ffffff, 60%)", "@ACCENT_INK@")
+    value = value.replace("st-lighten(", "@SHADE@(").replace("st-darken(", "@DEEPEN@(")
+    value = re.sub(r"rgba\((\d+), (\d+), (\d+), ([\d.]+)\)", gray_rgba, value)
+    value = re.sub(r"#([0-9a-fA-F]{6}|[0-9a-fA-F]{3})\b", gray_hex, value)
+    value = value.replace("@SHADE@", "st-lighten" if dark else "st-darken").replace("@DEEPEN@", "st-darken" if dark else "st-lighten")
+    return value.replace("@ACCENT_INK@", "st-mix(-st-accent-color, #ffffff, 60%)" if dark else "-st-accent-color")
+
+
+with open(source, encoding="utf-8") as handle:
+    css = re.sub(r"/\*[\s\S]*?\*/", "", handle.read())
+rules = []
+for match in re.finditer(r"([^{}@]+)\{([^{}]*)\}", css):
+    selectors = [" ".join(part.split()) for part in match.group(1).split(",")]
+    selectors = [selector for selector in selectors if not SKIP.search(selector)]
+    declarations = []
+    for text in match.group(2).split(";"):
+        if ":" not in text:
+            continue
+        name, value = text.split(":", 1)
+        if name.strip() in COLOR_PROPERTIES:
+            declarations.append((name.strip(), recolor(value.strip())))
+    if not selectors or not declarations:
+        continue
+    for selector in selectors:
+        kept = [(name, value) for name, value in declarations
+                if (selector != "stage" or name == "color") and not (selector in OWN_BACKGROUND and name.startswith("background"))]
+        if kept:
+            rules.append("%s {\n  %s }" % (selector, "\n  ".join("%s: %s;" % pair for pair in kept)))
+# The menus' own background, which a session takes from the extension's top bar rules or blur.
+rules.append(".popup-menu-content {\n  background-color: %s; }" % background.lower())
+print("\n\n".join(rules))
+THEME_MY_GNOME_WIDGETS
+}
+
 apply_gdm_theme() {
     [ -n "$GDM_COLORS" ] && [ -f "$THEME_RESOURCE" ] || return 0
     if ! command -v glib-compile-resources >/dev/null || ! python3 -c 'from gi.repository import Gio' 2>/dev/null; then
@@ -357,12 +471,18 @@ THEME_MY_GNOME_EXTRACT
         rm -rf "$work"
         fail "cannot read GNOME Shell's theme"
     fi
+    : >"$work/widgets.css"
     for variant in dark light; do
         sheet="$work/theme/gnome-shell-$variant.css"
         [ -f "$sheet" ] || continue
         # An original taken while a rebuilt theme was in place already carries the rules: they are replaced.
         awk -v marker="$LOGIN_MARKER" -v legacy="$LEGACY_LOGIN_MARKER" '$0 == marker || $0 == legacy { exit } { print }' "$sheet" >"$sheet.clean"
-        { cat "$sheet.clean"; printf '\n%s\n' "$LOGIN_MARKER"; login_css; } >"$sheet"
+        # Both styles take the widgets from GNOME's dark rules, which come first.
+        if [ "$variant" = dark ] && ! widgets_css "$sheet.clean" >"$work/widgets.css"; then
+            rm -rf "$work"
+            fail "cannot color the login screen's menus and dialogs"
+        fi
+        { cat "$sheet.clean"; printf '\n%s\n' "$LOGIN_MARKER"; cat "$work/widgets.css"; printf '\n'; login_css; } >"$sheet"
         rm -f "$sheet.clean"
     done
     if ! glib-compile-resources --sourcedir="$work/theme" --target="$work/theme.gresource" "$work/theme/theme.gresource.xml"; then
