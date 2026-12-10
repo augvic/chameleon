@@ -1,6 +1,7 @@
 #include "decoration.h"
 
 #include <QGuiApplication>
+#include <QIcon>
 #include <QPainter>
 #include <QPainterPath>
 #include <QPalette>
@@ -22,6 +23,21 @@ constexpr qreal BUTTON_SPACING = 10;
 constexpr qreal BUTTON_EDGE = 8;
 constexpr qreal GLYPH = 4.5;
 constexpr int DOUBLE_CLICK_MS = 400;
+
+QString buttonIconName(Decoration::Button button, bool maximized)
+{
+    switch (button) {
+    case Decoration::Button::Minimize:
+        return QStringLiteral("window-minimize-symbolic");
+    case Decoration::Button::Maximize:
+        return maximized ? QStringLiteral("window-restore-symbolic") : QStringLiteral("window-maximize-symbolic");
+    case Decoration::Button::Close:
+        return QStringLiteral("window-close-symbolic");
+    case Decoration::Button::None:
+        return {};
+    }
+    return {};
+}
 
 QColor layer(QColor color, qreal alpha)
 {
@@ -242,6 +258,17 @@ void Decoration::drawButton(QPainter &painter, Button button) const
     painter.drawEllipse(rect);
 
     const QPointF center = rect.center();
+    const bool maximized = window()->windowStates() & Qt::WindowMaximized;
+    const QIcon icon = QIcon::fromTheme(buttonIconName(button, maximized));
+    if (!icon.isNull()) {
+        const QPixmap pixmap = icon.pixmap(QSize(14, 14));
+        painter.save();
+        painter.setOpacity(waylandWindow()->isActive() ? 1.0 : 0.6);
+        painter.drawPixmap(QRectF(center.x() - 7, center.y() - 7, 14, 14), pixmap, QRectF(pixmap.rect()));
+        painter.restore();
+        return;
+    }
+
     painter.setPen(QPen(layer(ink, waylandWindow()->isActive() ? 1.0 : 0.6), 1.5, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
     painter.setBrush(Qt::NoBrush);
     switch (button) {
@@ -249,7 +276,7 @@ void Decoration::drawButton(QPainter &painter, Button button) const
         painter.drawLine(QPointF(center.x() - GLYPH, center.y() + GLYPH - 1), QPointF(center.x() + GLYPH, center.y() + GLYPH - 1));
         break;
     case Button::Maximize:
-        if (window()->windowStates() & Qt::WindowMaximized) {
+        if (maximized) {
             painter.drawRect(QRectF(center.x() - GLYPH, center.y() - GLYPH + 2, 2 * GLYPH - 2, 2 * GLYPH - 2));
             painter.drawPolyline(QPolygonF({QPointF(center.x() - GLYPH + 2, center.y() - GLYPH), QPointF(center.x() + GLYPH, center.y() - GLYPH),
                                             QPointF(center.x() + GLYPH, center.y() + GLYPH - 2)}));
