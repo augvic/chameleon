@@ -398,6 +398,9 @@ const glassChoices = synchronization.toolkits(Object.assign(appearances.create()
     check('the cascade is kept whole', /\n\.calendar \{[^}]*background-color: transparent;/.test(menus), menus.match(/[^\n]*\.calendar \{[^}]*\}/g)?.join('\n'));
     check('the menus keep the top bar\'s or blur\'s background', !/^\.popup-menu-content \{[^}]*background/m.test(menus));
     check('the lock screen, top bar and overview are left alone', !/^[^\n{]*(unlock-dialog|login-dialog|#panel|#dash|app-folder|search)[^\n{]*\{/m.test(menus));
+    const lightLabel = shellTheme.widgetsStylesheet(new CustomScheme('Sand', 'sand', '#f4efe6', '#ffffff', '#e8e0d0', '#2b2620'), false).match(/\n\.dash-label \{[^}]*\}/)?.[0] ?? '';
+    check('dock tooltips sit on the scheme background, readable in light schemes', lightLabel.includes('background-color: rgba(244, 239, 230, 0.9);') && lightLabel.includes('color: #2b2620;'), lightLabel);
+    check('dock tooltips stay dark with light text in dark schemes', menus.includes('.dash-label {\n  background-color: rgba(56, 87, 104, 0.9);\n  border: 1px solid rgba(240, 244, 248, 0.1);\n  color: #f0f4f8; }'));
     const lightMenus = shellTheme.widgetsStylesheet(new CustomScheme('Sand', 'sand', '#f4efe6', '#ffffff', '#e8e0d0', '#2b2620'), false);
     check('a light scheme shades menus darker', (lightMenus.match(/st-darken\(/g) ?? []).length > (lightMenus.match(/st-lighten\(/g) ?? []).length * 5 && !lightMenus.includes('st-mix(-st-accent-color, #ffffff, 60%)'));
     check('no top bar rule has several selectors', !/,\s*\n/.test(bars.replace(/rgba\([^)]*\)/g, '')), bars);
@@ -1022,6 +1025,8 @@ if (canRebuild) {
         '.calendar { background-color: transparent; }',
         '.message { background-color: rgba(54, 54, 58, 0.25); color: #c01c28; }',
         '#panel { background-color: #000000; }',
+        '.dash-label, .window-caption { background-color: rgba(0, 0, 0, 0.9); border: 1px solid rgba(255, 255, 255, 0.1); color: #ffffff; }',
+        '.check-box:focus StBin { background-color: rgba(0, 0, 0, 0.01); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.6); }',
         '.login-dialog .login-dialog-button { color: #fff; }',
         '#dash .dash-background { background-color: #38383b; }',
         '/* a comment, { with braces } */ .slider { -barlevel-background-color: rgba(255, 255, 255, 0.1); color: #eee; }',
@@ -1060,7 +1065,8 @@ if (canRebuild) {
     const sampleWidgets = parity(sample, 'sample theme', 'dark', ['#10202a', '#162c38', '#22394a', '#2b4557', '#e6f2f5', '#a6b3b8']);
     check('GDM keeps its lock screen, top bar and overview rules, and colors the rest', !/login-dialog|#panel|#dash/.test(sampleWidgets)
         && sampleWidgets.includes('stage {\n  color: #e6f2f5; }') && sampleWidgets.includes('.modal-dialog {\n  background-color: #10202a; }')
-        && sampleWidgets.includes('color: #c01c28;') && /\.calendar \{\n {2}background-color: transparent; \}$/m.test(sampleWidgets), sampleWidgets);
+        && sampleWidgets.includes('color: #c01c28;') && sampleWidgets.includes('.window-caption {\n  background-color: rgba(16, 32, 42, 0.9);')
+        && sampleWidgets.includes('background-color: rgba(0, 0, 0, 0.01);\n  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.6); }') && /\.calendar \{\n {2}background-color: transparent; \}$/m.test(sampleWidgets), sampleWidgets);
     parity(sample, 'sample theme, light scheme', 'light', ['#F4EFE6', '#ffffff', '#e8e0d0', '#ddd4c0', '#2B2620', '#6b6359']);
     const installedTheme = '/usr/share/gnome-shell/gnome-shell-theme.gresource';
     if (files.isFile(installedTheme)) {

@@ -18,7 +18,7 @@
 # files are adopted or removed, so neither its permission nor its changes to the login screen are left behind.
 set -eu
 umask 022
-HELPER_VERSION=2
+HELPER_VERSION=3
 PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 export PATH
 NL='
@@ -374,7 +374,10 @@ def gray_hex(match):
     return tone(place_of(rgb)) if is_gray(rgb) else match.group(0)
 
 
-def recolor(value):
+def recolor(name, value):
+    # GNOME's tooltips and window captions sit on black whatever its style: they take the scheme's background.
+    if name.startswith("background"):
+        value = re.sub(r"rgba\(0, 0, 0, (0\.[5-9]\d*|1)\)", lambda match: "rgba(%s, %s)" % (", ".join(str(channel) for channel in rgb_of(tone(0))), match.group(1)), value)
     # The accent's light tint stays as GNOME's dark style writes it: kept aside while the grays are replaced.
     value = value.replace("st-mix(-st-accent-color, #ffffff, 60%)", "@ACCENT_INK@")
     value = value.replace("st-lighten(", "@SHADE@(").replace("st-darken(", "@DEEPEN@(")
@@ -396,7 +399,7 @@ for match in re.finditer(r"([^{}@]+)\{([^{}]*)\}", css):
             continue
         name, value = text.split(":", 1)
         if name.strip() in COLOR_PROPERTIES:
-            declarations.append((name.strip(), recolor(value.strip())))
+            declarations.append((name.strip(), recolor(name.strip(), value.strip())))
     if not selectors or not declarations:
         continue
     for selector in selectors:

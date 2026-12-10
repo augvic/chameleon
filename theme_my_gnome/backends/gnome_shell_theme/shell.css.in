@@ -1474,12 +1474,12 @@ StEntry StLabel.hint-text {
   background-color: rgba(@TONE_RGB+1.000@, 0.1); }
 
 .dash-label {
-  background-color: rgba(0, 0, 0, 0.9);
+  background-color: rgba(@TONE_RGB+0.000@, 0.9);
   border: 1px solid rgba(@TONE_RGB+1.000@, 0.1);
   color: @TONE+1.000@; }
 
 .window-caption {
-  background-color: rgba(0, 0, 0, 0.9);
+  background-color: rgba(@TONE_RGB+0.000@, 0.9);
   border: 1px solid rgba(@TONE_RGB+1.000@, 0.1);
   color: @TONE+1.000@; }
 
@@ -1928,7 +1928,7 @@ StScrollBar > .hhandle:active {
   color: -st-accent-fg-color; }
 
 .pad-osd-window {
-  background-color: rgba(0, 0, 0, 0.8); }
+  background-color: rgba(@TONE_RGB+0.000@, 0.8); }
 
 .switcher-list {
   box-shadow: 0 8px 8px 0 rgba(0, 0, 0, 0.2); }

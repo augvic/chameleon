@@ -36,7 +36,15 @@ const place = rgb => {
     return `${value >= 0 ? '+' : '-'}${Math.abs(value).toFixed(3)}`;
 };
 
-function recolor(value) {
+/**
+ * GNOME's tooltips and window captions sit on black whatever its style, with its light text: they take the scheme's
+ * background instead, at GNOME's opacity, so the scheme's text stays readable on them in light schemes too.
+ */
+const BLACK_BACKGROUND = /rgba\(0, 0, 0, (0\.[5-9]\d*|1)\)/g;
+
+function recolor(property, value) {
+    if (property.startsWith('background'))
+        value = value.replace(BLACK_BACKGROUND, (_match, alpha) => `rgba(@TONE_RGB+0.000@, ${alpha})`);
     let result = value.replaceAll('st-mix(-st-accent-color, #ffffff, 60%)', '@ACCENT_INK@')
         .replaceAll('st-lighten(', '@SHADE@(').replaceAll('st-darken(', '@DEEPEN@(');
     result = result.replace(/rgba\((\d+), (\d+), (\d+), ([\d.]+)\)/g, (match, red, green, blue, alpha) => {
@@ -56,14 +64,17 @@ function version() {
 }
 
 const bytes = Gio.Resource.load(RESOURCE).lookup_data('/org/gnome/shell/theme/gnome-shell-dark.css', 0);
-const css = new TextDecoder().decode(bytes.get_data()).replace(/\/\*[\s\S]*?\*\//g, '');
+// A theme theme-my-gnome-login-screen rebuilt carries its own rules after its marker: GNOME's own come before it.
+const installed = new TextDecoder().decode(bytes.get_data());
+const markers = ['/* >>> theme-my-gnome login >>> */', '/* >>> chameleon login >>> */'].map(marker => installed.indexOf(`\n${marker}\n`)).filter(index => index >= 0);
+const css = installed.slice(0, markers.length > 0 ? Math.min(...markers) : installed.length).replace(/\/\*[\s\S]*?\*\//g, '');
 const rules = [];
 for (const [, selectorText, body] of css.matchAll(/([^{}@]+)\{([^{}]*)\}/g)) {
     const selectors = selectorText.split(',').map(selector => selector.trim().split(/\s+/).join(' ')).filter(selector => !SKIP.test(selector));
     const declarations = body.split(';').filter(text => text.includes(':')).map(text => {
         const index = text.indexOf(':');
         return [text.slice(0, index).trim(), text.slice(index + 1).trim()];
-    }).filter(([property]) => COLOR_PROPERTIES.has(property)).map(([property, value]) => [property, recolor(value)]);
+    }).filter(([property]) => COLOR_PROPERTIES.has(property)).map(([property, value]) => [property, recolor(property, value)]);
     if (selectors.length === 0 || declarations.length === 0)
         continue;
     // GNOME Shell weighs a rule with several selectors below what its selectors would weigh alone: one rule each.
