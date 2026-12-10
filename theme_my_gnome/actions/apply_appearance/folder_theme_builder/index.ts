@@ -7,12 +7,9 @@ import { SafeError } from '../../../errors/index.js';
 import type { SvgRecolorer } from '../../../palette/index.js';
 
 export const FOLDER_THEME_PREFIX = 'ThemeMyGnome-Folders';
-const COLOR_VARIANT = new RegExp(
-    '^folder-(adwaita|black|blue|bluegrey|breeze|brown|carmine|cyan|darkcyan|deeporange|green|grey|indigo|magenta|'
-    + 'nordic|orange|palebrown|paleorange|pink|red|teal|violet|white|yaru|yellow)(-|\\.)');
 const FOLDER_PREFIXES = ['folder', 'user-home', 'user-desktop', 'user-bookmarks', 'inode-directory', 'network-workgroup'];
 /** Part of the theme's name: a theme made the way an older version made it gets a new name, and apps switch to it. */
-const FORMAT = 2;
+const FORMAT = 3;
 
 /**
  * Generates a small icon theme that inherits the chosen one and overrides its folder icons, recolored, and the
@@ -61,26 +58,24 @@ export class FolderThemeBuilder {
 
     buildTheme(theme: string, baseTheme: string, color: string): void {
         const sections: IniSections = {};
+        const scaledDirectories = new Set<string>();
         const written = new Set<string>();
         for (const themeName of this.iconThemes.inheritanceChain(baseTheme)) {
             if (themeName === 'hicolor')
                 continue;
             for (const location of this.iconThemes.locations(themeName))
-                this.copyThemeFolders(location, theme, color, sections, written);
-            if (written.size > 0)
-                // Parent themes use other directory layouts and sizes; mixing them in makes apps pick the parent's folders.
-                break;
+                this.copyThemeFolders(location, theme, color, sections, scaledDirectories, written);
         }
         // A theme without SVG folders still gets its symbolic icons made recolorable.
         for (const themeName of this.iconThemes.inheritanceChain(baseTheme)) {
             if (themeName === 'hicolor')
                 continue;
             for (const location of this.iconThemes.locations(themeName))
-                this.copySymbolicIcons(location, theme, sections, written);
+                this.copySymbolicIcons(location, theme, sections, scaledDirectories, written);
         }
         if (written.size === 0)
             throw new SafeError(`The icon theme '${baseTheme}' has no SVG folder icons that can be recolored.`);
-        this.writeIndex(theme, baseTheme, color, sections);
+        this.writeIndex(theme, baseTheme, color, sections, scaledDirectories);
         this.commandRunner.run(['gtk-update-icon-cache', '-f', '-t', theme]);
     }
 
@@ -89,12 +84,12 @@ export class FolderThemeBuilder {
         return index !== undefined && index['X-Theme-My-Gnome-Base'] === baseTheme && index['X-Theme-My-Gnome-Color'] === color;
     }
 
-    copyThemeFolders(location: string, theme: string, color: string, sections: IniSections, written: Set<string>): void {
+    copyThemeFolders(location: string, theme: string, color: string, sections: IniSections, scaledDirectories: Set<string>, written: Set<string>): void {
         const index = this.iconThemes.readIndex(location);
         if (index === null)
             return;
         const iconTheme = index['Icon Theme'] ?? {};
-        const directories = `${iconTheme['Directories'] ?? ''},${iconTheme['ScaledDirectories'] ?? ''}`.split(',').map(entry => entry.trim()).filter(Boolean);
+        const directories = this.themeDirectories(iconTheme);
         for (const directory of directories) {
             if (index[directory] === undefined || index[directory]!['Context'] !== 'Places')
                 continue;
@@ -108,17 +103,19 @@ export class FolderThemeBuilder {
                 this.fileSystem.writeText(`${theme}/${directory}/${file}`, this.svgRecolorer.recolor(svg, color));
                 written.add(relative);
                 sections[directory] = { ...index[directory] };
+                if (this.isScaledDirectory(iconTheme, directory))
+                    scaledDirectories.add(directory);
             }
         }
     }
 
     /** The symbolic icons of a theme that does not follow KDE's color scheme, made so they do. */
-    copySymbolicIcons(location: string, theme: string, sections: IniSections, written: Set<string>): void {
+    copySymbolicIcons(location: string, theme: string, sections: IniSections, scaledDirectories: Set<string>, written: Set<string>): void {
         const index = this.iconThemes.readIndex(location);
         const iconTheme = index?.['Icon Theme'];
         if (index === null || iconTheme === undefined || (iconTheme['FollowsColorScheme'] ?? '').toLowerCase() === 'true')
             return;
-        const directories = `${iconTheme['Directories'] ?? ''},${iconTheme['ScaledDirectories'] ?? ''}`.split(',').map(entry => entry.trim()).filter(Boolean);
+        const directories = this.themeDirectories(iconTheme);
         for (const directory of directories) {
             if (index[directory] === undefined)
                 continue;
@@ -133,23 +130,34 @@ export class FolderThemeBuilder {
                 this.fileSystem.writeText(`${theme}/${directory}/${file}`, recolorable);
                 written.add(relative);
                 sections[directory] = { ...index[directory] };
+                if (this.isScaledDirectory(iconTheme, directory))
+                    scaledDirectories.add(directory);
             }
         }
     }
 
     isFolderIcon(fileName: string): boolean {
-        return FOLDER_PREFIXES.some(prefix => fileName.startsWith(prefix)) && !COLOR_VARIANT.test(fileName);
+        return FOLDER_PREFIXES.some(prefix => fileName.startsWith(prefix));
+    }
+
+    themeDirectories(iconTheme: Record<string, string>): string[] {
+        return `${iconTheme['Directories'] ?? ''},${iconTheme['ScaledDirectories'] ?? ''}`.split(',').map(entry => entry.trim()).filter(Boolean);
+    }
+
+    isScaledDirectory(iconTheme: Record<string, string>, directory: string): boolean {
+        return (iconTheme['ScaledDirectories'] ?? '').split(',').map(entry => entry.trim()).includes(directory);
     }
 
     /** The index, written as Python's configparser wrote it, so the theme reads the same as Chameleon's did. */
-    writeIndex(theme: string, baseTheme: string, color: string, sections: IniSections): void {
+    writeIndex(theme: string, baseTheme: string, color: string, sections: IniSections, scaledDirectories: ReadonlySet<string>): void {
         const name = theme.slice(theme.lastIndexOf('/') + 1);
         const all: IniSections = {
             'Icon Theme': {
                 Name: name,
                 Comment: `${baseTheme} with folders recolored by Theme My GNOME`,
                 Inherits: `${baseTheme},hicolor`,
-                Directories: Object.keys(sections).sort().join(','),
+                Directories: Object.keys(sections).filter(directory => !scaledDirectories.has(directory)).sort().join(','),
+                ScaledDirectories: [...scaledDirectories].filter(directory => sections[directory] !== undefined).sort().join(','),
                 // KDE's icon loader paints this theme's icons, and those it inherits, in the scheme's text color.
                 FollowsColorScheme: 'true',
                 'X-Theme-My-Gnome-Base': baseTheme,
