@@ -1,14 +1,17 @@
 # Normalize line endings for everything text.
 * text=auto eol=lf
 
-# GitHub language statistics: hide everything, then count only the languages Chameleon is written in.
+# GitHub language statistics: hide everything, then count only the languages Theme My GNOME is written in.
 * linguist-detectable=false
-*.py linguist-detectable=true
+*.ts linguist-detectable=true
 *.sh linguist-detectable=true
+*.css linguist-detectable=true
 
 # The architecture guide is a submodule with its own repository and statistics.
 fractal-component-architecture/** linguist-vendored
 
+# Test fixtures stand for a system; they are not code.
+tests/fixtures/** linguist-vendored
+
 # Binary assets.
 *.png binary
-packaging/appimage/AppRun linguist-detectable=true linguist-language=Shell

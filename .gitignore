@@ -1,26 +1,13 @@
-# Python
-.venv/
-__pycache__/
-*.py[cod]
-*.egg-info/
-
-# Tooling caches
-.mypy_cache/
-.pytest_cache/
-.coverage
-
 # Build output
 build/
 dist/
-*.AppImage
-packaging/appimage/tools/
+*.shell-extension.zip
+
+# Dependencies
+node_modules/
 
 # Editors and OS
 .idea/
 .vscode/
 *.swp
 .DS_Store
-
-# Theme My GNOME (TypeScript extension)
-node_modules/
-*.shell-extension.zip

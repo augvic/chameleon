@@ -1,7 +1,0 @@
-{
-  "uuid": "chameleon@augvic",
-  "name": "Chameleon",
-  "description": "Lets Chameleon see the open windows and put reopened apps back where they were, so a new color scheme or icon theme reaches every app. Installed and used by Chameleon.",
-  "shell-version": ["@SHELL_VERSION@"],
-  "url": "https://github.com/augvic/chameleon"
-}

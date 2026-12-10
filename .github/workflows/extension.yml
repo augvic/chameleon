@@ -1,7 +1,6 @@
 name: Extension
 
-# Theme My GNOME, the GNOME Shell extension Chameleon is becoming. It is only built and tested for now: releases
-# still publish the AppImage (release.yml) until the move is finished.
+# Builds and tests Theme My GNOME on every change; tags publish it (release.yml).
 on:
   push:
     branches: [main]
