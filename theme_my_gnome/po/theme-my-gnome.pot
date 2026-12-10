@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Theme My GNOME\n"
 "Report-Msgid-Bugs-To: https://github.com/augvic/theme-my-gnome/issues\n"
-"POT-Creation-Date: 2026-12-10 18:09-0300\n"
+"POT-Creation-Date: 2026-12-10 18:19-0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -76,11 +76,40 @@ msgid_plural "%s profiles pointed at them"
 msgstr[0] ""
 msgstr[1] ""
 
-#: theme_my_gnome/catalog/add_ons/index.ts:22
-msgid "Color schemes on GTK 3 apps, changing their look while they are open"
+#: theme_my_gnome/catalog/add_ons/index.ts:23
+msgid "Fontconfig"
 msgstr ""
 
 #: theme_my_gnome/catalog/add_ons/index.ts:23
+msgid "Font cache and font selection on the login screen"
+msgstr ""
+
+#: theme_my_gnome/catalog/add_ons/index.ts:24
+msgid "GTK icon cache utility"
+msgstr ""
+
+#: theme_my_gnome/catalog/add_ons/index.ts:24
+msgid "Refresh custom icon themes so GTK apps can find them"
+msgstr ""
+
+#: theme_my_gnome/catalog/add_ons/index.ts:25
+msgid "CMake"
+msgstr ""
+
+#: theme_my_gnome/catalog/add_ons/index.ts:25
+#: theme_my_gnome/catalog/add_ons/index.ts:26
+msgid "Build Theme My GNOME’s Qt support for installed Qt apps"
+msgstr ""
+
+#: theme_my_gnome/catalog/add_ons/index.ts:26
+msgid "C++ compiler"
+msgstr ""
+
+#: theme_my_gnome/catalog/add_ons/index.ts:27
+msgid "Color schemes on GTK 3 apps, changing their look while they are open"
+msgstr ""
+
+#: theme_my_gnome/catalog/add_ons/index.ts:28
 msgid "Window border colors"
 msgstr ""
 
@@ -90,11 +119,11 @@ msgid "Don't ask again"
 msgstr ""
 
 #: theme_my_gnome/preferences_window/add_on_prompt/index.ts:28
-msgid "Add-ons"
+msgid "Components and add-ons"
 msgstr ""
 
 #: theme_my_gnome/preferences_window/add_on_prompt/index.ts:29
-msgid "Theme My GNOME can do more with these, which are not installed. Packages ask for the administrator password once."
+msgid "These missing components enable more Theme My GNOME features. Choose what to install; your system may ask for the administrator password."
 msgstr ""
 
 #: theme_my_gnome/preferences_window/add_on_prompt/index.ts:32

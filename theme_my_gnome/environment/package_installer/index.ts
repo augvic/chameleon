@@ -12,6 +12,10 @@ const MANAGERS: Readonly<Record<string, readonly string[]>> = {
 /** The package that provides each add-on, per family; a family missing from an entry has none in its repositories. */
 const PACKAGES: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     'adw-gtk3': { arch: 'adw-gtk-theme', fedora: 'adw-gtk3-theme' },
+    fontconfig: { arch: 'fontconfig', debian: 'fontconfig', fedora: 'fontconfig', suse: 'fontconfig' },
+    'gtk-update-icon-cache': { arch: 'gtk-update-icon-cache', debian: 'gtk-update-icon-cache', fedora: 'gtk-update-icon-cache', suse: 'gtk3-tools' },
+    cmake: { arch: 'cmake', debian: 'cmake', fedora: 'cmake', suse: 'cmake' },
+    'cxx-compiler': { arch: 'gcc', debian: 'g++', fedora: 'gcc-c++', suse: 'gcc-c++' },
 };
 const ALIASES: Readonly<Record<string, string>> = {
     ubuntu: 'debian', opensuse: 'suse', 'opensuse-tumbleweed': 'suse', 'opensuse-leap': 'suse', rhel: 'fedora', centos: 'fedora',
@@ -43,6 +47,10 @@ export class PackageInstaller {
     canInstall(key: string): boolean {
         const manager = MANAGERS[this.family()];
         return Boolean(this.package(key)) && manager !== undefined && this.runner.exists('pkexec') && this.runner.exists(manager[0]!);
+    }
+
+    hasProgram(program: string): boolean {
+        return this.runner.exists(program);
     }
 
     install(keys: readonly string[]): Promise<CommandResult> {

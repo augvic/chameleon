@@ -25,8 +25,8 @@ export function offerAddOns(context: PageContext, root: Composition): void {
     content.append(group);
     content.append(remember);
     const dialog = new Adw.AlertDialog({
-        heading: _('Add-ons'),
-        body: _('Theme My GNOME can do more with these, which are not installed. Packages ask for the administrator password once.'),
+        heading: _('Components and add-ons'),
+        body: _('These missing components enable more Theme My GNOME features. Choose what to install; your system may ask for the administrator password.'),
         extra_child: content,
     });
     dialog.add_response('later', _('Not now'));

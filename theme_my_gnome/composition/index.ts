@@ -108,7 +108,7 @@ export function compose(directory: string, settings: Gio.Settings, logger: Logge
             colorSchemes, customSchemes, iconFamilies, wallpapers, portalBackends,
             cursorThemes: new catalogs.CursorThemes(iconThemes, new environment.XcursorReader(files), files),
             fontFamilies: new catalogs.FontFamilies(sorting),
-            addOns: new catalogs.AddOns(packageInstaller, gtkThemes, tilingSettings),
+            addOns: new catalogs.AddOns(packageInstaller, gtkThemes, tilingSettings, qtThemeBuilder),
         },
         actions: {
             applyAppearance: new actions.ApplyAppearance(all, synchronization,
