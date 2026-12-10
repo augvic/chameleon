@@ -46,6 +46,9 @@ private:
     void reload();
     void followKdeScheme() const;
     QPlatformTheme *portal() const;
+    void awaitPortal() const;
+    QPlatformTheme *fileDialogs(DialogType type) const;
+    static bool isPortalBackend();
 
     void loadFonts() const;
 
@@ -56,4 +59,7 @@ private:
     QFileSystemWatcher *m_watcher = nullptr;
     mutable QScopedPointer<QPlatformTheme> m_portal;
     mutable bool m_portalTried = false;
+    mutable bool m_portalAnswered = false;
+    mutable QScopedPointer<QPlatformTheme> m_kde;
+    mutable bool m_kdeTried = false;
 };

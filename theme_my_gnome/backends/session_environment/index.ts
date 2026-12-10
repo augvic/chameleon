@@ -70,7 +70,9 @@ export class SessionEnvironment implements Backend {
         } else if (toolkits.qtPlatformTheme) {
             variables['QT_QPA_PLATFORMTHEME'] = toolkits.qtPlatformTheme;
         }
-        if (appearance.portals.interfaces[FILE_CHOOSER])
+        // GTK 3 apps (and Firefox) draw their own file dialogs unless told to ask the portal: whenever a backend is
+        // chosen for dialogs, its own line or the default.
+        if (appearance.portals.interfaces[FILE_CHOOSER] || appearance.portals.default)
             variables['GTK_USE_PORTAL'] = '1';
         return variables;
     }

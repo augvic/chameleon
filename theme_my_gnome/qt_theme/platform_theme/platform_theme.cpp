@@ -1,6 +1,8 @@
 #include "platform_theme.h"
 
 #include <QApplication>
+#include <QDBusConnection>
+#include <QDBusMessage>
 #include <QFileInfo>
 #include <QFileSystemWatcher>
 #include <QIcon>
@@ -19,6 +21,8 @@ namespace {
 const QStringList STYLES = {QStringLiteral("ThemeMyGnome"), QStringLiteral("Fusion")};
 /** Writes of the file come in bursts (a new file, then its rename): one reload after they settle. */
 constexpr int RELOAD_DELAY_MS = 120;
+/** How long the first file dialog waits for the portal to say it draws them, at most. */
+constexpr int PORTAL_ANSWER_MS = 3000;
 
 /**
  * KDE's QML apps (System Settings, System Monitor, Easy Effects) draw with KDE's Qt Quick style, which draws with this
@@ -150,16 +154,39 @@ Qt::ColorScheme PlatformTheme::colorScheme() const
 
 bool PlatformTheme::usePlatformNativeDialog(DialogType type) const
 {
-    if (type == FileDialog && portal() != nullptr)
-        return portal()->usePlatformNativeDialog(type);
+    if (QPlatformTheme *dialogs = fileDialogs(type))
+        return dialogs->usePlatformNativeDialog(type);
     return QGenericUnixTheme::usePlatformNativeDialog(type);
 }
 
 QPlatformDialogHelper *PlatformTheme::createPlatformDialogHelper(DialogType type) const
 {
-    if (type == FileDialog && portal() != nullptr)
-        return portal()->createPlatformDialogHelper(type);
+    if (QPlatformTheme *dialogs = fileDialogs(type)) {
+        if (dialogs == portal())
+            awaitPortal();
+        return dialogs->createPlatformDialogHelper(type);
+    }
     return QGenericUnixTheme::createPlatformDialogHelper(type);
+}
+
+bool PlatformTheme::isPortalBackend()
+{
+    return QFileInfo(QCoreApplication::applicationFilePath()).fileName().startsWith(QLatin1String("xdg-desktop-portal"));
+}
+
+QPlatformTheme *PlatformTheme::fileDialogs(DialogType type) const
+{
+    if (type != FileDialog)
+        return nullptr;
+    if (!isPortalBackend())
+        return portal();
+    // A portal backend drawing a dialog for an app must not ask the portal for one: it would ask itself, and the
+    // app would wait for ever. KDE's portal draws its dialogs with KDE's own file dialog, as on Plasma.
+    if (!m_kdeTried) {
+        m_kdeTried = true;
+        m_kde.reset(QPlatformThemeFactory::create(QStringLiteral("kde")));
+    }
+    return m_kde.data();
 }
 
 #if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
@@ -171,6 +198,22 @@ QIconEngine *PlatformTheme::createIconEngine(const QString &iconName) const
     return new SymbolicIconEngine(iconName);
 }
 #endif
+
+void PlatformTheme::awaitPortal() const
+{
+    if (m_portalAnswered)
+        return;
+    m_portalAnswered = true;
+    // Qt asks the portal for its file dialogs' version when it starts using it, and until the answer arrives draws
+    // GTK's dialog inside the app instead: the first dialog of every app. The same question asked here, waiting for
+    // its answer, comes back after Qt's (the bus answers in order), which is then handed over before Qt chooses.
+    QDBusMessage question = QDBusMessage::createMethodCall(QStringLiteral("org.freedesktop.portal.Desktop"),
+        QStringLiteral("/org/freedesktop/portal/desktop"), QStringLiteral("org.freedesktop.DBus.Properties"), QStringLiteral("Get"));
+    question << QStringLiteral("org.freedesktop.portal.FileChooser") << QStringLiteral("version");
+    QDBusConnection::sessionBus().call(question, QDBus::Block, PORTAL_ANSWER_MS);
+    for (int round = 0; round < 3; ++round)
+        QCoreApplication::processEvents(QEventLoop::ExcludeUserInputEvents);
+}
 
 QPlatformTheme *PlatformTheme::portal() const
 {

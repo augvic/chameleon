@@ -296,6 +296,15 @@ same('KDE apps are told twice, then the KDE portal restarts', lastCalls, [
     '/KGlobalSettings org.kde.KGlobalSettings.notifyChange', '/KGlobalSettings org.kde.KGlobalSettings.notifyChange', '/KIconLoader org.kde.KIconLoader.iconChanged',
     'systemd TryRestartUnit']);
 same('palette then icons', bus.calls.slice(0, 2).map(call => call[2]), [[0, 0], [4, 0]]);
+{
+    // With Theme My GNOME's Qt library the KDE portal follows the look while it runs: restarting it would leave apps
+    // that ask for a dialog meanwhile with their own GTK one.
+    const appearance = appearances.create();
+    const ownLibrary = Object.assign(Object.create(Object.getPrototypeOf(synchronization.toolkits(appearance))), synchronization.toolkits(appearance), { qtPlatformTheme: 'thememygnome' });
+    bus.calls = [];
+    qtTargets[qtTargets.length - 1].apply(appearance, ownLibrary);
+    check('the KDE portal is not restarted when the Qt library dresses it', !bus.calls.some(call => call[1] === 'TryRestartUnit'), JSON.stringify(bus.calls));
+}
 files.removeTree(qtScratch);
 
 // ── Targets: fonts, cursors, session, portals, terminals, wallpaper, borders, Shell ──
@@ -407,6 +416,35 @@ check('older stylesheets removed once the Shell let them go', files.isFile(loade
 shellTheme.apply(appearances.create(), glassChoices);
 check('reapplying keeps the shown stylesheet', files.isFile(loaded[3]) && !files.exists(loaded[1]), JSON.stringify(loaded));
 files.removeTree(shellScratch);
+
+// ── File dialogs: the portal that draws them, ready when apps ask ────────
+{
+    const { PortalWarmup } = await import(`file://${root}/environment/index.js`);
+    const portalScratch = GLib.dir_make_tmp('theme-my-gnome-XXXXXX');
+    const portalConfiguration = new Configuration({ HOME: portalScratch, XDG_DATA_DIRS: `${system}/usr-share`, XDG_CURRENT_DESKTOP: 'GNOME' });
+    const portalBus = new MemoryBus();
+    const portal = new backends.XdgPortal(portalConfiguration, portals, files, portalBus);
+    const kdeDialogs = Object.assign(appearances.create(), { portals: { default: 'kde', interfaces: {} } });
+    portal.apply(kdeDialogs);
+    const restarts = () => portalBus.calls.filter(call => call[2] === 'xdg-desktop-portal.service').length;
+    portal.apply(kdeDialogs);
+    check('the portal restarts only when the choice of dialogs changed', restarts() === 1, JSON.stringify(portalBus.calls));
+
+    const started = [];
+    new PortalWarmup(portalConfiguration, new IniEditor(files), { startService: name => started.push(name) }).warm();
+    same('at login the portal and the backend that draws dialogs are started', started, ['org.freedesktop.portal.Desktop', 'org.freedesktop.impl.portal.desktop.kde']);
+    files.writeText(`${portalScratch}/.config/xdg-desktop-portal/portals.conf`, '[preferred]\ndefault=gnome;gtk;\norg.freedesktop.impl.portal.FileChooser=kde\n');
+    check("a backend of dialogs' own wins over the default", new PortalWarmup(portalConfiguration, new IniEditor(files), { startService: () => {} }).dialogBackend() === 'kde');
+    files.writeText(`${portalScratch}/.config/xdg-desktop-portal/portals.conf`, '[preferred]\ndefault=kde/../x\n');
+    check('a backend name that is not one is not started', new PortalWarmup(portalConfiguration, new IniEditor(files), { startService: () => {} }).dialogBackend() === '');
+
+    const environment = new backends.SessionEnvironment(portalConfiguration, files, new MemoryBus(), { pluginPaths: () => [], hasDecoration: () => false });
+    const toolkitsFor = appearance => synchronization.toolkits(appearance);
+    check('GTK 3 apps ask the portal for dialogs when its default draws them', environment.variables(kdeDialogs, toolkitsFor(kdeDialogs)).GTK_USE_PORTAL === '1');
+    const noChoice = appearances.create();
+    check('and not when no backend is chosen', !('GTK_USE_PORTAL' in environment.variables(noChoice, toolkitsFor(noChoice))));
+    files.removeTree(portalScratch);
+}
 
 // ── Symbolic icons KDE and Qt apps paint in the scheme's text color ─────
 {

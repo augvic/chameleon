@@ -6,7 +6,7 @@ import { Extension } from 'resource:///org/gnome/shell/extensions/extension.js';
 import { ReopenApps } from './actions/index.js';
 import { DesktopEntries } from './catalog/index.js';
 import { Configuration } from './configuration/index.js';
-import { AppProcesses, FileSystem, IniEditor, MainLoopClock, SystemProcessControl, WorkerClient } from './environment/index.js';
+import { AppProcesses, FileSystem, IniEditor, MainLoopClock, PortalWarmup, SessionBus, SystemProcessControl, WorkerClient } from './environment/index.js';
 import { Logger } from './logger/index.js';
 import { Preferences } from './preferences/index.js';
 import { ColorMath, ShellBlurStyle } from './palette/index.js';
@@ -55,6 +55,7 @@ export default class ThemeMyGnomeExtension extends Extension {
         service.enable();
         blur.enable();
         indicator.enable();
+        new PortalWarmup(configuration, new IniEditor(files), new SessionBus()).warm();
         // Qt may have been updated since the last login: its library is built again for it, in the worker.
         worker.run({ command: 'build-qt-theme' })
             .then(({ built }) => built && logger.info('rebuilt the Qt library for the installed Qt'))

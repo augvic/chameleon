@@ -12,12 +12,12 @@ set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 set(CMAKE_CXX_VISIBILITY_PRESET hidden)
 
 if(QT_MAJOR EQUAL 6)
-    find_package(Qt6 REQUIRED COMPONENTS Core Gui Widgets)
+    find_package(Qt6 REQUIRED COMPONENTS Core Gui Widgets DBus)
     # Qt 6.10 and later ask for private modules by name.
     find_package(Qt6 QUIET COMPONENTS GuiPrivate)
     set(QT_GUI_PRIVATE Qt6::GuiPrivate)
 else()
-    find_package(Qt5 REQUIRED COMPONENTS Core Gui Widgets ThemeSupport)
+    find_package(Qt5 REQUIRED COMPONENTS Core Gui Widgets DBus ThemeSupport)
     set(QT_GUI_PRIVATE Qt5::ThemeSupport)
 endif()
 
@@ -28,7 +28,7 @@ add_library(thememygnome MODULE platform_theme/platform_theme.cpp platform_theme
 if(QT_MAJOR EQUAL 6)
     target_sources(thememygnome PRIVATE symbolic_icon_engine/symbolic_icon_engine.cpp)
 endif()
-target_link_libraries(thememygnome PRIVATE scheme_file Qt${QT_MAJOR}::Widgets ${QT_GUI_PRIVATE})
+target_link_libraries(thememygnome PRIVATE scheme_file Qt${QT_MAJOR}::Widgets Qt${QT_MAJOR}::DBus ${QT_GUI_PRIVATE})
 if(QT_MAJOR EQUAL 5)
     target_include_directories(thememygnome PRIVATE ${Qt5Gui_PRIVATE_INCLUDE_DIRS} ${Qt5ThemeSupport_PRIVATE_INCLUDE_DIRS})
 endif()

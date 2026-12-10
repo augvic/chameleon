@@ -6,6 +6,7 @@ import type { FontFormatter } from '../../formatting/index.js';
 import type { Appearance, ToolkitChoices } from '../../models/index.js';
 import type { Sections } from '../../palette/index.js';
 import type { Backend } from '../backend/index.js';
+import { QT_PLATFORM_THEME } from '../../synchronization/index.js';
 import type { KdeSchemeWriter } from '../kde_scheme_writer/index.js';
 
 const KDE_PORTAL_SERVICE = 'plasma-xdg-desktop-portal-kde.service';
@@ -76,7 +77,10 @@ export class KdeApplications implements Backend {
             this.notifyLookAndFeel();
         this.removeIconCache();
         this.notifyRunningApplications();
-        this.restartKdeDialogs();
+        // Theme My GNOME's Qt library changes the KDE portal's look while it runs; restarting it would leave apps
+        // that ask for a dialog meanwhile with their own GTK one.
+        if (toolkits.qtPlatformTheme !== QT_PLATFORM_THEME)
+            this.restartKdeDialogs();
     }
 
     /**
