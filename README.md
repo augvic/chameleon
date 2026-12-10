@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="icon.png" width="160" alt="Theme My GNOME icon — a chameleon curled around a settings gear" />
+<img src="icon.png" width="160" alt="Theme My GNOME icon — a paintbrush over a gradient ring, in front of an app window" />
 
 # Theme My GNOME
 
