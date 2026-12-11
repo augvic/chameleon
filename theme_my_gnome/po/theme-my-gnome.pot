@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Theme My GNOME\n"
 "Report-Msgid-Bugs-To: https://github.com/augvic/theme-my-gnome/issues\n"
-"POT-Creation-Date: 2026-12-10 18:34-0300\n"
+"POT-Creation-Date: 2026-12-11 10:40-0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -76,40 +76,56 @@ msgid_plural "%s profiles pointed at them"
 msgstr[0] ""
 msgstr[1] ""
 
-#: theme_my_gnome/catalog/add_ons/index.ts:23
+#: theme_my_gnome/catalog/add_ons/index.ts:26
 msgid "Fontconfig"
 msgstr ""
 
-#: theme_my_gnome/catalog/add_ons/index.ts:23
+#: theme_my_gnome/catalog/add_ons/index.ts:26
 msgid "Font cache and font selection on the login screen"
 msgstr ""
 
-#: theme_my_gnome/catalog/add_ons/index.ts:24
+#: theme_my_gnome/catalog/add_ons/index.ts:27
 msgid "GTK icon cache utility"
 msgstr ""
 
-#: theme_my_gnome/catalog/add_ons/index.ts:24
+#: theme_my_gnome/catalog/add_ons/index.ts:27
 msgid "Refresh custom icon themes so GTK apps can find them"
 msgstr ""
 
-#: theme_my_gnome/catalog/add_ons/index.ts:25
+#: theme_my_gnome/catalog/add_ons/index.ts:28
 msgid "CMake"
 msgstr ""
 
-#: theme_my_gnome/catalog/add_ons/index.ts:25
-#: theme_my_gnome/catalog/add_ons/index.ts:26
+#: theme_my_gnome/catalog/add_ons/index.ts:28
+#: theme_my_gnome/catalog/add_ons/index.ts:29
 msgid "Build Theme My GNOME’s Qt support for installed Qt apps"
 msgstr ""
 
-#: theme_my_gnome/catalog/add_ons/index.ts:26
+#: theme_my_gnome/catalog/add_ons/index.ts:29
 msgid "C++ compiler"
 msgstr ""
 
-#: theme_my_gnome/catalog/add_ons/index.ts:27
+#: theme_my_gnome/catalog/add_ons/index.ts:30
+msgid "Qt 6 development files"
+msgstr ""
+
+#: theme_my_gnome/catalog/add_ons/index.ts:30
+msgid "Build Theme My GNOME’s Qt support for installed Qt 6 apps"
+msgstr ""
+
+#: theme_my_gnome/catalog/add_ons/index.ts:31
+msgid "Qt 5 development files"
+msgstr ""
+
+#: theme_my_gnome/catalog/add_ons/index.ts:31
+msgid "Build Theme My GNOME’s Qt support for installed Qt 5 apps"
+msgstr ""
+
+#: theme_my_gnome/catalog/add_ons/index.ts:32
 msgid "Color schemes on GTK 3 apps, changing their look while they are open"
 msgstr ""
 
-#: theme_my_gnome/catalog/add_ons/index.ts:28
+#: theme_my_gnome/catalog/add_ons/index.ts:33
 msgid "Window border colors"
 msgstr ""
 
@@ -166,7 +182,7 @@ msgid "Hue"
 msgstr ""
 
 #: theme_my_gnome/preferences_window/index.ts:34
-#: theme_my_gnome/preferences_window/index.ts:198
+#: theme_my_gnome/preferences_window/index.ts:199
 msgid "Custom profile"
 msgstr ""
 
@@ -207,57 +223,65 @@ msgstr ""
 msgid "Any color"
 msgstr ""
 
-#: theme_my_gnome/preferences_window/pages/applications_page/index.ts:10
 #: theme_my_gnome/preferences_window/pages/applications_page/index.ts:11
+#: theme_my_gnome/preferences_window/pages/applications_page/index.ts:12
 msgid "Applications"
 msgstr ""
 
-#: theme_my_gnome/preferences_window/pages/applications_page/index.ts:11
+#: theme_my_gnome/preferences_window/pages/applications_page/index.ts:12
 msgid "Choose how GNOME shows your apps."
 msgstr ""
 
-#: theme_my_gnome/preferences_window/pages/applications_page/index.ts:13
+#: theme_my_gnome/preferences_window/pages/applications_page/index.ts:14
 msgid "Menu in alphabetical order"
 msgstr ""
 
-#: theme_my_gnome/preferences_window/pages/applications_page/index.ts:14
+#: theme_my_gnome/preferences_window/pages/applications_page/index.ts:15
 msgid "Sort the app grid alphabetically and keep your previous arrangement to restore later."
 msgstr ""
 
-#: theme_my_gnome/preferences_window/pages/applications_page/index.ts:21
+#: theme_my_gnome/preferences_window/pages/applications_page/index.ts:22
 msgid "Dash to Dock"
 msgstr ""
 
-#: theme_my_gnome/preferences_window/pages/applications_page/index.ts:22
+#: theme_my_gnome/preferences_window/pages/applications_page/index.ts:23
 msgid "Keep a dock with favorite and running apps visible on the desktop."
 msgstr ""
 
-#: theme_my_gnome/preferences_window/pages/applications_page/index.ts:28
+#: theme_my_gnome/preferences_window/pages/applications_page/index.ts:29
 msgid "Dock position"
 msgstr ""
 
-#: theme_my_gnome/preferences_window/pages/applications_page/index.ts:28
+#: theme_my_gnome/preferences_window/pages/applications_page/index.ts:29
 msgid "Left"
 msgstr ""
 
-#: theme_my_gnome/preferences_window/pages/applications_page/index.ts:28
+#: theme_my_gnome/preferences_window/pages/applications_page/index.ts:29
 msgid "Right"
 msgstr ""
 
-#: theme_my_gnome/preferences_window/pages/applications_page/index.ts:28
+#: theme_my_gnome/preferences_window/pages/applications_page/index.ts:29
 msgid "Bottom"
 msgstr ""
 
-#: theme_my_gnome/preferences_window/pages/applications_page/index.ts:33
+#: theme_my_gnome/preferences_window/pages/applications_page/index.ts:34
 msgid "Auto-hide"
 msgstr ""
 
-#: theme_my_gnome/preferences_window/pages/applications_page/index.ts:34
+#: theme_my_gnome/preferences_window/pages/applications_page/index.ts:35
 msgid "Reveal the dock when the pointer reaches the screen edge."
 msgstr ""
 
-#: theme_my_gnome/preferences_window/pages/applications_page/index.ts:41
+#: theme_my_gnome/preferences_window/pages/applications_page/index.ts:42
 msgid "Icon size"
+msgstr ""
+
+#: theme_my_gnome/preferences_window/pages/applications_page/index.ts:50
+msgid "Dock corner radius"
+msgstr ""
+
+#: theme_my_gnome/preferences_window/pages/applications_page/index.ts:51
+msgid "Set 0 for square corners."
 msgstr ""
 
 #: theme_my_gnome/preferences_window/pages/backups_page/index.ts:13

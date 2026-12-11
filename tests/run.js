@@ -636,6 +636,40 @@ files.removeTree(shellScratch);
     check('a scheme without colors gets Adwaita light', plain.includes('active=#1f1f1f') && plain.match(/^opacity=(.*)$/m)[1] === '100', plain.slice(0, 200));
     files.removeTree(qtScratch);
 
+    // Qt apps without Qt's development files: outside Arch, qmake and the headers come apart from Qt.
+    const systemScratch = GLib.dir_make_tmp('theme-my-gnome-XXXXXX');
+    const noPrograms = { exists: () => false, run: () => new CommandResult(1, '', '') };
+    const onSystem = () => new QtThemeBuilder(source, `${systemScratch}/out`, `${systemScratch}/build`, noPrograms, files, systemScratch);
+    const debianLib = `${systemScratch}/usr/lib/x86_64-linux-gnu`;
+    const qt6Module = (name, version = '') => {
+        files.writeText(`${debianLib}/cmake/Qt6${name}/Qt6${name}Config.cmake`, '#');
+        if (version)
+            files.writeText(`${debianLib}/cmake/Qt6${name}/Qt6${name}ConfigVersionImpl.cmake`, `set(PACKAGE_VERSION "${version}")\n`);
+    };
+    check('no Qt, nothing missing', onSystem().installed().size === 0 && onSystem().missingDevelopment().length === 0);
+    files.writeText(`${debianLib}/libQt6Core.so.6`, 'elf');
+    same('Qt 6 apps are seen without qmake, and its development files are missing', [[...onSystem().installed()], onSystem().missingDevelopment(), onSystem().versions().size], [[6], [6], 0]);
+    for (const name of ['Gui', 'Widgets', 'DBus'])
+        qt6Module(name);
+    qt6Module('Core', '6.8.2');
+    same('its CMake modules alone are not enough: the private headers are missing', onSystem().missingDevelopment(), [6]);
+    files.writeText(`${systemScratch}/usr/include/x86_64-linux-gnu/qt6/QtGui/6.8.2/QtGui/qpa/qplatformtheme.h`, '#pragma once');
+    same('with the private headers nothing is missing, and the version comes from CMake without qmake', [onSystem().missingDevelopment(), [...onSystem().versions()]], [[], [[6, '6.8.2']]]);
+    qt6Module('Core', '6.10.1');
+    files.writeText(`${systemScratch}/usr/include/x86_64-linux-gnu/qt6/QtGui/6.10.1/QtGui/qpa/qplatformtheme.h`, '#pragma once');
+    same('Qt 6.10 and later also need the GuiPrivate module', onSystem().missingDevelopment(), [6]);
+    qt6Module('GuiPrivate');
+    same('which is enough once there', onSystem().missingDevelopment(), []);
+    files.writeText(`${systemScratch}/usr/lib/libQt5Core.so.5`, 'elf');
+    for (const name of ['Core', 'Gui', 'Widgets', 'DBus'])
+        files.writeText(`${systemScratch}/usr/lib/cmake/Qt5${name}/Qt5${name}Config.cmake`, '#');
+    files.writeText(`${systemScratch}/usr/lib/cmake/Qt5Core/Qt5CoreConfigVersion.cmake`, 'set(PACKAGE_VERSION 5.15.19)\n');
+    files.writeText(`${systemScratch}/usr/include/qt/QtGui/5.15.19/QtGui/qpa/qplatformtheme.h`, '#pragma once');
+    same('Qt 5 needs ThemeSupport too', onSystem().missingDevelopment(), [5]);
+    files.writeText(`${systemScratch}/usr/lib/cmake/Qt5ThemeSupport/Qt5ThemeSupportConfig.cmake`, '#');
+    same("Arch's Qt 5 layout is complete", [onSystem().missingDevelopment(), onSystem().versions().get(5)], [[], '5.15.19']);
+    files.removeTree(systemScratch);
+
     // The real library, when this machine can build it: built, then loaded by a Qt 6 app (PyQt6) with a scheme.
     const realScratch = GLib.dir_make_tmp('theme-my-gnome-XXXXXX');
     const real = new QtThemeBuilder(`${root}/qt_theme`, `${realScratch}/out`, `${realScratch}/build`, new SubprocessRunner(), files);
@@ -1289,11 +1323,27 @@ const { AppProcesses } = await import(`file://${root}/environment/index.js`);
     check('Kvantum, qt6ct and Breeze are add-ons no more', ['kvantum', 'qt6ct', 'breeze'].every(key => !installerFor('ID=arch\n').canInstall(key)));
 
     const missingTiling = { isAvailable: () => false };
-    const noQtApps = { versions: () => new Map() };
+    const noQtApps = { installed: () => new Set(), missingDevelopment: () => [] };
     const addOns = new AddOns(installerFor('ID=arch\n'), { find: () => null }, missingTiling, noQtApps);
     same('every missing add-on is offered', addOns.missing().map(addOn => addOn.key), ['adw-gtk3', 'tiling-my-gnome@augvic']);
     const nothingMissing = new AddOns(installerFor('ID=arch\n'), { find: () => ({}) }, { isAvailable: () => true }, noQtApps);
     same('nothing is offered when all is there', nothingMissing.missing(), []);
+
+    same("Qt's development files, per family", ['ID=ubuntu\n', 'ID=fedora\n', 'ID=opensuse-tumbleweed\n'].map(text => installerFor(text).packages('qt6-dev')), [
+        ['qt6-base-dev', 'qt6-base-private-dev', 'qt6-wayland-dev', 'qt6-wayland-private-dev'],
+        ['qt6-qtbase-devel', 'qt6-qtbase-private-devel', 'qt6-qtwayland-devel'],
+        ['qt6-base-devel', 'qt6-base-private-devel']]);
+    same("and Qt 5's", ['ID=debian\n', 'ID=fedora\n', 'ID=opensuse-leap\n'].map(text => installerFor(text).packages('qt5-dev')), [
+        ['qtbase5-dev', 'qtbase5-private-dev'],
+        ['qt5-qtbase-devel', 'qt5-qtbase-private-devel'],
+        ['cmake(Qt5Core)', 'cmake(Qt5Gui)', 'cmake(Qt5Widgets)', 'cmake(Qt5DBus)', 'libQt5Gui-private-headers-devel', 'libQt5PlatformSupport-private-headers-devel']]);
+    check('they come with Qt on Arch: never offered there', !installerFor('ID=arch\n').canInstall('qt6-dev') && installerFor('ID=fedora\n').canInstall('qt6-dev'));
+    const several = new FakeRunner();
+    await installerFor('ID=fedora\n', several).install(['cmake', 'qt5-dev']);
+    same('an add-on of several packages installs them all at once', several.calls, [['pkexec', 'dnf', 'install', '-y', 'cmake', 'qt5-qtbase-devel', 'qt5-qtbase-private-devel']]);
+    const qtWithoutHeaders = { installed: () => new Set([6, 5]), missingDevelopment: () => [6] };
+    same('Qt apps without development files get the tools and the missing files offered', new AddOns(installerFor('ID=fedora\n', Object.assign(new FakeRunner(), { exists: program => ['pkexec', 'dnf'].includes(program) })), { find: () => ({}) }, { isAvailable: () => true }, qtWithoutHeaders)
+        .missing().map(addOn => addOn.key).filter(key => !['fontconfig', 'gtk-update-icon-cache'].includes(key)), ['cmake', 'cxx-compiler', 'qt6-dev']);
 
     const refused = new FakeRunner(126);
     const install = new actions.InstallAddOns(installerFor('ID=arch\n', refused), new ExtensionInstaller(refused, files, `${rootDirectory}/downloads`));

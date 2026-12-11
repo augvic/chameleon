@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Theme My GNOME\n"
 "Report-Msgid-Bugs-To: https://github.com/augvic/theme-my-gnome/issues\n"
-"POT-Creation-Date: 2026-12-10 18:34-0300\n"
+"POT-Creation-Date: 2026-12-11 10:40-0300\n"
 "PO-Revision-Date: 2026-12-09 21:00-0300\n"
 "Last-Translator: Theme My GNOME contributors\n"
 "Language-Team: Portuguese (Brazil)\n"
@@ -75,40 +75,56 @@ msgid_plural "%s profiles pointed at them"
 msgstr[0] "%s perfil apontado para ele"
 msgstr[1] "%s perfis apontados para eles"
 
-#: theme_my_gnome/catalog/add_ons/index.ts:23
+#: theme_my_gnome/catalog/add_ons/index.ts:26
 msgid "Fontconfig"
 msgstr "Fontconfig"
 
-#: theme_my_gnome/catalog/add_ons/index.ts:23
+#: theme_my_gnome/catalog/add_ons/index.ts:26
 msgid "Font cache and font selection on the login screen"
 msgstr "Cache de fontes e seleção de fontes na tela de login"
 
-#: theme_my_gnome/catalog/add_ons/index.ts:24
+#: theme_my_gnome/catalog/add_ons/index.ts:27
 msgid "GTK icon cache utility"
 msgstr "Utilitário de cache de ícones GTK"
 
-#: theme_my_gnome/catalog/add_ons/index.ts:24
+#: theme_my_gnome/catalog/add_ons/index.ts:27
 msgid "Refresh custom icon themes so GTK apps can find them"
 msgstr "Atualizar o cache de temas de ícones personalizados para que apps GTK os encontrem"
 
-#: theme_my_gnome/catalog/add_ons/index.ts:25
+#: theme_my_gnome/catalog/add_ons/index.ts:28
 msgid "CMake"
 msgstr "CMake"
 
-#: theme_my_gnome/catalog/add_ons/index.ts:25
-#: theme_my_gnome/catalog/add_ons/index.ts:26
+#: theme_my_gnome/catalog/add_ons/index.ts:28
+#: theme_my_gnome/catalog/add_ons/index.ts:29
 msgid "Build Theme My GNOME’s Qt support for installed Qt apps"
 msgstr "Compilar o suporte Qt do Theme My GNOME para os apps Qt instalados"
 
-#: theme_my_gnome/catalog/add_ons/index.ts:26
+#: theme_my_gnome/catalog/add_ons/index.ts:29
 msgid "C++ compiler"
 msgstr "Compilador C++"
 
-#: theme_my_gnome/catalog/add_ons/index.ts:27
+#: theme_my_gnome/catalog/add_ons/index.ts:30
+msgid "Qt 6 development files"
+msgstr "Arquivos de desenvolvimento do Qt 6"
+
+#: theme_my_gnome/catalog/add_ons/index.ts:30
+msgid "Build Theme My GNOME’s Qt support for installed Qt 6 apps"
+msgstr "Compilar o suporte Qt do Theme My GNOME para os apps Qt 6 instalados"
+
+#: theme_my_gnome/catalog/add_ons/index.ts:31
+msgid "Qt 5 development files"
+msgstr "Arquivos de desenvolvimento do Qt 5"
+
+#: theme_my_gnome/catalog/add_ons/index.ts:31
+msgid "Build Theme My GNOME’s Qt support for installed Qt 5 apps"
+msgstr "Compilar o suporte Qt do Theme My GNOME para os apps Qt 5 instalados"
+
+#: theme_my_gnome/catalog/add_ons/index.ts:32
 msgid "Color schemes on GTK 3 apps, changing their look while they are open"
 msgstr "Esquemas de cores em apps GTK 3, mudando o visual com eles abertos"
 
-#: theme_my_gnome/catalog/add_ons/index.ts:28
+#: theme_my_gnome/catalog/add_ons/index.ts:33
 msgid "Window border colors"
 msgstr "Cores das bordas das janelas"
 
@@ -165,7 +181,7 @@ msgid "Hue"
 msgstr "Matiz"
 
 #: theme_my_gnome/preferences_window/index.ts:34
-#: theme_my_gnome/preferences_window/index.ts:198
+#: theme_my_gnome/preferences_window/index.ts:199
 msgid "Custom profile"
 msgstr "Perfil personalizado"
 
@@ -206,66 +222,66 @@ msgstr "Botões, seleções e ícones de pastas usam essa cor em apps GTK e Qt. 
 msgid "Any color"
 msgstr "Qualquer cor"
 
-#: theme_my_gnome/preferences_window/pages/applications_page/index.ts:10
 #: theme_my_gnome/preferences_window/pages/applications_page/index.ts:11
+#: theme_my_gnome/preferences_window/pages/applications_page/index.ts:12
 msgid "Applications"
 msgstr "Aplicativos"
 
-#: theme_my_gnome/preferences_window/pages/applications_page/index.ts:11
+#: theme_my_gnome/preferences_window/pages/applications_page/index.ts:12
 msgid "Choose how GNOME shows your apps."
 msgstr "Escolha como o GNOME mostra seus aplicativos."
 
-#: theme_my_gnome/preferences_window/pages/applications_page/index.ts:13
+#: theme_my_gnome/preferences_window/pages/applications_page/index.ts:14
 msgid "Menu in alphabetical order"
 msgstr "Menu em ordem alfabética"
 
-#: theme_my_gnome/preferences_window/pages/applications_page/index.ts:14
+#: theme_my_gnome/preferences_window/pages/applications_page/index.ts:15
 msgid "Sort the app grid alphabetically and keep your previous arrangement to restore later."
 msgstr "Ordene a grade de aplicativos alfabeticamente e guarde a organização anterior para restaurá-la depois."
 
-#: theme_my_gnome/preferences_window/pages/applications_page/index.ts:21
+#: theme_my_gnome/preferences_window/pages/applications_page/index.ts:22
 msgid "Dash to Dock"
 msgstr "Dash to Dock"
 
-#: theme_my_gnome/preferences_window/pages/applications_page/index.ts:22
+#: theme_my_gnome/preferences_window/pages/applications_page/index.ts:23
 msgid "Keep a dock with favorite and running apps visible on the desktop."
 msgstr "Mantenha uma dock com apps favoritos e em execução visível na área de trabalho."
 
-#: theme_my_gnome/preferences_window/pages/applications_page/index.ts:28
+#: theme_my_gnome/preferences_window/pages/applications_page/index.ts:29
 msgid "Dock position"
 msgstr "Posição do dock"
 
-#: theme_my_gnome/preferences_window/pages/applications_page/index.ts:28
+#: theme_my_gnome/preferences_window/pages/applications_page/index.ts:29
 msgid "Left"
 msgstr "Esquerda"
 
-#: theme_my_gnome/preferences_window/pages/applications_page/index.ts:28
+#: theme_my_gnome/preferences_window/pages/applications_page/index.ts:29
 #, fuzzy
 msgid "Right"
 msgstr "Direita"
 
-#: theme_my_gnome/preferences_window/pages/applications_page/index.ts:28
+#: theme_my_gnome/preferences_window/pages/applications_page/index.ts:29
 msgid "Bottom"
 msgstr "Inferior"
 
-#: theme_my_gnome/preferences_window/pages/applications_page/index.ts:33
+#: theme_my_gnome/preferences_window/pages/applications_page/index.ts:34
 msgid "Auto-hide"
 msgstr "Ocultar automaticamente"
 
-#: theme_my_gnome/preferences_window/pages/applications_page/index.ts:34
+#: theme_my_gnome/preferences_window/pages/applications_page/index.ts:35
 msgid "Reveal the dock when the pointer reaches the screen edge."
 msgstr "Mostrar o dock quando o ponteiro alcançar a borda da tela."
 
-#: theme_my_gnome/preferences_window/pages/applications_page/index.ts:41
+#: theme_my_gnome/preferences_window/pages/applications_page/index.ts:42
 #, fuzzy
 msgid "Icon size"
 msgstr "Tamanho do ícone"
 
-#: theme_my_gnome/preferences_window/pages/applications_page/index.ts:48
+#: theme_my_gnome/preferences_window/pages/applications_page/index.ts:50
 msgid "Dock corner radius"
 msgstr "Arredondamento dos cantos do dock"
 
-#: theme_my_gnome/preferences_window/pages/applications_page/index.ts:49
+#: theme_my_gnome/preferences_window/pages/applications_page/index.ts:51
 msgid "Set 0 for square corners."
 msgstr "Use 0 para cantos retos."
 

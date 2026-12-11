@@ -9,13 +9,26 @@ const MANAGERS: Readonly<Record<string, readonly string[]>> = {
     fedora: ['dnf', 'install', '-y'],
     suse: ['zypper', '--non-interactive', 'install'],
 };
-/** The package that provides each add-on, per family; a family missing from an entry has none in its repositories. */
-const PACKAGES: Readonly<Record<string, Readonly<Record<string, string>>>> = {
+/**
+ * The packages that provide each add-on, per family; a family missing from an entry has none in its repositories.
+ * Qt's development files come with Qt on Arch; openSUSE names the Qt 5 ones by the CMake modules they provide.
+ */
+const PACKAGES: Readonly<Record<string, Readonly<Record<string, string | readonly string[]>>>> = {
     'adw-gtk3': { arch: 'adw-gtk-theme', fedora: 'adw-gtk3-theme' },
     fontconfig: { arch: 'fontconfig', debian: 'fontconfig', fedora: 'fontconfig', suse: 'fontconfig' },
     'gtk-update-icon-cache': { arch: 'gtk-update-icon-cache', debian: 'gtk-update-icon-cache', fedora: 'gtk-update-icon-cache', suse: 'gtk3-tools' },
     cmake: { arch: 'cmake', debian: 'cmake', fedora: 'cmake', suse: 'cmake' },
     'cxx-compiler': { arch: 'gcc', debian: 'g++', fedora: 'gcc-c++', suse: 'gcc-c++' },
+    'qt6-dev': {
+        debian: ['qt6-base-dev', 'qt6-base-private-dev', 'qt6-wayland-dev', 'qt6-wayland-private-dev'],
+        fedora: ['qt6-qtbase-devel', 'qt6-qtbase-private-devel', 'qt6-qtwayland-devel'],
+        suse: ['qt6-base-devel', 'qt6-base-private-devel'],
+    },
+    'qt5-dev': {
+        debian: ['qtbase5-dev', 'qtbase5-private-dev'],
+        fedora: ['qt5-qtbase-devel', 'qt5-qtbase-private-devel'],
+        suse: ['cmake(Qt5Core)', 'cmake(Qt5Gui)', 'cmake(Qt5Widgets)', 'cmake(Qt5DBus)', 'libQt5Gui-private-headers-devel', 'libQt5PlatformSupport-private-headers-devel'],
+    },
 };
 const ALIASES: Readonly<Record<string, string>> = {
     ubuntu: 'debian', opensuse: 'suse', 'opensuse-tumbleweed': 'suse', 'opensuse-leap': 'suse', rhel: 'fedora', centos: 'fedora',
@@ -40,13 +53,15 @@ export class PackageInstaller {
         return '';
     }
 
-    package(key: string): string {
-        return PACKAGES[key]?.[this.family()] ?? '';
+    /** The packages that provide an add-on here: none when the distribution has none. */
+    packages(key: string): readonly string[] {
+        const names = PACKAGES[key]?.[this.family()] ?? [];
+        return typeof names === 'string' ? [names] : names;
     }
 
     canInstall(key: string): boolean {
         const manager = MANAGERS[this.family()];
-        return Boolean(this.package(key)) && manager !== undefined && this.runner.exists('pkexec') && this.runner.exists(manager[0]!);
+        return this.packages(key).length > 0 && manager !== undefined && this.runner.exists('pkexec') && this.runner.exists(manager[0]!);
     }
 
     hasProgram(program: string): boolean {
@@ -54,6 +69,6 @@ export class PackageInstaller {
     }
 
     install(keys: readonly string[]): Promise<CommandResult> {
-        return this.runner.run(['pkexec', ...MANAGERS[this.family()]!, ...keys.map(key => this.package(key)).filter(Boolean)]);
+        return this.runner.run(['pkexec', ...MANAGERS[this.family()]!, ...new Set(keys.flatMap(key => this.packages(key)))]);
     }
 }

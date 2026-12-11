@@ -85,7 +85,7 @@ export function compose(directory: string, settings: Gio.Settings, logger: Logge
     const wallpapers = new catalogs.Wallpapers(configuration, files, sorting);
     const portalBackends = new catalogs.PortalBackends(configuration, files, sorting);
     const qtThemeBuilder = new environment.QtThemeBuilder(`${directory}/qt_theme`, configuration.join(configuration.applicationData, 'qt'),
-        configuration.join(configuration.cacheHome, 'theme-my-gnome', 'qt-build'), runner, files);
+        configuration.join(configuration.cacheHome, 'theme-my-gnome', 'qt-build'), runner, files, configuration.systemRoot);
     const synchronization = new Synchronization(colorSchemes, schemeBuilder, iconFamilies, gtkThemes, qtThemeBuilder);
     const asyncRunner = new environment.AsyncRunner();
     const packageInstaller = new environment.PackageInstaller(asyncRunner, files, configuration.systemRoot);

@@ -10,6 +10,12 @@ const QMAKE: ReadonlyArray<readonly [number, readonly string[]]> = [[6, ['qmake6
 const PLUGINS: ReadonlyArray<readonly [string, string]> = [['platformthemes', 'libthememygnome.so'], ['styles', 'libthememygnome-style.so']];
 /** The title bar for Wayland, built for Qt 6 when its Wayland headers are installed. */
 const DECORATION: readonly [string, string] = ['wayland-decoration-client', 'libthememygnome-decoration.so'];
+/** The CMake modules the library cannot be built without, per Qt major version, as qt_theme/CMakeLists.txt asks for them. */
+const MODULES: Readonly<Record<number, readonly string[]>> = { 6: ['Core', 'Gui', 'Widgets', 'DBus'], 5: ['Core', 'Gui', 'Widgets', 'DBus', 'ThemeSupport'] };
+/** The private header the platform theme is built on, under QtGui/<version>/QtGui in Qt's include folder. */
+const PRIVATE_HEADER = 'qpa/qplatformtheme.h';
+/** From Qt 6.10 on, the private headers have CMake modules of their own. */
+const PRIVATE_MODULE_SINCE: readonly [number, number] = [6, 10];
 const STAMP = 'built-with';
 /** The last lines of a failed build: what the user is shown. */
 const ERROR_LINES = 6;
@@ -18,10 +24,12 @@ const ERROR_LINES = 6;
  * Builds Theme My GNOME's Qt library (qt_theme, shipped in the extension's folder) for every Qt version installed,
  * into the extension's data, and builds it again when Qt or the library changes: the platform theme uses Qt's
  * private API, which a library built for one Qt version cannot load in another. Needs CMake, a C++ compiler and Qt's
- * development files, which come with Qt on Arch.
+ * development files, which come with Qt on Arch and are an add-on elsewhere.
  */
 export class QtThemeBuilder {
     private installedVersions: Map<number, string> | null = null;
+    private runtimeVersions: Set<number> | null = null;
+    private libraryFolders: string[] | null = null;
 
     constructor(
         private readonly sourceDirectory: string,
@@ -29,6 +37,7 @@ export class QtThemeBuilder {
         private readonly buildDirectory: string,
         private readonly runner: CommandRunner,
         private readonly fileSystem: FileSystem,
+        private readonly systemRoot = '/',
     ) {}
 
     /** Whether the library's sources, CMake and at least one Qt are here. */
@@ -71,22 +80,95 @@ export class QtThemeBuilder {
         return `${this.outputDirectory}/qt${major}/plugins`;
     }
 
-    /** Each Qt major version installed, with its exact version: asked once, as Qt does not change while this runs. */
+    /**
+     * Each Qt major version the library can be built for, with its exact version: asked once, as Qt does not change
+     * while this runs. From qmake, or from Qt's CMake modules where qmake is not installed.
+     */
     versions(): Map<number, string> {
         if (this.installedVersions !== null)
             return this.installedVersions;
         const versions = new Map<number, string>();
         for (const [major, programs] of QMAKE) {
             const program = programs.find(name => this.runner.exists(name));
-            if (program === undefined)
-                continue;
-            const result = this.runner.run([program, '-query', 'QT_VERSION']);
-            const version = result.stdout.trim();
-            if (result.succeeded && version.startsWith(`${major}.`))
+            const result = program === undefined ? null : this.runner.run([program, '-query', 'QT_VERSION']);
+            const version = result?.succeeded ? result.stdout.trim() : this.moduleVersion(major);
+            if (version?.startsWith(`${major}.`))
                 versions.set(major, version);
         }
         this.installedVersions = versions;
         return versions;
+    }
+
+    /**
+     * Each Qt major version apps here run on, whether or not its development files are installed: outside Arch,
+     * qmake and the headers come apart from Qt, so its libraries tell.
+     */
+    installed(): Set<number> {
+        if (this.runtimeVersions !== null)
+            return this.runtimeVersions;
+        const versions = this.versions();
+        this.runtimeVersions = new Set(QMAKE.map(([major]) => major)
+            .filter(major => versions.has(major) || this.libraries().some(folder => this.fileSystem.exists(`${folder}/libQt${major}Core.so.${major}`))));
+        return this.runtimeVersions;
+    }
+
+    /** The Qt major versions installed whose development files the library needs are not all here. */
+    missingDevelopment(): number[] {
+        return [...this.installed()].filter(major => !this.hasDevelopment(major));
+    }
+
+    /** Whether Qt's CMake modules and private headers that the library is built with are installed for this Qt. */
+    hasDevelopment(major: number): boolean {
+        const version = this.moduleVersion(major);
+        if (version === null)
+            return false;
+        const minor = Number(version.split('.')[1]);
+        const privateModule = major > PRIVATE_MODULE_SINCE[0] || (major === PRIVATE_MODULE_SINCE[0] && minor >= PRIVATE_MODULE_SINCE[1]);
+        const modules = [...MODULES[major] ?? [], ...(privateModule ? ['GuiPrivate'] : [])];
+        return modules.every(module => this.module(major, module) !== null)
+            && this.includeFolders(major).some(folder => this.fileSystem.isFile(`${folder}/QtGui/${version}/QtGui/${PRIVATE_HEADER}`));
+    }
+
+    /** The version of Qt's CMake modules installed for this Qt, which come with its development files. */
+    private moduleVersion(major: number): string | null {
+        const folder = this.module(major, 'Core');
+        if (folder === null)
+            return null;
+        for (const file of [`Qt${major}CoreConfigVersionImpl.cmake`, `Qt${major}CoreConfigVersion.cmake`]) {
+            const version = this.fileSystem.readText(`${folder}/${file}`)?.match(/set\(PACKAGE_VERSION "?(\d+\.\d+\.\d+)"?\)/)?.[1];
+            if (version !== undefined)
+                return version;
+        }
+        return null;
+    }
+
+    /** The folder of one of Qt's CMake modules, such as Qt6Gui, when it is installed. */
+    private module(major: number, name: string): string | null {
+        return this.libraries().map(folder => `${folder}/cmake/Qt${major}${name}`)
+            .find(folder => this.fileSystem.isFile(`${folder}/Qt${major}${name}Config.cmake`)) ?? null;
+    }
+
+    /** The folders shared libraries are installed in: Debian's are named after the architecture. */
+    private libraries(): string[] {
+        if (this.libraryFolders !== null)
+            return this.libraryFolders;
+        const usr = this.root('usr/lib');
+        this.libraryFolders = [this.root('usr/lib64'), usr, ...this.multiarch().map(name => `${usr}/${name}`)];
+        return this.libraryFolders;
+    }
+
+    /** The folders Qt's headers are installed in: Arch keeps Qt 5's in include/qt. */
+    private includeFolders(major: number): string[] {
+        const include = this.root('usr/include');
+        return [`${include}/qt${major}`, `${include}/qt`, ...this.multiarch().map(name => `${include}/${name}/qt${major}`)];
+    }
+
+    private multiarch(): string[] {
+        return this.fileSystem.list(this.root('usr/lib')).filter(name => /-linux-gnu/.test(name)).sort();
+    }
+
+    private root(path: string): string {
+        return `${this.systemRoot.replace(/\/$/, '')}/${path}`;
     }
 
     isCurrent(major: number, version: string): boolean {

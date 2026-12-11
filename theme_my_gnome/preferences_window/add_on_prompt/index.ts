@@ -16,7 +16,7 @@ export function offerAddOns(context: PageContext, root: Composition): void {
         return;
     const group = new Adw.PreferencesGroup();
     const switches = offered.map(addOn => {
-        const row = new Adw.SwitchRow({ title: addOn.name, subtitle: _(addOn.description), active: true });
+        const row = new Adw.SwitchRow({ title: _(addOn.name), subtitle: _(addOn.description), active: true });
         group.add(row);
         return row;
     });
@@ -39,14 +39,14 @@ export function offerAddOns(context: PageContext, root: Composition): void {
             root.preferences.declineAddOns(offered.filter(addOn => !chosen.includes(addOn)).map(addOn => addOn.key));
         if (chosen.length === 0)
             return;
-        context.toast(format(_('Installing %s…'), chosen.map(addOn => addOn.name).join(', ')));
+        context.toast(format(_('Installing %s…'), chosen.map(addOn => _(addOn.name)).join(', ')));
         root.actions.installAddOns.execute(chosen).then(results => {
             const failures = results.filter(result => !result.succeeded);
             if (failures.length === 0) {
                 context.toast(_('Add-ons installed. Extensions start at the next login.'));
                 return;
             }
-            const report = new Adw.AlertDialog({ heading: _('Some add-ons were not installed'), body: failures.map(failure => `${failure.label}: ${failure.message}`).join('\n\n') });
+            const report = new Adw.AlertDialog({ heading: _('Some add-ons were not installed'), body: failures.map(failure => `${_(failure.label)}: ${failure.message}`).join('\n\n') });
             report.add_response('close', _('Close'));
             report.present(context.window);
         }).catch(error => context.toast(error instanceof Error ? error.message : String(error)));
