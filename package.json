@@ -1,6 +1,6 @@
 {
   "name": "theme-my-gnome",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "license": "MIT",
   "description": "Theming for GNOME and its GTK and Qt apps: color schemes, accent, icons, cursors, fonts, wallpaper, login screen and profiles",
