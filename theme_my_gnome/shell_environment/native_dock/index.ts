@@ -29,7 +29,7 @@ export class NativeDock {
     constructor(private readonly settings: Gio.Settings) {
         this.dock = new St.BoxLayout({
             name: 'theme-my-gnome-native-dock',
-            vertical: true,
+            orientation: Clutter.Orientation.VERTICAL,
             style_class: 'theme-my-gnome-native-dock',
             visible: false,
         });
@@ -114,7 +114,7 @@ export class NativeDock {
         if (!monitor)
             return;
         const horizontal = this.positionName === 'bottom';
-        this.dock.vertical = !horizontal;
+        this.dock.orientation = horizontal ? Clutter.Orientation.HORIZONTAL : Clutter.Orientation.VERTICAL;
         for (const side of ['left', 'right', 'bottom'])
             this.dock.remove_style_class_name(`position-${side}`);
         this.dock.add_style_class_name(`position-${this.positionName}`);
