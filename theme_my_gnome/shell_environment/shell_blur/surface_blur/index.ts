@@ -20,7 +20,7 @@ const BLURRED_CLASSES = [
     'osd-window', 'candidate-popup-content', 'dash-label', 'notification-banner', 'app-folder-dialog', 'quick-toggle-menu',
 ];
 const BLURRED_NAMES = ['theme-my-gnome-native-dock', 'keyboard'];
-/** Dash to Dock's dock; the overview's own dash sits on the overview's blurred wallpaper already. */
+/** Dash to Dock's dock. */
 const DOCK_CONTAINER = 'dashtodockContainer';
 const DOCK_BACKGROUND = 'dash-background';
 
@@ -53,6 +53,7 @@ export class SurfaceBlur {
         if (this.panelClass === 0)
             this.panelClass = Main.panel.connect('notify::style-class', () => this.syncPanel());
         this.scan(Main.layoutManager.uiGroup, false);
+        this.blurOverviewDash();
         for (const actor of this.blurred)
             setBlur(actor, radii, Shell.BlurMode.BACKGROUND);
     }
@@ -98,6 +99,23 @@ export class SurfaceBlur {
             for (const child of actor.get_children())
                 this.scan(child, inDock);
         this.watch(actor, inDock, overview);
+    }
+
+    /**
+     * The overview's own dash: inside the overview, which is not scanned. It floats over the windows and the app grid
+     * (Grid My Gnome), not only over the wallpaper, so its background blurs what is behind it as well. GNOME draws
+     * the dash off screen always: it is drawn straight to the screen while blurred.
+     */
+    private blurOverviewDash(): void {
+        const dash: Clutter.Actor | undefined = Main.overview.dash;
+        if (!(dash instanceof Clutter.Actor))
+            return;
+        const background = dash.get_children()
+            .find(child => child instanceof St.Widget && child.has_style_class_name(DOCK_BACKGROUND));
+        if (background === undefined)
+            return;
+        this.onScreen(dash);
+        this.blur(background);
     }
 
     private watch(actor: Clutter.Actor, inDock: boolean, shallow: boolean): void {
