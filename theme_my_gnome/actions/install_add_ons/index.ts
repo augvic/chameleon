@@ -1,4 +1,4 @@
-import { TILING_MY_GNOME, TILING_MY_GNOME_RELEASE } from '../../catalog/index.js';
+import { TILE_MY_GNOME, TILE_MY_GNOME_RELEASE } from '../../catalog/index.js';
 import type { ExtensionInstaller, PackageInstaller } from '../../environment/index.js';
 import { BackendResult } from '../../models/index.js';
 import type { AddOn } from '../../models/index.js';
@@ -18,8 +18,8 @@ export class InstallAddOns {
             const message = outcome.succeeded ? '' : this.failure(outcome.exitCode, outcome.stderr);
             results.push(...packages.map(addOn => new BackendResult(addOn.key, addOn.name, outcome.succeeded, message)));
         }
-        for (const addOn of addOns.filter(candidate => candidate.kind === 'release' && candidate.key === TILING_MY_GNOME)) {
-            const error = await this.extensionInstaller.installRelease(addOn.key, TILING_MY_GNOME_RELEASE);
+        for (const addOn of addOns.filter(candidate => candidate.kind === 'release' && candidate.key === TILE_MY_GNOME)) {
+            const error = await this.extensionInstaller.installRelease(addOn.key, TILE_MY_GNOME_RELEASE);
             results.push(new BackendResult(addOn.key, addOn.name, !error, error));
         }
         return results;

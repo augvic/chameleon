@@ -41,7 +41,7 @@ schemes, backups and settings.
 | 🖱️ | **Icons and cursors** | One icon theme (its light or dark member follows the scheme) and one cursor for every app, Qt and Flatpak included. |
 | 🔤 | **Fonts** | Interface, document, monospace and title fonts, scaling, smoothing, hinting, and terminal fonts for **kitty**, **foot** and **Ghostty**. |
 | 💬 | **Dialogs** | Whether GNOME or KDE draws file dialogs for apps that ask the desktop for them. |
-| 🪟 | **Window borders** | Border colors and gradients for [Tiling My GNOME](https://github.com/augvic/tiling-my-gnome). |
+| 🪟 | **Window borders** | Border colors and gradients for [Tile My GNOME](https://github.com/augvic/tile-my-gnome). |
 | 🌫️ | **Blur** | Its own blur, in place of Blur my Shell: the top bar, menus and Dash to Dock tinted with the scheme, and the desktop blurred behind translucent windows. |
 | ⚡ | **Quick switch** | A shortcut (Super+Alt+P by default) shows your profiles like Alt+Tab. Switching fades the screen to black, applies, reopens the apps that need it where they were, and fades back onto the finished look. |
 | 💾 | **Profiles and backups** | Save, load, import and export complete looks; restore any backup. |
@@ -78,7 +78,7 @@ GNOME Shell 51, on Wayland or X11, with GDM as the login screen.
 | Portals | `~/.config/xdg-desktop-portal/portals.conf` |
 | Terminals | a marked block in kitty, foot and Ghostty configs |
 | GNOME Shell | a stylesheet laid over the Shell's own theme, and its blur |
-| Window borders | Tiling My GNOME's settings |
+| Window borders | Tile My GNOME's settings |
 | Login screen | through `theme-my-gnome-login-screen` and `pkexec`: `/etc/dconf/db/gdm.d/90-theme-my-gnome`, GNOME Shell's theme rebuilt in the scheme's colors, user-only icons, cursors and fonts copied where GDM reads them |
 
 </details>
@@ -92,7 +92,7 @@ gnome-extensions install --force theme-my-gnome@augvic.shell-extension.zip
 ```
 
 Log out and back in, enable it in **Extensions**, and open its preferences. On first start it offers the add-ons it
-can do more with (adw-gtk3, Tiling My GNOME) that your distribution provides. Kvantum's color schemes become
+can do more with (adw-gtk3, Tile My GNOME) that your distribution provides. Kvantum's color schemes become
 your own the first time it starts, so Kvantum, qt5ct and qt6ct can be removed.
 
 ## 🛠️ Build from source

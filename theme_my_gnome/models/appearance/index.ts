@@ -63,9 +63,9 @@ export interface WallpaperSettings {
     fit: WallpaperFit;
 }
 
-/** The corner radius sent to Tiling My GNOME, plus its focused and unfocused border colors. */
+/** The corner radius sent to Tile My GNOME, plus its focused and unfocused border colors. */
 export interface WindowBorderSettings {
-    /** Window-corner radius in pixels, applied by Tiling My GNOME with corner detection turned off. */
+    /** Window-corner radius in pixels, applied by Tile My GNOME with corner detection turned off. */
     radius: number;
     focused: string[];
     unfocused: string[];

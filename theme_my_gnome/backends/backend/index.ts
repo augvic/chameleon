@@ -3,6 +3,8 @@ import type { Appearance, ToolkitChoices } from '../../models/index.js';
 /** One configuration target: a part of GNOME, a toolkit or an application that reads appearance settings. */
 export interface Backend {
     readonly key: string;
+    /** Keys this backend's settings were saved under in older backups, read when restoring them. */
+    readonly legacyKeys?: readonly string[];
     readonly label: string;
     readonly description: string;
     isAvailable(): boolean;

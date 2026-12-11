@@ -1,5 +1,8 @@
 import type Gio from 'gi://Gio';
 
+/** Add-on keys that changed: Tiling My GNOME is now Tile My GNOME, so declining one declines the other. */
+const RENAMED_ADD_ONS: Readonly<Record<string, string>> = { 'tiling-my-gnome@augvic': 'tile-my-gnome@augvic' };
+
 /** Theme My GNOME's own settings, as opposed to the looks it applies, kept in the extension's GSettings schema. */
 export class Preferences {
     constructor(private readonly settings: Gio.Settings) {}
@@ -78,8 +81,9 @@ export class Preferences {
         this.settings.set_boolean('migrated-kvantum-schemes', true);
     }
 
+    /** Add-ons the user asked not to be offered again; an old add-on key counts for the add-on it was renamed to. */
     declinedAddOns(): Set<string> {
-        return new Set(this.settings.get_strv('declined-add-ons'));
+        return new Set(this.settings.get_strv('declined-add-ons').map(key => RENAMED_ADD_ONS[key] ?? key));
     }
 
     declineAddOns(keys: readonly string[]): void {

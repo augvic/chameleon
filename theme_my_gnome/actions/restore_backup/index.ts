@@ -27,10 +27,11 @@ export class RestoreBackup {
         }
         const settings = manifest.settings ?? {};
         for (const backend of this.backends) {
-            if (!(backend.key in settings) || !backend.isAvailable())
+            const savedKey = [backend.key, ...backend.legacyKeys ?? []].find(key => key in settings);
+            if (savedKey === undefined || !backend.isAvailable())
                 continue;
             try {
-                backend.restoreSettings(settings[backend.key]!);
+                backend.restoreSettings(settings[savedKey]!);
             } catch (error) {
                 this.logger.error(`Could not restore the settings of ${backend.key}`, error);
             }

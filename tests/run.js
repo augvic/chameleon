@@ -362,7 +362,7 @@ const moreTargets = [
     new backends.XdgPortal(moreConfiguration, portals, files, moreBus),
     new backends.AppFonts(moreConfiguration, block, fonts),
     new backends.Wallpaper(moreSettings),
-    new backends.TilingMyGnome(tiling, gradient),
+    new backends.TileMyGnome(tiling, gradient),
 ];
 {
     const appearance = appearances.create();
@@ -824,7 +824,7 @@ const { Logger } = await import(`file://${root}/logger/index.js`);
     const captureSettings = new MemorySettings();
     const captureTiling = new MemoryTiling();
     for (const [key, value] of Object.entries(parity.capture_settings)) {
-        if (key.startsWith('org.gnome.shell.extensions.tiling-my-gnome/'))
+        if (key.startsWith('org.gnome.shell.extensions.tile-my-gnome/'))
             captureTiling.values[key.split('/')[1]] = value;
         else
             captureSettings.values[key] = value;
@@ -894,6 +894,15 @@ const { Logger } = await import(`file://${root}/logger/index.js`);
     new actions.RestoreBackup(backupConfiguration, backendsUsed, files, logger).execute('original');
     check('restoring brings files back and takes new ones away', files.readText(managed) === 'before\n' && !files.exists(missing));
     same('restoring gives targets their settings', settingsSeen.map(([key]) => key), ['first', 'broken']);
+    {
+        // Backups made while the extension was still called Tiling My GNOME keep its settings under the old key.
+        const legacy = `${backupConfiguration.backupsDirectory}/legacy-tiling`;
+        files.writeText(`${legacy}/manifest.json`, JSON.stringify({ identifier: 'legacy-tiling', files: [], settings: { tiling_my_gnome: { 'border-radius': '14' } } }));
+        const tile = new MemoryTiling();
+        new actions.RestoreBackup(backupConfiguration, [new backends.TileMyGnome(tile, gradient)], files, logger).execute('legacy-tiling');
+        check('a backup from before the Tile My GNOME rename restores its window borders', tile.values['border-radius'] === '14', JSON.stringify(tile.values));
+        files.removeTree(legacy);
+    }
     let kept = false;
     try { new actions.DeleteBackup(backupConfiguration, files).execute('original'); } catch (error) { kept = error.message.includes('original'); }
     check('the original backup cannot be deleted', kept);
@@ -1325,7 +1334,7 @@ const { AppProcesses } = await import(`file://${root}/environment/index.js`);
     const missingTiling = { isAvailable: () => false };
     const noQtApps = { installed: () => new Set(), missingDevelopment: () => [] };
     const addOns = new AddOns(installerFor('ID=arch\n'), { find: () => null }, missingTiling, noQtApps);
-    same('every missing add-on is offered', addOns.missing().map(addOn => addOn.key), ['adw-gtk3', 'tiling-my-gnome@augvic']);
+    same('every missing add-on is offered', addOns.missing().map(addOn => addOn.key), ['adw-gtk3', 'tile-my-gnome@augvic']);
     const nothingMissing = new AddOns(installerFor('ID=arch\n'), { find: () => ({}) }, { isAvailable: () => true }, noQtApps);
     same('nothing is offered when all is there', nothingMissing.missing(), []);
 
@@ -1347,11 +1356,11 @@ const { AppProcesses } = await import(`file://${root}/environment/index.js`);
 
     const refused = new FakeRunner(126);
     const install = new actions.InstallAddOns(installerFor('ID=arch\n', refused), new ExtensionInstaller(refused, files, `${rootDirectory}/downloads`));
-    const results = await install.execute([{ key: 'adw-gtk3', name: 'adw-gtk3', description: '', kind: 'package' }, { key: 'tiling-my-gnome@augvic', name: 'Tiling My GNOME', description: '', kind: 'release' }]);
+    const results = await install.execute([{ key: 'adw-gtk3', name: 'adw-gtk3', description: '', kind: 'package' }, { key: 'tile-my-gnome@augvic', name: 'Tile My GNOME', description: '', kind: 'release' }]);
     same('each add-on gets its own result', results.map(result => [result.label, result.succeeded, result.message]),
-        [['adw-gtk3', false, 'The administrator password was not given.'], ['Tiling My GNOME', false, 'Could not download it: no release found.']]);
+        [['adw-gtk3', false, 'The administrator password was not given.'], ['Tile My GNOME', false, 'Could not download it: no release found.']]);
     const fetched = new FakeRunner();
-    await new ExtensionInstaller(fetched, files, `${rootDirectory}/downloads`).installRelease('tiling-my-gnome@augvic', 'https://example.invalid/x.zip');
+    await new ExtensionInstaller(fetched, files, `${rootDirectory}/downloads`).installRelease('tile-my-gnome@augvic', 'https://example.invalid/x.zip');
     same('a release is downloaded, installed and enabled', fetched.calls.map(call => call.slice(0, 2)), [['curl', '--fail'], ['gnome-extensions', 'install'], ['gnome-extensions', 'enable']]);
     files.removeTree(rootDirectory);
 }

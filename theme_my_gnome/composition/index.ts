@@ -47,7 +47,7 @@ export function compose(directory: string, settings: Gio.Settings, logger: Logge
     const bus = new environment.SessionBus();
     const gsettings = new environment.GSettings();
     const preferences = new Preferences(settings);
-    const tilingSettings = new environment.ExtensionSettings([configuration.dataHome, ...configuration.dataDirs], 'tiling-my-gnome@augvic', 'org.gnome.shell.extensions.tiling-my-gnome', files);
+    const tileSettings = new environment.ExtensionSettings([configuration.dataHome, ...configuration.dataDirs], 'tile-my-gnome@augvic', 'org.gnome.shell.extensions.tile-my-gnome', files);
     const ownExtensionSettings: environment.ExtensionSettingsStore = {
         isAvailable: () => true,
         get: key => settings.settings_schema.has_key(key) ? settings.get_value(key).print(false) : null,
@@ -111,27 +111,27 @@ export function compose(directory: string, settings: Gio.Settings, logger: Logge
         new backends.XdgPortal(configuration, portalBackends, files, bus),
         new backends.Wallpaper(gsettings),
         new backends.AppFonts(configuration, block, fonts),
-        new backends.TilingMyGnome(tilingSettings, gradient),
+        new backends.TileMyGnome(tileSettings, gradient),
         loginScreen,
     ];
     const createBackup = new actions.CreateBackup(configuration, all, files);
     const listBackups = new actions.ListBackups(configuration, files);
     const saveProfile = new actions.SaveProfile(configuration, codec, files);
     return {
-        configuration, files, preferences, appearances, codec, math, gradient, synchronization, shellStyles, displayManager, tilingSettings, qtThemeBuilder,
+        configuration, files, preferences, appearances, codec, math, gradient, synchronization, shellStyles, displayManager, tileSettings, qtThemeBuilder,
         blurStyle: new ShellBlurStyle(math),
         catalogs: {
             colorSchemes, customSchemes, iconFamilies, wallpapers, portalBackends,
             cursorThemes: new catalogs.CursorThemes(iconThemes, new environment.XcursorReader(files), files),
             fontFamilies: new catalogs.FontFamilies(sorting),
-            addOns: new catalogs.AddOns(packageInstaller, gtkThemes, tilingSettings, qtThemeBuilder),
+            addOns: new catalogs.AddOns(packageInstaller, gtkThemes, tileSettings, qtThemeBuilder),
         },
         actions: {
             applyAppearance: new actions.ApplyAppearance(all, synchronization,
                 new actions.FolderThemeBuilder(configuration, iconThemes, new SvgRecolorer(math), runner, files), createBackup, listBackups, appearances, logger),
             updateLoginScreen: new actions.UpdateLoginScreen(loginScreen, synchronization, logger),
             allowUnattendedLoginScreen: new actions.AllowUnattendedLoginScreen(loginHelper, preferences),
-            captureAppearance: new actions.CaptureAppearance(configuration, gsettings, ownExtensionSettings, tilingSettings, ini, iconThemes, iconFamilies, fonts, gradient, appearances, files),
+            captureAppearance: new actions.CaptureAppearance(configuration, gsettings, ownExtensionSettings, tileSettings, ini, iconThemes, iconFamilies, fonts, gradient, appearances, files),
             createBackup, listBackups,
             restoreBackup: new actions.RestoreBackup(configuration, all, files, logger),
             deleteBackup: new actions.DeleteBackup(configuration, files),

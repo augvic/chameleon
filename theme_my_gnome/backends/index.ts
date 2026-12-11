@@ -14,7 +14,7 @@ export { Fontconfig } from './fontconfig/index.js';
 export { GnomeShellTheme } from './gnome_shell_theme/index.js';
 export type { ShellStyles } from './gnome_shell_theme/index.js';
 export { SessionEnvironment } from './session_environment/index.js';
-export { TilingMyGnome } from './tiling_my_gnome/index.js';
+export { TileMyGnome } from './tile_my_gnome/index.js';
 export { GnomeWallpaper, Wallpaper } from './wallpaper/index.js';
 export { XdgPortal } from './xdg_portal/index.js';
 export { LoginScreen, SystemFont, SystemIconTheme } from './login_screen/index.js';

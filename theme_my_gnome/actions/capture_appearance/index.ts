@@ -23,7 +23,7 @@ export class CaptureAppearance {
         private readonly configuration: Configuration,
         private readonly gsettings: SettingsStore,
         private readonly ownSettings: ExtensionSettingsStore,
-        private readonly tilingSettings: ExtensionSettingsStore,
+        private readonly tileSettings: ExtensionSettingsStore,
         private readonly iniEditor: IniEditor,
         private readonly iconThemes: IconThemes,
         private readonly iconFamilies: IconFamilies,
@@ -49,16 +49,16 @@ export class CaptureAppearance {
     }
 
     captureWindowBorders(appearance: Appearance): void {
-        if (!this.tilingSettings.isAvailable())
+        if (!this.tileSettings.isAvailable())
             return;
-        const configuredRadius = this.tilingSettings.get('border-radius');
+        const configuredRadius = this.tileSettings.get('border-radius');
         if (configuredRadius !== null) {
             const radius = Number(configuredRadius);
             if (Number.isInteger(radius) && radius >= 0 && radius <= 60)
                 appearance.windowBorders.radius = radius;
         }
-        const focused = this.borderGradient.parse(this.tilingSettings.getString('active-border') ?? '');
-        const unfocused = this.borderGradient.parse(this.tilingSettings.getString('inactive-border') ?? '');
+        const focused = this.borderGradient.parse(this.tileSettings.getString('active-border') ?? '');
+        const unfocused = this.borderGradient.parse(this.tileSettings.getString('inactive-border') ?? '');
         appearance.windowBorders.focused = focused ? [...focused.colors] : [];
         appearance.windowBorders.unfocused = unfocused ? [...unfocused.colors] : [];
     }

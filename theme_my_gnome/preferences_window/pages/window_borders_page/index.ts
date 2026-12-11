@@ -10,12 +10,12 @@ import { _ } from '../../../translation/index.js';
 
 type Field = 'focused' | 'unfocused';
 
-/** The borders Tiling My GNOME draws around windows: one color, or a gradient of several. */
+/** The borders Tile My GNOME draws around windows: one color, or a gradient of several. */
 export function windowBordersPage(context: PageContext, root: Composition): Adw.PreferencesPage {
     const page = draftPage(context, _('Window Borders'), 'theme-my-gnome-borders-symbolic');
     const corners = new Adw.PreferencesGroup({
         title: _('Window Corners'),
-        description: _('Set the app window rounding in pixels (0 = square). The value is sent to Tiling My GNOME, which applies it.'),
+        description: _('Set the app window rounding in pixels (0 = square). The value is sent to Tile My GNOME, which applies it.'),
     });
     const radius = new Adw.SpinRow({
         title: _('Window rounding'),
@@ -38,8 +38,8 @@ export function windowBordersPage(context: PageContext, root: Composition): Adw.
     };
     context.draft.connect('replaced', refreshRadius);
 
-    if (!root.tilingSettings.isAvailable()) {
-        page.add(new Adw.PreferencesGroup({ title: _('Window Borders'), description: _('Install Tiling My GNOME to apply window rounding and draw colored borders.') }));
+    if (!root.tileSettings.isAvailable()) {
+        page.add(new Adw.PreferencesGroup({ title: _('Window Borders'), description: _('Install Tile My GNOME to apply window rounding and draw colored borders.') }));
         return page;
     }
     const sections = ([['focused', _('Focused window'), _('The window you are typing in.')], ['unfocused', _('Other windows'), _('Every window that is not focused.')]] as const)

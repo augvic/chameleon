@@ -300,7 +300,7 @@ void Decoration::paint(QPaintDevice *device)
     painter.fillRect(QRect(QPoint(), QSize(device->width(), device->height())), Qt::transparent);
     painter.setCompositionMode(QPainter::CompositionMode_SourceOver);
 
-    // Keep the title bar square; Tiling My GNOME owns the window-corner shape.
+    // Keep the title bar square; Tile My GNOME owns the window-corner shape.
     const QPalette palette = QGuiApplication::palette();
     const QRectF bar = titleBar();
     painter.setPen(Qt::NoPen);
