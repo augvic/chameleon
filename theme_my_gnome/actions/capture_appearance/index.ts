@@ -1,3 +1,4 @@
+import { DIALOGS_MARK, OWN_MARK } from '../../catalog/index.js';
 import type { IconFamilies, IconThemes } from '../../catalog/index.js';
 import type { Configuration } from '../../configuration/index.js';
 import type { ExtensionSettingsStore, FileSystem, IniEditor, SettingsStore } from '../../environment/index.js';
@@ -188,7 +189,18 @@ export class CaptureAppearance {
     }
 
     capturePortals(appearance: Appearance): void {
-        const preferred = { ...(this.iniEditor.read(this.configuration.join(this.configuration.configHome, 'xdg-desktop-portal', 'portals.conf'))['preferred'] ?? {}) };
+        const path = this.configuration.join(this.configuration.configHome, 'xdg-desktop-portal', 'portals.conf');
+        const preferred = { ...(this.iniEditor.read(path)['preferred'] ?? {}) };
+        // A file Theme My GNOME wrote says what was chosen; the rest of its lines come from the system and the choice.
+        const lines = (this.fileSystem.readText(path) ?? '').split(/\r\n|\r|\n/);
+        const dialogs = lines.find(line => line.startsWith(DIALOGS_MARK));
+        const own = lines.find(line => line.startsWith(OWN_MARK));
+        if (dialogs !== undefined && own !== undefined) {
+            const chosen = new Set(own.slice(OWN_MARK.length).split(',').filter(Boolean));
+            appearance.portals.default = dialogs.slice(DIALOGS_MARK.length).trim();
+            appearance.portals.interfaces = Object.fromEntries(Object.entries(preferred).filter(([key]) => chosen.has(key)));
+            return;
+        }
         appearance.portals.default = preferred['default'] ?? '';
         delete preferred['default'];
         appearance.portals.interfaces = Object.fromEntries(Object.entries(preferred).filter(([key]) => key.startsWith('org.freedesktop.impl.portal.')));

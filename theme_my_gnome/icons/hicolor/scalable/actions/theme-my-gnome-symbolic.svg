@@ -1,16 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">
-  <defs>
-    <mask id="brush-gap" maskUnits="userSpaceOnUse" x="0" y="0" width="16" height="16">
-      <rect width="16" height="16" fill="white"/>
-      <g transform="rotate(45 8 8)" fill="black" stroke="black" stroke-width="2" stroke-linejoin="round">
-        <rect x="6.9" y="0.3" width="2.2" height="6" rx="1.1"/>
-        <path d="M5.8 7.1h4.4v2.4H5.8z"/>
-        <path d="M5.8 10.2h4.4c0 1.9-.7 3.4-2.2 5.3-1.5-1.9-2.2-3.4-2.2-5.3z"/>
-      </g>
-    </mask>
-  </defs>
-  <circle cx="8" cy="8" r="6.1" fill="none" stroke="#2e3436" stroke-width="1.8" mask="url(#brush-gap)"/>
   <g transform="rotate(45 8 8)" fill="#2e3436">
+    <path d="M10.245 1.423A6.95 6.95 0 0 1 10.245 14.577L9.955 13.726A6.05 6.05 0 0 0 9.955 2.274Z"/>
+    <path d="M5.755 14.577A6.95 6.95 0 0 1 5.755 1.423L6.045 2.274A6.05 6.05 0 0 0 6.045 13.726Z"/>
     <rect x="6.9" y="0.3" width="2.2" height="6" rx="1.1"/>
     <path d="M5.8 7.1h4.4v2.4H5.8z"/>
     <path d="M5.8 10.2h4.4c0 1.9-.7 3.4-2.2 5.3-1.5-1.9-2.2-3.4-2.2-5.3z"/>

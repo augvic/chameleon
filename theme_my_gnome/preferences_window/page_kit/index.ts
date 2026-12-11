@@ -34,6 +34,16 @@ function scroller(widget: Gtk.Widget): Gtk.ScrolledWindow | null {
     return null;
 }
 
+/**
+ * A window's bottom bar holding its main action at the right, held well in from the window's rounded corner, so
+ * nothing that fills the corner (window borders that square it off) is drawn over it.
+ */
+export function actionBar(action: Gtk.Widget): Gtk.Widget {
+    const bar = new Gtk.Box({ halign: Gtk.Align.END, margin_top: 12, margin_bottom: 12, margin_start: 12, margin_end: 12 });
+    bar.append(action);
+    return bar;
+}
+
 /** Back to the top of a page, as it opens. */
 export function scrollToTop(page: Gtk.Widget): void {
     const adjustment = scroller(page)?.vadjustment;

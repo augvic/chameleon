@@ -60,6 +60,11 @@ export class ApplyAppearance {
             }
         }
         report.results.push(new BackendResult('folder_colors', 'Folder colors', true, problem));
+        try {
+            this.folderThemeBuilder.removeUnused(built.values());
+        } catch (error) {
+            this.logger.error('Could not remove the folder themes no longer used', error);
+        }
         return new ToolkitChoices({
             ...toolkits,
             gtkIconTheme: built.get(toolkits.gtkIconTheme) ?? toolkits.gtkIconTheme,

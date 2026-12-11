@@ -7,7 +7,7 @@ export { IconFamilies } from './icon_families/index.js';
 export { IconLookup } from './icon_lookup/index.js';
 export { GENERATED_BASE_KEYS, IconThemes } from './icon_themes/index.js';
 export { KdeColorSchemes } from './kde_color_schemes/index.js';
-export { PortalBackends } from './portal_backends/index.js';
+export { DIALOG_INTERFACES, DIALOGS_MARK, OWN_MARK, PortalBackends } from './portal_backends/index.js';
 export { Sorting } from './sorting/index.js';
 export { ThemeDirectories } from './theme_directories/index.js';
 export { Wallpapers } from './wallpapers/index.js';

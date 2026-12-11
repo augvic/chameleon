@@ -4,7 +4,7 @@ import Gtk from 'gi://Gtk';
 import type { SaveCustomScheme } from '../../../../actions/index.js';
 import type { ColorSchemes } from '../../../../catalog/index.js';
 import type { ColorSchemeEntry, CustomScheme, SchemeValues } from '../../../../models/index.js';
-import { colorButton } from '../../../page_kit/index.js';
+import { actionBar, colorButton } from '../../../page_kit/index.js';
 import type { PageContext } from '../../../page_kit/index.js';
 import { _, N_ } from '../../../../translation/index.js';
 
@@ -24,7 +24,7 @@ export type SchemeSource =
 /**
  * Designs a color scheme once for GTK and Qt: four colors, and how translucent windows are and how strongly the
  * desktop behind them is blurred. A new scheme starts from any other; any scheme can be changed, and goes back to
- * what it was made as. Save is at the window's left edge, the close button at its right.
+ * what it was made as. Save is at the bottom right, as Apply is in the main window.
  */
 export function openSchemeEditor(context: PageContext, schemes: ColorSchemes, saveCustomScheme: SaveCustomScheme, source: SchemeSource, saved: (scheme: CustomScheme) => void): void {
     const editing = source.kind === 'custom' ? source.scheme : null;
@@ -113,9 +113,9 @@ export function openSchemeEditor(context: PageContext, schemes: ColorSchemes, sa
         dialog.close();
         saved(scheme);
     });
-    header.pack_start(save);
     const view = new Adw.ToolbarView({ content: page });
     view.add_top_bar(header);
+    view.add_bottom_bar(actionBar(save));
     dialog.child = view;
     dialog.present(context.window);
 }

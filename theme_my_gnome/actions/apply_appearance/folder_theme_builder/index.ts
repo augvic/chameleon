@@ -9,7 +9,11 @@ import type { SvgRecolorer } from '../../../palette/index.js';
 export const FOLDER_THEME_PREFIX = 'ThemeMyGnome-Folders';
 const FOLDER_PREFIXES = ['folder', 'user-home', 'user-desktop', 'user-bookmarks', 'inode-directory', 'network-workgroup'];
 /** Part of the theme's name: a theme made the way an older version made it gets a new name, and apps switch to it. */
-const FORMAT = 3;
+const FORMAT = 4;
+/** A generated theme's full name: the prefix and the start of a SHA-256 hash. */
+const THEME_NAME = new RegExp(`${FOLDER_THEME_PREFIX}-[0-9a-f]{16}`, 'g');
+/** Folders the builder stages a theme in before publishing it, left behind if it was stopped midway. */
+const STAGING_PREFIX = '.theme-my-gnome-';
 
 /**
  * Generates a small icon theme that inherits the chosen one and overrides its folder icons, recolored, and the
@@ -18,6 +22,7 @@ const FORMAT = 3;
  */
 export class FolderThemeBuilder {
     private readonly directory: string;
+    private readonly backupsDirectory: string;
 
     constructor(
         configuration: Configuration,
@@ -27,6 +32,37 @@ export class FolderThemeBuilder {
         private readonly fileSystem: FileSystem,
     ) {
         this.directory = configuration.join(configuration.dataHome, 'icons');
+        this.backupsDirectory = configuration.backupsDirectory;
+    }
+
+    /**
+     * Removes the generated themes nothing uses any more: each color and base theme applied made one (some hundred
+     * megabytes over time). The themes just made stay, and so does any theme a backup names, so restoring it finds
+     * its icons; apps that still show an old one move to the new one as it is applied (GTK's setting, Qt's file).
+     */
+    removeUnused(keep: Iterable<string>): void {
+        const kept = new Set([...keep, ...this.namedInBackups()]);
+        for (const name of this.fileSystem.list(this.directory)) {
+            const generated = name.startsWith(`${FOLDER_THEME_PREFIX}-`) || name.startsWith(STAGING_PREFIX);
+            if (generated && !kept.has(name))
+                this.fileSystem.removeTree(`${this.directory}/${name}`);
+        }
+    }
+
+    /** The generated themes a backup's files and settings name. */
+    namedInBackups(): Set<string> {
+        const names = new Set<string>();
+        const visit = (path: string): void => {
+            if (this.fileSystem.isDirectory(path) && !this.fileSystem.isSymlink(path)) {
+                for (const name of this.fileSystem.list(path))
+                    visit(`${path}/${name}`);
+            } else if (this.fileSystem.isFile(path)) {
+                for (const match of (this.fileSystem.readText(path) ?? '').matchAll(THEME_NAME))
+                    names.add(match[0]);
+            }
+        };
+        visit(this.backupsDirectory);
+        return names;
     }
 
     build(baseTheme: string, color: string): string {
@@ -39,7 +75,7 @@ export class FolderThemeBuilder {
         if (this.matches(target, baseTheme, color))
             return name;
         // The previous theme may still be in use. Publish the new one only once its files and index are ready.
-        const staging = this.fileSystem.makeTemporaryDirectory(`${this.directory}/.theme-my-gnome-XXXXXX`);
+        const staging = this.fileSystem.makeTemporaryDirectory(`${this.directory}/${STAGING_PREFIX}XXXXXX`);
         try {
             const theme = `${staging}/${name}`;
             this.fileSystem.makeDirectories(theme);
@@ -60,18 +96,22 @@ export class FolderThemeBuilder {
         const sections: IniSections = {};
         const scaledDirectories = new Set<string>();
         const written = new Set<string>();
-        for (const themeName of this.iconThemes.inheritanceChain(baseTheme)) {
-            if (themeName === 'hicolor')
-                continue;
+        // An icon comes from the nearest theme in the chain that has it, as a lookup would find it: Papirus inherits
+        // Breeze, and with both one's folders at some sizes, KDE's dialogs showed Breeze's while GTK showed Papirus's.
+        const claimed = new Set<string>();
+        const chain = this.iconThemes.inheritanceChain(baseTheme).filter(themeName => themeName !== 'hicolor');
+        for (const themeName of chain) {
+            const own = new Set<string>();
             for (const location of this.iconThemes.locations(themeName))
-                this.copyThemeFolders(location, theme, color, sections, scaledDirectories, written);
+                this.copyThemeFolders(location, theme, color, sections, scaledDirectories, written, claimed, own);
+            own.forEach(file => claimed.add(file));
         }
         // A theme without SVG folders still gets its symbolic icons made recolorable.
-        for (const themeName of this.iconThemes.inheritanceChain(baseTheme)) {
-            if (themeName === 'hicolor')
-                continue;
+        for (const themeName of chain) {
+            const own = new Set<string>();
             for (const location of this.iconThemes.locations(themeName))
-                this.copySymbolicIcons(location, theme, sections, scaledDirectories, written);
+                this.copySymbolicIcons(location, theme, sections, scaledDirectories, written, claimed, own);
+            own.forEach(file => claimed.add(file));
         }
         if (written.size === 0)
             throw new SafeError(`The icon theme '${baseTheme}' has no SVG folder icons that can be recolored.`);
@@ -84,7 +124,8 @@ export class FolderThemeBuilder {
         return index !== undefined && index['X-Theme-My-Gnome-Base'] === baseTheme && index['X-Theme-My-Gnome-Color'] === color;
     }
 
-    copyThemeFolders(location: string, theme: string, color: string, sections: IniSections, scaledDirectories: Set<string>, written: Set<string>): void {
+    copyThemeFolders(location: string, theme: string, color: string, sections: IniSections, scaledDirectories: Set<string>, written: Set<string>,
+        claimed: ReadonlySet<string> = new Set(), own: Set<string> = new Set()): void {
         const index = this.iconThemes.readIndex(location);
         if (index === null)
             return;
@@ -95,13 +136,14 @@ export class FolderThemeBuilder {
                 continue;
             for (const file of [...this.fileSystem.list(`${location}/${directory}`)].filter(name => name.endsWith('.svg')).sort()) {
                 const relative = `${directory}/${file}`;
-                if (written.has(relative) || !this.isFolderIcon(file))
+                if (written.has(relative) || claimed.has(file) || !this.isFolderIcon(file))
                     continue;
                 const svg = this.fileSystem.readText(`${location}/${directory}/${file}`);
                 if (svg === null)
                     continue;
                 this.fileSystem.writeText(`${theme}/${directory}/${file}`, this.svgRecolorer.recolor(svg, color));
                 written.add(relative);
+                own.add(file);
                 sections[directory] = { ...index[directory] };
                 if (this.isScaledDirectory(iconTheme, directory))
                     scaledDirectories.add(directory);
@@ -110,25 +152,33 @@ export class FolderThemeBuilder {
     }
 
     /** The symbolic icons of a theme that does not follow KDE's color scheme, made so they do. */
-    copySymbolicIcons(location: string, theme: string, sections: IniSections, scaledDirectories: Set<string>, written: Set<string>): void {
+    copySymbolicIcons(location: string, theme: string, sections: IniSections, scaledDirectories: Set<string>, written: Set<string>,
+        claimed: ReadonlySet<string> = new Set(), own: Set<string> = new Set()): void {
         const index = this.iconThemes.readIndex(location);
         const iconTheme = index?.['Icon Theme'];
-        if (index === null || iconTheme === undefined || (iconTheme['FollowsColorScheme'] ?? '').toLowerCase() === 'true')
+        if (index === null || iconTheme === undefined)
             return;
+        // A theme that follows the scheme already is used as it is, and its icons hide those of the themes it inherits.
+        const follows = (iconTheme['FollowsColorScheme'] ?? '').toLowerCase() === 'true';
         const directories = this.themeDirectories(iconTheme);
         for (const directory of directories) {
             if (index[directory] === undefined)
                 continue;
             for (const file of [...this.fileSystem.list(`${location}/${directory}`)].filter(name => name.endsWith('-symbolic.svg')).sort()) {
                 const relative = `${directory}/${file}`;
-                if (written.has(relative))
+                if (written.has(relative) || claimed.has(file))
                     continue;
+                if (follows) {
+                    own.add(file);
+                    continue;
+                }
                 const svg = this.fileSystem.readText(`${location}/${directory}/${file}`);
                 const recolorable = svg === null ? null : this.svgRecolorer.followingColorScheme(svg);
                 if (recolorable === null)
                     continue;
                 this.fileSystem.writeText(`${theme}/${directory}/${file}`, recolorable);
                 written.add(relative);
+                own.add(file);
                 sections[directory] = { ...index[directory] };
                 if (this.isScaledDirectory(iconTheme, directory))
                     scaledDirectories.add(directory);

@@ -21,6 +21,16 @@ const KNOWN_INTERFACES = [
     'org.freedesktop.impl.portal.Background',
 ];
 const FILE_CHOOSER = 'org.freedesktop.impl.portal.FileChooser';
+/**
+ * The dialogs a portal backend draws for apps. Only these go to the chosen backend: the rest (screen sharing and
+ * recording, screenshots, remote desktop, global shortcuts, input capture, the keyring...) needs GNOME's compositor
+ * and session, and KDE's backend cannot do it outside Plasma (OBS, browsers and meeting apps got no screen to share).
+ */
+export const DIALOG_INTERFACES = ['org.freedesktop.impl.portal.FileChooser', 'org.freedesktop.impl.portal.AppChooser', 'org.freedesktop.impl.portal.Print'];
+/** Comments in portals.conf that say what the profile chose, read back when the system's look is captured. */
+export const DIALOGS_MARK = '# dialogs=';
+export const OWN_MARK = '# chosen=';
+
 /** On GNOME, dialogs are drawn by GNOME itself, plain GTK or KDE; other desktops' portals do not run here. */
 const DIALOG_PROVIDERS = new Set(['gnome', 'gtk', 'kde']);
 const LABELS: Readonly<Record<string, string>> = {
@@ -89,6 +99,28 @@ export class PortalBackends {
         const offered = new Set(this.available().flatMap(backend => backend.interfaces).filter(name => !APPEARANCE_INTERFACES.has(name)));
         const ordered = KNOWN_INTERFACES.filter(name => offered.has(name));
         return [...ordered, ...this.sorting.plain([...offered].filter(name => !ordered.includes(name)))];
+    }
+
+    /** The system's portals.conf for this desktop ([preferred]: its default and its lines for single interfaces). */
+    systemPreferred(): Record<string, string> {
+        for (const root of this.shareRoots())
+            for (const name of this.configuration.desktopNames) {
+                const text = this.fileSystem.readText(`${root}/${name}-portals.conf`);
+                if (text === null)
+                    continue;
+                const preferred: Record<string, string> = {};
+                let inPreferred = false;
+                for (const line of text.split(/\r\n|\r|\n/)) {
+                    const trimmed = line.trim();
+                    if (trimmed.startsWith('['))
+                        inPreferred = trimmed === '[preferred]';
+                    const separator = trimmed.indexOf('=');
+                    if (inPreferred && separator > 0 && !trimmed.startsWith('#'))
+                        preferred[trimmed.slice(0, separator).trim()] = trimmed.slice(separator + 1).trim();
+                }
+                return preferred;
+            }
+        return {};
     }
 
     systemDefault(): string {

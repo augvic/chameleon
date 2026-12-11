@@ -8,7 +8,7 @@ import type { Logger } from '../logger/index.js';
 import type { Appearance } from '../models/index.js';
 import { offerAddOns } from './add_on_prompt/index.js';
 import { Draft } from './draft/index.js';
-import { scrollToTop } from './page_kit/index.js';
+import { actionBar, scrollToTop } from './page_kit/index.js';
 import type { PageContext } from './page_kit/index.js';
 import * as pages from './pages/index.js';
 import { ShellClient } from './shell_client/index.js';
@@ -115,22 +115,20 @@ export function fillWindow(window: Adw.PreferencesWindow, root: Composition, log
     }
     first!.active = true;
 
-    // Apply sits at the left edge of the title bar, the close button at the right.
-    const apply = new Gtk.Button({ label: _('Apply') });
+    // Apply sits at the bottom right, held well in from the window's rounded corner: whatever fills the corner
+    // (window borders that square it off) is not drawn over it. Always in the accent color: applying again with
+    // nothing changed fixes what did not take.
+    const apply = new Gtk.Button({ label: _('Apply'), css_classes: ['suggested-action'] });
     apply.connect('clicked', () => context.apply());
     const showPending = () => {
-        if (draft.pending)
-            apply.add_css_class('suggested-action');
-        else
-            apply.remove_css_class('suggested-action');
         apply.tooltip_text = draft.pending ? _('Apply the changes') : _('Apply the look again, to fix what did not take');
     };
     showPending();
     draft.connect('changed', showPending);
     const header = new Adw.HeaderBar({ title_widget: tabs });
-    header.pack_start(apply);
     const view = new Adw.ToolbarView();
     view.add_top_bar(header);
+    view.add_bottom_bar(actionBar(apply));
     toasts.child = stack;
     view.content = toasts;
     // GNOME's preferences app checks the window has a page, and shows its error page (retitling the window) if not.

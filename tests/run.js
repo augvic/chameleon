@@ -508,6 +508,10 @@ files.removeTree(shellScratch);
     const restarts = () => portalBus.calls.filter(call => call[2] === 'xdg-desktop-portal.service').length;
     portal.apply(kdeDialogs);
     check('the portal restarts only when the choice of dialogs changed', restarts() === 1, JSON.stringify(portalBus.calls));
+    // Only dialogs go to KDE: screen sharing and the rest need GNOME's own backend (OBS got no screen to record).
+    const written = files.readText(`${portalScratch}/.config/xdg-desktop-portal/portals.conf`);
+    check('KDE draws the file dialogs and GNOME keeps the default, screen sharing included', written.includes('org.freedesktop.impl.portal.FileChooser=kde\n')
+        && !written.includes('default=kde') && !written.includes('ScreenCast=kde') && written.includes('# dialogs=kde\n'), written);
 
     const started = [];
     new PortalWarmup(portalConfiguration, new IniEditor(files), { startService: name => started.push(name) }).warm();
@@ -551,6 +555,31 @@ files.removeTree(shellScratch);
         && files.readText(`${generated}/symbolic/actions/media-playback-pause-symbolic.svg`).includes('current-color-scheme') && !files.exists(`${generated}/symbolic/actions/document-save.svg`));
     const generatedIndex = files.readText(`${generated}/index.theme`);
     check('and declares that it follows the color scheme', generatedIndex.includes('FollowsColorScheme=true') && generatedIndex.includes('[symbolic/actions]'), generatedIndex);
+
+    // Papirus inherits Breeze: each folder comes from the nearest theme that has it, or KDE's dialogs showed Breeze's.
+    const icons = `${iconScratch}/.local/share/icons`;
+    const folder = '<svg><path style="fill:#5294e2"/></svg>';
+    files.writeText(`${icons}/Parent/index.theme`, '[Icon Theme]\nName=Parent\nInherits=hicolor\nDirectories=places/16\n\n[places/16]\nSize=16\nContext=Places\nType=Fixed\n');
+    files.writeText(`${icons}/Parent/places/16/folder.svg`, folder);
+    files.writeText(`${icons}/Parent/places/16/folder-music.svg`, folder);
+    files.writeText(`${icons}/Child/index.theme`, '[Icon Theme]\nName=Child\nInherits=Parent,hicolor\nDirectories=16x16/places\n\n[16x16/places]\nSize=16\nContext=Places\nType=Fixed\n');
+    files.writeText(`${icons}/Child/16x16/places/folder.svg`, folder);
+    const chained = `${icons}/${new FolderThemeBuilder(iconConfiguration, iconCatalog, recolorer, { run: () => new CommandResult(0, '', '') }, files).build('Child', '#e66100')}`;
+    check('a folder comes from the nearest theme that has it, and the rest from the themes it inherits',
+        files.isFile(`${chained}/16x16/places/folder.svg`) && !files.exists(`${chained}/places/16/folder.svg`) && files.isFile(`${chained}/places/16/folder-music.svg`));
+
+    // Each color applied made a theme: those nothing uses go, those just made or named by a backup stay.
+    const cleaner = new FolderThemeBuilder(iconConfiguration, iconCatalog, recolorer, { run: () => new CommandResult(0, '', '') }, files);
+    const stale = 'ThemeMyGnome-Folders-0123456789abcdef';
+    const backedUp = 'ThemeMyGnome-Folders-fedcba9876543210';
+    files.writeText(`${icons}/${stale}/index.theme`, '[Icon Theme]\nName=x\n');
+    files.writeText(`${icons}/${backedUp}/index.theme`, '[Icon Theme]\nName=y\n');
+    files.writeText(`${icons}/.theme-my-gnome-abc123/half/index.theme`, '');
+    files.writeText(`${iconConfiguration.backupsDirectory}/1/settings.json`, JSON.stringify({ icon_theme: backedUp }));
+    cleaner.removeUnused([chained.slice(chained.lastIndexOf('/') + 1)]);
+    check('unused folder themes are removed, the one in use and those a backup names are kept',
+        !files.exists(`${icons}/${stale}`) && !files.exists(`${icons}/.theme-my-gnome-abc123`) && files.isFile(`${icons}/${backedUp}/index.theme`)
+        && files.isFile(`${chained}/index.theme`) && files.isFile(`${icons}/Parent/index.theme`) && files.isFile(`${generated}/index.theme`) === false);
     files.removeTree(iconScratch);
 }
 
