@@ -88,11 +88,11 @@ export class NativeDock {
             name: 'theme-my-gnome-native-dock',
             orientation: Clutter.Orientation.VERTICAL,
             style_class: 'theme-my-gnome-native-dock',
-            reactive: true,
+            reactive: false,
             track_hover: true,
             visible: false,
         });
-        this.revealBar = new St.Widget({ name: 'theme-my-gnome-dock-edge', reactive: true, track_hover: true, visible: false });
+        this.revealBar = new St.Widget({ name: 'theme-my-gnome-dock-edge', reactive: false, track_hover: true, visible: false });
         Main.layoutManager.addChrome(this.dock, { affectsStruts: false, trackFullscreen: true });
         Main.layoutManager.addChrome(this.revealBar, { trackFullscreen: true });
         this.label = new St.Label({ style_class: 'dash-label', visible: false, opacity: 0 });
@@ -246,7 +246,13 @@ export class NativeDock {
         const hasWindowInDockArea = !inOverview && !this.autoHide && this.isDockAreaOccupied();
         const shouldShowDock = this.enabled && (inOverview || this.revealed || (!this.autoHide && !hasWindowInDockArea));
         // The screen edge reveals the dock whenever it is out of the way: auto-hidden, or pushed off by a window.
-        this.revealBar.visible = this.enabled && !inOverview && (this.autoHide || hasWindowInDockArea);
+        const showRevealBar = this.enabled && !inOverview && (this.autoHide || hasWindowInDockArea);
+        this.revealBar.visible = showRevealBar;
+        // Both are chrome that tracks fullscreen: the Shell shows them again whenever nothing is fullscreen (opening
+        // the overview included), whatever `visible` was set here. Hidden, they must not take the pointer, or the
+        // see-through dock steals the hover from what is under it (the overview's dash, at the bottom).
+        this.revealBar.reactive = showRevealBar;
+        this.dock.reactive = shouldShowDock;
 
         if (this.visibilityTarget === shouldShowDock)
             return;
