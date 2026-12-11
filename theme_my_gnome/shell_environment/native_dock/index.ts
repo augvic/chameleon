@@ -3,6 +3,7 @@ import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import GObject from 'gi://GObject';
 import Meta from 'gi://Meta';
+import Mtk from 'gi://Mtk';
 import Shell from 'gi://Shell';
 import St from 'gi://St';
 
@@ -59,6 +60,8 @@ export class NativeDock {
     private readonly appSystem = Shell.AppSystem.get_default();
     private readonly connections: [GObject.Object, number][] = [];
     private readonly trackedWindows = new Set<Meta.Window>();
+    /** Windows given the dock as where they minimize to, so it can be taken back. */
+    private readonly iconGeometryWindows = new Set<Meta.Window>();
     private readonly windowTracker = Shell.WindowTracker.get_default();
     private readonly items = new Map<string, AppItem>();
     private readonly activeApps = new Map<string, Shell.App>();
@@ -180,6 +183,7 @@ export class NativeDock {
     disable(): void {
         this.connections.forEach(([object, id]) => object.disconnect(id));
         this.connections.length = 0;
+        this.clearIconGeometry();
         this.trackedWindows.clear();
         this.cancelHide();
         this.cancelPointerMonitor();
@@ -214,6 +218,8 @@ export class NativeDock {
 
     updateEnabled(): void {
         this.enabled = this.settings.get_boolean(ENABLED);
+        if (!this.enabled)
+            this.clearIconGeometry();
         this.syncOverviewDash();
         this.updateSettings();
         if (this.enabled)
@@ -788,13 +794,59 @@ export class NativeDock {
         if (this.trackedWindows.has(window))
             return;
         this.trackedWindows.add(window);
+        // Before the minimize animation, which runs once the window has been hidden: it goes to the dock.
+        this.connect(window, 'notify::minimized', () => this.setIconGeometry(window));
         for (const signal of ['position-changed', 'size-changed', 'workspace-changed', 'notify::minimized', 'notify::fullscreen'])
             this.connect(window, signal, () => this.updateVisibility());
         this.connectOnce(window, 'unmanaged', () => {
             this.trackedWindows.delete(window);
+            this.iconGeometryWindows.delete(window);
             this.updateVisibility();
             this.scheduleRefresh();
         });
+    }
+
+    /**
+     * Where the window minimizes to and comes back from: its app's icon in the dock, or the middle of the dock when it
+     * has none there. Without one, GNOME shrinks the window into the screen's top-left corner, at Activities. Taken
+     * from the dock's own place, so a dock hidden for now still has the window go to it.
+     */
+    private setIconGeometry(window: Meta.Window): void {
+        if (!this.enabled || this.destroyed || this.dockRect.width === 0)
+            return;
+        const app = this.windowTracker.get_window_app(window);
+        const icon = app ? this.items.get(app.get_id())?.icon ?? null : null;
+        const offset = icon ? this.offsetInDock(icon) : null;
+        const size = this.iconSize;
+        const rect = new Mtk.Rectangle({
+            x: Math.round(this.dockRect.x + (offset?.x ?? (this.dockRect.width - size) / 2)),
+            y: Math.round(this.dockRect.y + (offset?.y ?? (this.dockRect.height - size) / 2)),
+            width: size,
+            height: size,
+        });
+        window.set_icon_geometry(rect);
+        this.iconGeometryWindows.add(window);
+    }
+
+    /** The actor's place inside the dock, from the layout alone (a button growing in or bouncing does not move it). */
+    private offsetInDock(actor: Clutter.Actor): { x: number; y: number } | null {
+        let x = 0;
+        let y = 0;
+        for (let current: Clutter.Actor | null = actor; current !== this.dock; current = current.get_parent()) {
+            if (current === null || !current.has_allocation())
+                return null;
+            const box = current.get_allocation_box();
+            x += box.x1;
+            y += box.y1;
+        }
+        return { x, y };
+    }
+
+    /** Windows minimize to Activities again, as GNOME has them do. */
+    private clearIconGeometry(): void {
+        for (const window of this.iconGeometryWindows)
+            window.set_icon_geometry(null);
+        this.iconGeometryWindows.clear();
     }
 
     private isDockAreaOccupied(): boolean {
