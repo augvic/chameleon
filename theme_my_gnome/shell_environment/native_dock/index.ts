@@ -10,6 +10,7 @@ import St from 'gi://St';
 import * as AppFavorites from 'resource:///org/gnome/shell/ui/appFavorites.js';
 import * as DND from 'resource:///org/gnome/shell/ui/dnd.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
+import * as Overview from 'resource:///org/gnome/shell/ui/overview.js';
 
 const ENABLED = 'native-dock-enabled';
 const POSITION = 'native-dock-position';
@@ -95,6 +96,8 @@ export class NativeDock {
     private visibilityTarget: boolean | null = null;
     private overviewDashWasVisible: boolean | null = null;
     private dockRect: DockRect = { x: 0, y: 0, width: 0, height: 0 };
+    /** Between the overview's `hiding` and `hidden`: the dock already acts as on the desktop. */
+    private leavingOverview = false;
     /** An app icon being dragged, from the dock or the app grid: the dock stays shown under it. */
     private dragging = false;
     private dragMonitor: DND.DragMonitor | null = null;
@@ -179,6 +182,7 @@ export class NativeDock {
         this.connect(Main.overview as unknown as GObject.Object, 'item-drag-end', () => this.endDrag());
         this.connect(Main.overview as unknown as GObject.Object, 'item-drag-cancelled', () => this.endDrag());
         this.connect(Main.overview as unknown as GObject.Object, 'showing', () => {
+            this.leavingOverview = false;
             this.hideLabel();
             this.revealed = false;
             this.cancelHide();
@@ -188,11 +192,17 @@ export class NativeDock {
             this.updateVisibility();
         });
         this.connect(Main.overview as unknown as GObject.Object, 'hiding', () => {
-            this.updateVisibility();
+            // The dock goes to how the desktop has it while the overview leaves, done by the time it is gone.
+            this.leavingOverview = true;
+            this.hideLabel();
+            if (this.pointerInsideDockArea())
+                this.reveal();
+            this.updateVisibility(Overview.ANIMATION_TIME);
             // `hiding` fires before overview.visible becomes false; retry after the transition so the dock can return.
             this.scheduleOverviewUpdate();
         });
         this.connect(Main.overview as unknown as GObject.Object, 'hidden', () => {
+            this.leavingOverview = false;
             this.appsOpenedFromDesktop = false;
             this.syncLauncherChecked();
             // Leaving the overview with the pointer on the dock keeps a hiding dock shown, like Dash to Dock.
@@ -268,10 +278,15 @@ export class NativeDock {
         this.updateVisibility();
     }
 
-    updateVisibility(): void {
+    /** The overview is shown and not on its way out. */
+    private inOverview(): boolean {
+        return Main.overview.visible && !this.leavingOverview;
+    }
+
+    updateVisibility(duration = 180): void {
         if (this.destroyed)
             return;
-        const inOverview = Main.overview.visible;
+        const inOverview = this.inOverview();
         if (inOverview)
             this.keepOverviewDashHidden();
         const hasWindowInDockArea = !inOverview && !this.autoHide && this.isDockAreaOccupied();
@@ -302,7 +317,7 @@ export class NativeDock {
                 translationX: 0,
                 translationY: 0,
                 opacity: 255,
-                duration: 180,
+                duration,
                 mode: Clutter.AnimationMode.EASE_OUT_CUBIC,
             });
             if (this.revealed && !inOverview)
@@ -322,7 +337,7 @@ export class NativeDock {
             translationX: hidden.x,
             translationY: hidden.y,
             opacity: 0,
-            duration: 180,
+            duration,
             mode: Clutter.AnimationMode.EASE_OUT_CUBIC,
             onStopped: finished => {
                 if (finished && !this.shouldShowDock())
@@ -332,7 +347,7 @@ export class NativeDock {
     }
 
     shouldShowDock(): boolean {
-        return this.enabled && (Main.overview.visible || this.revealed || this.dragging || (!this.autoHide && !this.isDockAreaOccupied()));
+        return this.enabled && (this.inOverview() || this.revealed || this.dragging || (!this.autoHide && !this.isDockAreaOccupied()));
     }
 
     /**
@@ -791,7 +806,7 @@ export class NativeDock {
 
     /** Shows a dock that is out of the way (auto-hidden, or hidden by a window) until the pointer leaves it. */
     reveal(): void {
-        if (!this.enabled || Main.overview.visible || (!this.autoHide && !this.isDockAreaOccupied()))
+        if (!this.enabled || this.inOverview() || (!this.autoHide && !this.isDockAreaOccupied()))
             return;
         this.cancelHide();
         this.revealed = true;
@@ -1028,7 +1043,7 @@ export class NativeDock {
     }
 
     private isDockAreaOccupied(): boolean {
-        if (!this.enabled || Main.overview.visible)
+        if (!this.enabled || this.inOverview())
             return false;
         const currentWorkspace = global.workspace_manager.get_active_workspace();
         for (const window of global.display.get_tab_list(Meta.TabList.NORMAL_ALL, null)) {
