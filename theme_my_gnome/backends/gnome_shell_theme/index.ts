@@ -79,8 +79,8 @@ export class GnomeShellTheme implements Backend {
         const scheme = palette ?? FALLBACK[toolkits.gtkDark ? 'dark' : 'light'];
         const translucent = palette !== null && palette.translucent;
         let stylesheet = this.stylesheet(scheme, toolkits.gtkDark, accent, translucent);
-        // A scheme with blur has the top bar and dock tinted by the blur's own stylesheet.
-        if (palette !== null && palette.blur <= 0)
+        // With or without blur: the blur only softens what shows through, at the scheme's own opacity.
+        if (palette !== null)
             stylesheet += this.barsStylesheet(palette);
         stylesheet += this.nativeDockStylesheet(scheme, appearance.applications.dockRadius);
         if (palette !== null)
@@ -196,7 +196,7 @@ export class GnomeShellTheme implements Backend {
     }
 
     /**
-     * Dash to Dock's icons on the dock's own color, scheme or blur tint: the overview's dash paints each icon in the
+     * Dash to Dock's icons on the dock's own color: the overview's dash paints each icon in the
      * scheme's surface, which shows as darker tiles on the dock. Hover, focus and the focused app are layers of the
      * scheme's text over the dock. Two ids outweigh the overview's and Dash to Dock's rules.
      *
@@ -227,7 +227,7 @@ export class GnomeShellTheme implements Backend {
      * The menus, quick settings, calendar, notifications, dialogs, switchers and other popups: GNOME's own dark rules
      * for them, with GNOME's selectors so its cascade is kept whole and this stylesheet, loaded after GNOME's, wins
      * each tie. Each gray goes to its place between the scheme's background (0) and text (1); shades go towards the
-     * text, whether the scheme is light or dark. The menus' own background comes with the top bar, or the blur's tint.
+     * text, whether the scheme is light or dark. The menus' own background comes with the top bar.
      */
     widgetsStylesheet(scheme: CustomScheme, dark: boolean, accentColor?: string, translucent = false): string {
         const math = this.colorMath;

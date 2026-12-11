@@ -26,7 +26,7 @@ const COLOR_PROPERTIES = new Set(['color', 'background-color', 'background', 'bo
     '-barlevel-overdrive-border-color', '-slider-handle-border-color', 'warning-color', 'error-color', 'success-color']);
 /** GNOME's dark menus and dialogs: the gray a scheme's background takes the place of. */
 const BASE = [0x36, 0x36, 0x3a];
-/** The menus' own background comes from the top bar's rules or the blur's tint. */
+/** The menus' own background comes from the top bar's rules. */
 const OWN_BACKGROUND = new Set(['.popup-menu-content', '.quick-settings']);
 
 const average = rgb => (rgb[0] + rgb[1] + rgb[2]) / 3;

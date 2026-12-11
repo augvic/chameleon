@@ -4,60 +4,76 @@ import St from 'gi://St';
 
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
-const EFFECT = 'theme-my-gnome-blur';
-/** Menus, quick settings included. */
-const MENU_CLASSES = ['popup-menu-content', 'quick-settings'];
-/** Dash to Dock's dock; the overview's own dash sits on the overview's background and is left as GNOME draws it. */
+import { clearBlur, setBlur } from '../blur_layers/index.js';
+import { RoundedCorners } from '../rounded_corners/index.js';
+
+const CORNERS = 'theme-my-gnome-blur-corners';
+
+/**
+ * The Shell's surfaces that let the desktop show through in a translucent scheme (the Shell stylesheet's SHELL_SURFACES
+ * and OVERVIEW_SURFACES, the menus and the docks): each blurs what is behind it.
+ */
+const BLURRED_CLASSES = [
+    'popup-menu-content', 'quick-settings', 'modal-dialog', 'switcher-list', 'workspace-switcher', 'resize-popup',
+    'osd-window', 'candidate-popup-content', 'dash-label', 'notification-banner', 'app-folder-dialog',
+];
+const BLURRED_NAMES = ['theme-my-gnome-native-dock', 'keyboard'];
+/** Dash to Dock's dock; the overview's own dash sits on the overview's blurred wallpaper already. */
 const DOCK_CONTAINER = 'dashtodockContainer';
 const DOCK_BACKGROUND = 'dash-background';
 
 /**
- * Blurs what is behind the top bar, the menus and the dock; the stylesheet tints them. Each blur is an effect on the
- * surface's own background, drawn before what is on it, so icons and text stay sharp.
+ * Blurs what is behind the Shell's see-through surfaces. Each blur is a cascade of effects on the surface's own
+ * background, drawn before what is on it, so icons and text stay sharp, with its corners rounded as the surface's.
  *
- * GNOME draws the top bar and the dash off screen first and then copies them to the screen, and a background blur
- * there sees nothing behind it (the dash comes out white): while blurred, they are drawn straight to the screen, off
- * screen only while they fade, as other actors are. Their own setting comes back when the blur goes.
+ * GNOME draws the top bar, the dash and every menu (inside its box pointer) off screen first and then copies them to
+ * the screen, and a background blur there sees nothing behind it: while blurred, they are drawn straight to the
+ * screen, off screen only while they fade, as other actors are. Their own setting comes back when the blur goes.
+ *
+ * The surfaces come and go (menus, dialogs, popups, notifications, tooltips): the Shell's chrome is watched for the
+ * actors added to it, apart from the windows, the lock screen and the overview's own insides.
  */
 export class SurfaceBlur {
     private readonly blurred = new Set<Clutter.Actor>();
     /** Actors drawn straight to the screen for the blur, with the setting they had. */
     private readonly redirected = new Map<Clutter.Actor, Clutter.OffscreenRedirect>();
-    /** Dash to Dock's docks, watched for the parts it adds after placing them. */
-    private readonly docks = new Map<Clutter.Actor, number>();
-    private childAdded = 0;
-    private radius = 0;
+    /** Containers watched for what is added to them, with their signal. */
+    private readonly watched = new Map<Clutter.Actor, number>();
+    private radii: readonly number[] = [];
 
-    enable(radius: number): void {
-        this.radius = radius;
+    enable(radii: readonly number[]): void {
+        this.radii = radii;
         this.onScreen(Main.panel);
         this.blur(Main.panel);
-        this.scan(Main.layoutManager.uiGroup);
-        if (!this.childAdded)
-            this.childAdded = Main.layoutManager.uiGroup.connect('child-added', (_group: Clutter.Actor, child: Clutter.Actor) => this.scan(child));
+        this.scan(Main.layoutManager.uiGroup, false);
         for (const actor of this.blurred)
-            (actor.get_effect(EFFECT) as Shell.BlurEffect | null)?.set_radius(radius);
+            setBlur(actor, radii, Shell.BlurMode.BACKGROUND);
     }
 
     disable(): void {
-        if (this.childAdded)
-            Main.layoutManager.uiGroup.disconnect(this.childAdded);
-        this.childAdded = 0;
-        for (const [dock, id] of this.docks)
-            dock.disconnect(id);
-        this.docks.clear();
-        for (const actor of this.blurred)
-            actor.remove_effect_by_name(EFFECT);
+        for (const [actor, id] of this.watched)
+            actor.disconnect(id);
+        this.watched.clear();
+        for (const actor of this.blurred) {
+            clearBlur(actor);
+            actor.remove_effect_by_name(CORNERS);
+        }
         this.blurred.clear();
         for (const [actor, redirect] of this.redirected)
             actor.set_offscreen_redirect(redirect);
         this.redirected.clear();
     }
 
-    private scan(actor: Clutter.Actor, inDock = false): void {
+    private skipped(actor: Clutter.Actor): boolean {
+        return actor === global.window_group || actor === global.top_window_group || actor === Main.layoutManager.screenShieldGroup;
+    }
+
+    private scan(actor: Clutter.Actor, inDock: boolean): void {
+        if (this.skipped(actor))
+            return;
         if (actor instanceof St.Widget && actor.name === DOCK_CONTAINER)
             inDock = true;
-        if (actor instanceof St.Widget && MENU_CLASSES.some(name => actor.has_style_class_name(name))) {
+        if (actor instanceof St.Widget && (BLURRED_CLASSES.some(name => actor.has_style_class_name(name)) || BLURRED_NAMES.includes(actor.name ?? ''))) {
             this.blur(actor);
         } else if (inDock && actor instanceof St.Widget && actor.has_style_class_name(DOCK_BACKGROUND)) {
             const dash = actor.get_parent();
@@ -65,13 +81,28 @@ export class SurfaceBlur {
                 this.onScreen(dash);
             this.blur(actor);
         }
-        for (const child of actor.get_children())
+        // The overview's insides are many and change all the time: only what is put straight in it is looked at.
+        const overview = actor === Main.layoutManager.overviewGroup;
+        if (!overview || inDock)
+            for (const child of actor.get_children())
+                this.scan(child, inDock);
+        this.watch(actor, inDock, overview);
+    }
+
+    private watch(actor: Clutter.Actor, inDock: boolean, shallow: boolean): void {
+        if (this.watched.has(actor))
+            return;
+        const id = actor.connect('child-added', (_actor: Clutter.Actor, child: Clutter.Actor) => {
+            if (shallow) {
+                // Folders open in the overview as dialogs put straight in it.
+                if (child instanceof St.Widget && BLURRED_CLASSES.some(name => child.has_style_class_name(name)))
+                    this.blur(child);
+                return;
+            }
             this.scan(child, inDock);
-        if (actor instanceof St.Widget && actor.name === DOCK_CONTAINER && !this.docks.has(actor)) {
-            // Dash to Dock fills its dock after placing it.
-            this.docks.set(actor, actor.connect('child-added', (_actor: Clutter.Actor, child: Clutter.Actor) => this.scan(child, true)));
-            actor.connect('destroy', () => this.docks.delete(actor));
-        }
+        });
+        this.watched.set(actor, id);
+        actor.connect('destroy', () => this.watched.delete(actor));
     }
 
     private onScreen(actor: Clutter.Actor): void {
@@ -85,8 +116,15 @@ export class SurfaceBlur {
     private blur(actor: Clutter.Actor): void {
         if (this.blurred.has(actor))
             return;
-        actor.add_effect_with_name(EFFECT, new Shell.BlurEffect({ mode: Shell.BlurMode.BACKGROUND, radius: this.radius, brightness: 1 }));
+        // Before the blurs: it saves the desktop under the corners before they draw.
+        actor.add_effect_with_name(CORNERS, new RoundedCorners());
+        setBlur(actor, this.radii, Shell.BlurMode.BACKGROUND);
         this.blurred.add(actor);
         actor.connect('destroy', () => this.blurred.delete(actor));
+        // A menu sits in a box pointer drawn off screen; a surface is looked at once it is in the Shell's chrome.
+        for (let parent = actor.get_parent(); parent !== null; parent = parent.get_parent()) {
+            if (parent.get_offscreen_redirect() === Clutter.OffscreenRedirect.ALWAYS)
+                this.onScreen(parent);
+        }
     }
 }

@@ -42,7 +42,7 @@ schemes, backups and settings.
 | 🔤 | **Fonts** | Interface, document, monospace and title fonts, scaling, smoothing, hinting, and terminal fonts for **kitty**, **foot** and **Ghostty**. |
 | 💬 | **Dialogs** | Whether GNOME or KDE draws file dialogs for apps that ask the desktop for them. |
 | 🪟 | **Window borders** | Border colors and gradients for [Tile My GNOME](https://github.com/augvic/tile-my-gnome). |
-| 🌫️ | **Blur** | Its own blur, in place of Blur my Shell: the top bar, menus and Dash to Dock tinted with the scheme, and the desktop blurred behind translucent windows. |
+| 🌫️ | **Blur** | Its own blur, in place of Blur my Shell: wherever a translucent scheme lets the desktop show through (app windows and their menus, dropdowns and tooltips, the top bar, menus, docks, dialogs, popups and app grid), smooth at any strength and redrawn whole as what is behind it moves. |
 | ⚡ | **Quick switch** | A shortcut (Super+Alt+P by default) shows your profiles like Alt+Tab. Switching fades the screen to black, applies, reopens the apps that need it where they were, and fades back onto the finished look. |
 | 💾 | **Profiles and backups** | Save, load, import and export complete looks; restore any backup. |
 | 🌍 | **Translations** | English and Brazilian Portuguese. |

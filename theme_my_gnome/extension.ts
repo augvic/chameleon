@@ -12,7 +12,7 @@ import { Logger } from './logger/index.js';
 import type { OpenWindow } from './models/index.js';
 import { EXTENSION_PREFERENCES_APP } from './models/open_window/index.js';
 import { Preferences } from './preferences/index.js';
-import { ColorMath, ShellBlurStyle } from './palette/index.js';
+import { ShellBlurStyle } from './palette/index.js';
 import { NativeDock, OverviewBackdrop, ShellBlur, ShellLauncher, ShellWindows, StShellStyles } from './shell_environment/index.js';
 import { DBusService, PanelIndicator, ProfileSwitcher, ReopenPrompt, ScreenFade } from './ui/index.js';
 
@@ -58,14 +58,14 @@ export default class ThemeMyGnomeExtension extends Extension {
             new ScreenFade(), new StShellStyles(), clock, files, logger, configuration.profilesDirectory, window => this.preparePreferencesReopen(window));
         const service = new DBusService(switcher, logger);
         const indicator = new PanelIndicator(switcher, this.path, () => this.openPreferences());
-        const blur = new ShellBlur(settings, preferences, new ShellBlurStyle(new ColorMath()), configuration, files, logger);
-        const dock = new NativeDock(settings);
         const backdrop = new OverviewBackdrop();
+        const blur = new ShellBlur(settings, preferences, new ShellBlurStyle(), backdrop, logger);
+        const dock = new NativeDock(settings);
         windows.enable();
         switcher.enable();
         service.enable();
-        blur.enable();
         backdrop.enable();
+        blur.enable();
         indicator.enable();
         new PortalWarmup(configuration, new IniEditor(files), new SessionBus()).warm();
         // Qt may have been updated since the last login: its library is built again for it, in the worker.

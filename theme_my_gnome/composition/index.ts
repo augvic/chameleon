@@ -119,7 +119,7 @@ export function compose(directory: string, settings: Gio.Settings, logger: Logge
     const saveProfile = new actions.SaveProfile(configuration, codec, files);
     return {
         configuration, files, preferences, appearances, codec, math, gradient, synchronization, shellStyles, displayManager, tileSettings, qtThemeBuilder,
-        blurStyle: new ShellBlurStyle(math),
+        blurStyle: new ShellBlurStyle(),
         catalogs: {
             colorSchemes, customSchemes, iconFamilies, wallpapers, portalBackends,
             cursorThemes: new catalogs.CursorThemes(iconThemes, new environment.XcursorReader(files), files),

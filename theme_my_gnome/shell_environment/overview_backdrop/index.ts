@@ -1,9 +1,12 @@
 import Clutter from 'gi://Clutter';
 import Meta from 'gi://Meta';
+import Shell from 'gi://Shell';
 import St from 'gi://St';
 
 import * as Background from 'resource:///org/gnome/shell/ui/background.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
+
+import { clearBlur, setBlur } from '../shell_blur/blur_layers/index.js';
 
 const TINT = 'theme-my-gnome-overview-tint';
 
@@ -17,13 +20,14 @@ interface SignalSource {
  * The wallpaper behind the overview and app grid, under a tint in the scheme's background. GNOME hides the desktop
  * while the overview is open and paints the overview a solid gray, so a translucent scheme has nothing to let show
  * through there. The tint's color comes from the Shell stylesheet: only a see-through one shows the wallpaper; a
- * solid or missing one leaves the overview as GNOME draws it.
+ * solid or missing one leaves the overview as GNOME draws it. With the scheme's blur, the wallpaper is blurred.
  */
 export class OverviewBackdrop {
     private backdrop: Clutter.Actor | null = null;
     private wallpapers: Meta.BackgroundGroup | null = null;
     private tint: St.Widget | null = null;
     private managers: Background.BackgroundManager[] = [];
+    private radii: readonly number[] | null = null;
     private readonly signals: [SignalSource, number][] = [];
 
     enable(): void {
@@ -42,6 +46,7 @@ export class OverviewBackdrop {
         this.watch(Main.overview, 'showing', () => this.sync());
         this.build();
         this.sync();
+        this.setBlur(this.radii);
     }
 
     disable(): void {
@@ -52,6 +57,18 @@ export class OverviewBackdrop {
         this.backdrop = null;
         this.wallpapers = null;
         this.tint = null;
+    }
+
+    /** The cascade of blurs the wallpaper takes (ShellBlurStyle.cascade), or null for none. */
+    setBlur(radii: readonly number[] | null): void {
+        this.radii = radii;
+        if (this.wallpapers === null)
+            return;
+        // The wallpaper itself is blurred, not what is on screen behind it: still, it is blurred once and kept.
+        if (radii === null)
+            clearBlur(this.wallpapers);
+        else
+            setBlur(this.wallpapers, radii, Shell.BlurMode.ACTOR);
     }
 
     private watch(source: object, signal: string, callback: () => void): void {

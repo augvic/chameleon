@@ -485,8 +485,8 @@ const glassChoices = synchronization.toolkits(Object.assign(appearances.create()
 }
 shellTheme.apply(appearances.create(), glassChoices);
 const glassSheet = files.readText(loaded[0]);
-check('a scheme with blur leaves the top bar to the blur tint', glassChoices.palette.blur > 0 && !glassSheet.includes('#panel {'), glassSheet.slice(-300));
-check('a scheme with blur still shows the dock icons on the tint', glassSheet.includes('.overview-tile .overview-icon {\n  background-color: transparent; }'), glassSheet.slice(-300));
+check('a scheme with blur keeps the top bar at its own opacity, the blur only behind it', glassChoices.palette.blur > 0 && glassSheet.includes('#panel {\n  background-color: rgba(16, 32, 42, 0.8);'), glassSheet.slice(-300));
+check('a scheme with blur still shows the dock icons on the dock', glassSheet.includes('.overview-tile .overview-icon {\n  background-color: transparent; }'), glassSheet.slice(-300));
 shellTheme.apply(appearances.create(), synchronization.toolkits(appearances.create()));
 check('shell stylesheet loaded, then replaced, the shown one kept', loaded.length === 2 && loaded[0] !== loaded[1] && files.isFile(loaded[1]) && files.isFile(loaded[0]), JSON.stringify(loaded));
 shellTheme.apply(appearances.create(), glassChoices);
@@ -1261,22 +1261,22 @@ const { AppProcesses } = await import(`file://${root}/environment/index.js`);
 // ── Blur: Theme My GNOME's own, from the scheme ──────────────────────────
 {
     const { ShellBlurStyle } = await import(`file://${root}/palette/index.js`);
-    const blurStyle = new ShellBlurStyle(math);
+    const blurStyle = new ShellBlurStyle();
     const scheme = (background, opacity, blur) => new CustomScheme('Glass', 'glass', background, '#162c38', '#0b1820', '#e6f2f5', opacity, blur);
     check('no blur without a custom scheme', blurStyle.look(null) === null);
     check('no blur when the scheme asks for none', blurStyle.look(scheme('#10202a', 75, 0)) === null);
+    check('no blur where nothing shows through', blurStyle.look(scheme('#f4efe6', 100, 50)) === null);
     const glass = blurStyle.look(scheme('#10202A', 75, 30));
-    same('a translucent scheme blurs the Shell and the windows', glass, { background: '#10202a', blur: 30, tint: 0.75, windows: true });
-    same('an opaque scheme blurs only the Shell, with a strong tint', blurStyle.look(scheme('#f4efe6', 100, 50)), { background: '#f4efe6', blur: 50, tint: 0.85, windows: false });
-    check('a very translucent scheme keeps a readable tint', blurStyle.look(scheme('#10202a', 30, 50)).tint === 0.6);
+    same('a translucent scheme blurs wherever the desktop shows through', glass, { blur: 30 });
     check('blur radius grows with the scheme', blurStyle.radius(glass) === 36 && blurStyle.radius({ ...glass, blur: 100 }) === 120 && blurStyle.radius({ ...glass, blur: 1 }) === 2);
-    const css = blurStyle.stylesheet(glass);
-    check('the tint is the scheme background', css.includes('#panel {\n  background-color: rgba(16, 32, 42, 0.75); }') && css.includes('.popup-menu-content'), css);
-    // GNOME Shell weighs a rule with several selectors too low: every selector has a rule of its own.
-    check('no rule has several selectors', !/,\s*\n/.test(css.replace(/rgba\([^)]*\)/g, '')), css);
-    check('the dock tint outweighs the overview dash', css.includes('#dashtodockContainer #dash .dash-background {'), css);
-    const light = blurStyle.stylesheet(blurStyle.look(scheme('#f4efe6', 80, 50)));
-    check('a light tint gets dark text in the top bar', light.includes(`#panel .panel-button {\n  color: ${math.readableForeground('#f4efe6')}; }`) && math.readableForeground('#f4efe6') !== '#ffffff', light);
+    const total = radii => Math.sqrt(radii.reduce((sum, radius) => sum + radius * radius, 0));
+    const strongest = blurStyle.cascade(120);
+    check('a strong blur is a cascade of doubling blurs, as strong in all', strongest.length > 2 && strongest[0] === 12 && strongest[1] === 24
+        && strongest.slice(0, -1).every((radius, index) => index === 0 || radius === strongest[index - 1] * 2) && Math.abs(total(strongest) - 120) < 1, JSON.stringify(strongest));
+    // GNOME Shell shrinks a blur of radius r about r / 12 times: what came before must already have smoothed that much.
+    check('each blur of a cascade shrinks only what the blurs before smoothed', strongest.every((radius, index) => index === 0 || total(strongest.slice(0, index)) >= radius / 4), JSON.stringify(strongest));
+    same('a light blur is one blur', blurStyle.cascade(20), [20]);
+    same('the lightest blur is one blur', blurStyle.cascade(2), [2]);
 }
 
 // ── The preferences window's draft ───────────────────────────────────────
