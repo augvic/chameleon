@@ -8,9 +8,11 @@ import Shell from 'gi://Shell';
 import St from 'gi://St';
 
 import * as AppFavorites from 'resource:///org/gnome/shell/ui/appFavorites.js';
+import { AppMenu } from 'resource:///org/gnome/shell/ui/appMenu.js';
 import * as DND from 'resource:///org/gnome/shell/ui/dnd.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as Overview from 'resource:///org/gnome/shell/ui/overview.js';
+import { PopupMenuManager } from 'resource:///org/gnome/shell/ui/popupMenu.js';
 
 const ENABLED = 'native-dock-enabled';
 const POSITION = 'native-dock-position';
@@ -46,6 +48,8 @@ interface AppItem {
     button: St.Button;
     icon: Clutter.Actor;
     dots: St.BoxLayout;
+    /** GNOME's own app menu, made the first time it is asked for. */
+    menu: AppMenu | null;
 }
 
 /** What a dragged icon carries (GNOME's AppIcon, or a dock button): the app. */
@@ -104,6 +108,9 @@ export class NativeDock {
     /** The gap where a dragged app would land, and its place among the favorites. */
     private dragPlaceholder: St.Widget | null = null;
     private dragPlaceholderPos = -1;
+    /** The open app menu: the dock stays shown under it. */
+    private openMenu: AppMenu | null = null;
+    private readonly menuManager: PopupMenuManager;
 
     constructor(private readonly settings: Gio.Settings) {
         this.dock = new St.BoxLayout({
@@ -114,6 +121,7 @@ export class NativeDock {
             track_hover: true,
             visible: false,
         });
+        this.menuManager = new PopupMenuManager(this.dock);
         this.revealBar = new St.Widget({ name: 'theme-my-gnome-dock-edge', reactive: false, track_hover: true, visible: false });
         // DND looks for a drop target in the actors under the pointer and their parents, through `_delegate`.
         (this.dock as unknown as { _delegate: object })._delegate = {
@@ -183,6 +191,7 @@ export class NativeDock {
         this.connect(Main.overview as unknown as GObject.Object, 'item-drag-cancelled', () => this.endDrag());
         this.connect(Main.overview as unknown as GObject.Object, 'showing', () => {
             this.leavingOverview = false;
+            this.openMenu?.close();
             this.hideLabel();
             this.revealed = false;
             this.cancelHide();
@@ -194,6 +203,7 @@ export class NativeDock {
         this.connect(Main.overview as unknown as GObject.Object, 'hiding', () => {
             // The dock goes to how the desktop has it while the overview leaves, done by the time it is gone.
             this.leavingOverview = true;
+            this.openMenu?.close();
             this.hideLabel();
             if (this.pointerInsideDockArea())
                 this.reveal();
@@ -290,7 +300,7 @@ export class NativeDock {
         if (inOverview)
             this.keepOverviewDashHidden();
         const hasWindowInDockArea = !inOverview && !this.autoHide && this.isDockAreaOccupied();
-        const shouldShowDock = this.enabled && (inOverview || this.revealed || this.dragging || (!this.autoHide && !hasWindowInDockArea));
+        const shouldShowDock = this.enabled && (inOverview || this.revealed || this.dragging || this.openMenu !== null || (!this.autoHide && !hasWindowInDockArea));
         // The screen edge reveals the dock whenever it is out of the way: auto-hidden, or pushed off by a window.
         const showRevealBar = this.enabled && !inOverview && (this.autoHide || hasWindowInDockArea);
         this.revealBar.visible = showRevealBar;
@@ -347,7 +357,7 @@ export class NativeDock {
     }
 
     shouldShowDock(): boolean {
-        return this.enabled && (this.inOverview() || this.revealed || this.dragging || (!this.autoHide && !this.isDockAreaOccupied()));
+        return this.enabled && (this.inOverview() || this.revealed || this.dragging || this.openMenu !== null || (!this.autoHide && !this.isDockAreaOccupied()));
     }
 
     /**
@@ -595,8 +605,20 @@ export class NativeDock {
             accessible_name: app.get_name(),
         });
         this.sizeButton(button);
-        const item: AppItem = { app, button, icon, dots };
+        const item: AppItem = { app, button, icon, dots, menu: null };
         this.makeDraggable(item);
+        // The secondary button and the menu key open the app's menu, as on the dash's icons.
+        button.connect('button-press-event', (_button: St.Button, event: Clutter.Event) => {
+            if (event.get_button() !== Clutter.BUTTON_SECONDARY)
+                return Clutter.EVENT_PROPAGATE;
+            this.popupMenu(item);
+            return Clutter.EVENT_STOP;
+        });
+        button.connect('popup-menu', () => {
+            this.popupMenu(item);
+            item.menu?.actor.navigate_focus(null, St.DirectionType.TAB_FORWARD, false);
+        });
+        button.connect('destroy', () => item.menu?.destroy());
         button.connect('clicked', (_button: St.Button, mouseButton: number) => this.activateApp(item, mouseButton));
         button.connect('notify::hover', () => {
             if (button.hover)
@@ -814,11 +836,11 @@ export class NativeDock {
     }
 
     scheduleHide(): void {
-        if (!this.revealed || this.dragging || this.hideSource !== 0)
+        if (!this.revealed || this.dragging || this.openMenu !== null || this.hideSource !== 0)
             return;
         this.hideSource = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 350, () => {
             this.hideSource = 0;
-            if (this.dragging || this.pointerInsideDockArea())
+            if (this.dragging || this.openMenu !== null || this.pointerInsideDockArea())
                 return GLib.SOURCE_REMOVE;
             this.revealed = false;
             this.updateVisibility();
@@ -858,6 +880,40 @@ export class NativeDock {
             item.button.ease({ scaleX: 1, scaleY: 1, opacity: 255, duration: 150, mode: Clutter.AnimationMode.EASE_OUT_QUAD });
             overview.endItemDrag(delegate);
         });
+    }
+
+    /**
+     * GNOME's own app menu, as the dash shows it: the app's windows, New Window and the app's own actions, pin or
+     * unpin, App Details and Quit. It opens beside the dock, away from the screen's edge.
+     */
+    private popupMenu(item: AppItem): void {
+        if (!this.enabled || this.destroyed)
+            return;
+        this.hideLabel();
+        if (item.menu === null) {
+            const side = this.positionName === 'bottom' ? St.Side.BOTTOM : this.positionName === 'right' ? St.Side.RIGHT : St.Side.LEFT;
+            const params = { favoritesSection: true, showSingleWindows: true } as unknown as { showSingleWindow: boolean };
+            const menu = new AppMenu(item.button, side, params);
+            menu.setApp(item.app);
+            // The menu's New Window grows the icon as launching from the dock does.
+            (item.button as unknown as { animateLaunch: () => void }).animateLaunch = () => this.animateLaunch(item.icon);
+            menu.connect('open-state-changed', (_menu: AppMenu, open: boolean) => {
+                item.button.checked = open;
+                if (open) {
+                    this.openMenu = menu;
+                    this.cancelHide();
+                } else if (this.openMenu === menu) {
+                    this.openMenu = null;
+                    if (this.revealed && !this.pointerInsideDockArea())
+                        this.scheduleHide();
+                    this.updateVisibility();
+                }
+            });
+            Main.uiGroup.add_child(menu.actor);
+            this.menuManager.addMenu(menu);
+            item.menu = menu;
+        }
+        item.menu.open();
     }
 
     /** An app icon is being dragged: the dock stays and lets go of the gap once the pointer leaves it. */
