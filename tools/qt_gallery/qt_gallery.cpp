@@ -5,6 +5,11 @@
 #include <QApplication>
 #include <QCheckBox>
 #include <QComboBox>
+#include <QDialog>
+#include <QDialogButtonBox>
+#include <QAbstractItemView>
+#include <QToolTip>
+#include <QVBoxLayout>
 #include <QDir>
 #include <QElapsedTimer>
 #include <QFile>
@@ -89,6 +94,7 @@ QWidget *controls()
     auto *empty = new QLineEdit;
     empty->setPlaceholderText(QStringLiteral("Dica do campo"));
     auto *combo = new QComboBox;
+    combo->setObjectName(QStringLiteral("combo"));
     combo->addItems({QStringLiteral("Opção um"), QStringLiteral("Opção dois")});
     auto *editableCombo = new QComboBox;
     editableCombo->setEditable(true);
@@ -197,6 +203,31 @@ int main(int argc, char **argv)
     file->adjustSize();
     file->setActiveAction(option);
     save(file, output + QStringLiteral("/menu.png"));
+    file->hide();
+
+    // The popups that float over the window: a combo box's list, a tooltip and a dialog.
+    auto *combo = window.findChild<QComboBox *>(QStringLiteral("combo"));
+    combo->showPopup();
+    application.processEvents();
+    save(combo->view()->window(), output + QStringLiteral("/combo.png"));
+    combo->hidePopup();
+    QToolTip::showText(window.mapToGlobal(QPoint(40, 40)), QStringLiteral("Uma dica de ferramenta"), &window);
+    application.processEvents();
+    for (QWidget *top : QApplication::topLevelWidgets()) {
+        if (top->inherits("QTipLabel") && top->isVisible())
+            save(top, output + QStringLiteral("/tooltip.png"));
+    }
+    QToolTip::hideText();
+    QDialog dialog(&window);
+    dialog.setWindowTitle(QStringLiteral("Diálogo"));
+    auto *dialogLayout = new QVBoxLayout(&dialog);
+    dialogLayout->addWidget(new QLabel(QStringLiteral("Um diálogo modal sobre a janela.")));
+    dialogLayout->addWidget(new QLineEdit(QStringLiteral("Campo")));
+    dialogLayout->addWidget(new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel));
+    dialog.show();
+    application.processEvents();
+    save(&dialog, output + QStringLiteral("/dialog.png"));
+    dialog.hide();
 
     if (argc > 2) {
         const QString target = qEnvironmentVariable("THEME_MY_GNOME_QT_CONFIG");

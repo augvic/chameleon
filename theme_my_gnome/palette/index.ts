@@ -10,3 +10,5 @@ export type { QtPaletteGroups } from './qt_palette_builder/index.js';
 export { SvgRecolorer } from './svg_recolorer/index.js';
 export { ShellBlurStyle } from './shell_blur_style/index.js';
 export type { BlurLook } from './shell_blur_style/index.js';
+export { ShellGlass } from './shell_glass/index.js';
+export type { GlassVocabulary } from './shell_glass/index.js';

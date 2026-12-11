@@ -436,6 +436,52 @@ const glassChoices = synchronization.toolkits(Object.assign(appearances.create()
     const lightMenus = shellTheme.widgetsStylesheet(new CustomScheme('Sand', 'sand', '#f4efe6', '#ffffff', '#e8e0d0', '#2b2620'), false);
     check('a light scheme shades menus darker', (lightMenus.match(/st-darken\(/g) ?? []).length > (lightMenus.match(/st-lighten\(/g) ?? []).length * 5 && !lightMenus.includes('st-mix(-st-accent-color, #ffffff, 60%)'));
     check('no top bar rule has several selectors', !/,\s*\n/.test(bars.replace(/rgba\([^)]*\)/g, '')), bars);
+
+    // A translucent scheme without blur: the Shell is as see-through as the windows.
+    const clear = new CustomScheme('Clear', 'clear', '#1e1e2e', '#313244', '#181825', '#cdd6f4', 40, 0);
+    const clearBars = shellTheme.barsStylesheet(clear);
+    check('a translucent scheme lets the desktop through the top bar, menus and dock', clearBars.includes('#panel {\n  background-color: rgba(30, 30, 46, 0.4);')
+        && clearBars.includes('.popup-menu-boxpointer .popup-menu-content {\n  background-color: rgba(30, 30, 46, 0.4); }')
+        && clearBars.includes('.popup-menu-boxpointer .quick-settings {\n  background-color: rgba(30, 30, 46, 0.4); }')
+        && clearBars.includes('#dashtodockContainer #dash .dash-background {\n  background-color: rgba(30, 30, 46, 0.4); }'), clearBars);
+    check('a translucent scheme lets the desktop through the native dock', shellTheme.nativeDockStylesheet(clear, 14).includes('#theme-my-gnome-native-dock {\n  background-color: rgba(44, 45, 62, 0.4);'));
+    const clearMenus = shellTheme.widgetsStylesheet(clear, true, undefined, true);
+    check('translucent menus fully filled in', !/@[A-Z_]+[+-]?[\d.]*@/.test(clearMenus), clearMenus.match(/@[A-Z_]+[+-]?[\d.]*@/)?.[0]);
+    check('dialogs, switchers and tooltips float see-through', clearMenus.includes('.modal-dialog {\n  background-color: rgba(30, 30, 46, 0.4);')
+        && /\n\.switcher-list \{[^}]*background-color: rgba\(\d+, \d+, \d+, 0\.4\);/.test(clearMenus)
+        && /\n\.dash-label \{\n  background-color: rgba\(30, 30, 46, 0\.4\);/.test(clearMenus)
+        && clearMenus.includes('.message.notification-banner {\n  background-color: rgba('), clearMenus.match(/\n\.dash-label \{[^}]*\}/)?.[0]);
+    check('what sits on a see-through surface is a layer of the text, not a solid gray', clearMenus.includes('.button {\n  color: #cdd6f4;\n  background-color: rgba(205, 214, 244, 0.09); }')
+        && /\nStEntry \{\n  background-color: rgba\(205, 214, 244, 0\.09\);/.test(clearMenus), clearMenus.match(/\n\.button \{[^}]*\}/)?.[0]);
+    check('accent colors stay solid on glass', clearMenus.includes('.quick-toggle:checked {\n  color: -st-accent-fg-color;\n  background-color: -st-accent-color; }'));
+    check('an opaque scheme keeps its solid grays', shellTheme.widgetsStylesheet(clear, true) === shellTheme.widgetsStylesheet(clear, true, undefined, false) && menus.includes('.modal-dialog {\n  background-color: #385768;'));
+    const clearOverview = shellTheme.stylesheet(clear, true, undefined, true);
+    check('the overview shows the wallpaper the extension puts behind it, tinted', /#overviewGroup \{\n  background-color: transparent; \}/.test(clearOverview)
+        && clearOverview.includes('#theme-my-gnome-overview-tint {\n  background-color: rgba(30, 30, 46, 0.4); }')
+        && !/@[A-Z_]+@/.test(clearOverview), clearOverview.slice(-300));
+    check('app grid tiles shade the glass with the text', /\n\.grid-search-result:hover \{\n  color: #cdd6f4;\n  background-color: rgba\(205, 214, 244, 0\.07\); \}/.test(clearOverview)
+        && /\n\.app-folder \{\n  color: #cdd6f4;\n  background-color: rgba\(205, 214, 244, 0\.12\); \}/.test(clearOverview)
+        && /\n\.app-folder-dialog \{\n  background-color: rgba\(44, 45, 62, 0\.4\);/.test(clearOverview), clearOverview.match(/\n\.app-folder \{[^}]*\}/)?.[0]);
+    check('an opaque overview is left as it was', shellTheme.stylesheet(clear, true) === shellTheme.stylesheet(new CustomScheme('Clear', 'clear', '#1e1e2e', '#313244', '#181825', '#cdd6f4'), true)
+        && !shellTheme.stylesheet(clear, true).includes('overview-tint'));
+}
+{
+    const { ShellGlass } = await import(`file://${root}/palette/index.js`);
+    const glass = new ShellGlass();
+    const vocabulary = { place: atom => ({ '@BG@': 0, '@INK@': 1 })[atom] ?? null, inkRgb: '1, 2, 3', dark: true, surfaces: { '.box': () => 'rgba(9, 9, 9, 0.5)' } };
+    check('St color functions become layers of the text', glass.layered('@SHADE@(st-mix(@INK@, @BG@, 12%), 4%)', vocabulary) === 'rgba(1, 2, 3, 0.16)'
+        && glass.layered('st-darken(@BG@, 3%)', vocabulary) === 'transparent' && glass.layered('@BG@', vocabulary) === 'transparent');
+    check('colors that are no gray of the scheme keep their own, with grays inside layered',
+        glass.layered('st-mix(-st-accent-color, @SHADE@(@BG@, 7%), 5%)', vocabulary) === 'st-mix(-st-accent-color, rgba(1, 2, 3, 0.07), 5%)'
+        && glass.layered('st-transparentize(-st-accent-color, 0.8)', vocabulary) === 'st-transparentize(-st-accent-color, 0.8)');
+    check('surfaces take their own glass, only background colors change',
+        glass.apply('.box {\n  color: @INK@;\n  background-color: @BG@; }\n.box .item {\n  background-color: @SHADE@(@BG@, 9%); }', vocabulary)
+        === '.box {\n  color: @INK@;\n  background-color: rgba(9, 9, 9, 0.5); }\n.box .item {\n  background-color: rgba(1, 2, 3, 0.09); }');
+}
+{
+    const translucentRules = builder.gtk4Rules(new CustomScheme('Clear', 'clear', '#1e1e2e', '#313244', '#181825', '#cdd6f4', 40, 0)).join('\n');
+    check('GTK popovers, menus and dropdowns are as see-through as the windows', translucentRules.includes('@define-color popover_bg_color rgba(49, 50, 68, 0.40);')
+        && translucentRules.includes('--popover-bg-color: rgba(49, 50, 68, 0.40);'), translucentRules);
 }
 shellTheme.apply(appearances.create(), glassChoices);
 const glassSheet = files.readText(loaded[0]);

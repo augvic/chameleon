@@ -13,7 +13,7 @@ import type { OpenWindow } from './models/index.js';
 import { EXTENSION_PREFERENCES_APP } from './models/open_window/index.js';
 import { Preferences } from './preferences/index.js';
 import { ColorMath, ShellBlurStyle } from './palette/index.js';
-import { NativeDock, ShellBlur, ShellLauncher, ShellWindows, StShellStyles } from './shell_environment/index.js';
+import { NativeDock, OverviewBackdrop, ShellBlur, ShellLauncher, ShellWindows, StShellStyles } from './shell_environment/index.js';
 import { DBusService, PanelIndicator, ProfileSwitcher, ReopenPrompt, ScreenFade } from './ui/index.js';
 
 /** Everything `enable()` builds, kept so `disable()` can take it apart in reverse. */
@@ -25,6 +25,7 @@ interface Runtime {
     readonly service: DBusService;
     readonly blur: ShellBlur;
     readonly dock: NativeDock;
+    readonly backdrop: OverviewBackdrop;
     readonly indicator: PanelIndicator;
     readonly shellBaseStyles: StShellStyles;
 }
@@ -59,10 +60,12 @@ export default class ThemeMyGnomeExtension extends Extension {
         const indicator = new PanelIndicator(switcher, this.path, () => this.openPreferences());
         const blur = new ShellBlur(settings, preferences, new ShellBlurStyle(new ColorMath()), configuration, files, logger);
         const dock = new NativeDock(settings);
+        const backdrop = new OverviewBackdrop();
         windows.enable();
         switcher.enable();
         service.enable();
         blur.enable();
+        backdrop.enable();
         indicator.enable();
         new PortalWarmup(configuration, new IniEditor(files), new SessionBus()).warm();
         // Qt may have been updated since the last login: its library is built again for it, in the worker.
@@ -70,7 +73,7 @@ export default class ThemeMyGnomeExtension extends Extension {
             .then(({ built }) => built && logger.info('rebuilt the Qt library for the installed Qt'))
             .catch(error => logger.error('The Qt library could not be built', error));
         this.trackPreferences(windows);
-        this.runtime = { logger, clock, windows, switcher, service, blur, dock, indicator, shellBaseStyles };
+        this.runtime = { logger, clock, windows, switcher, service, blur, dock, backdrop, indicator, shellBaseStyles };
         logger.info('enabled');
     }
 
@@ -125,6 +128,7 @@ export default class ThemeMyGnomeExtension extends Extension {
         runtime.dock.disable();
         runtime.shellBaseStyles.clear();
         runtime.blur.disable();
+        runtime.backdrop.disable();
         runtime.service.disable();
         runtime.switcher.disable();
         runtime.windows.disable();

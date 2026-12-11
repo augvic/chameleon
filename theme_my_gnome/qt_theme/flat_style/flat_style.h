@@ -35,6 +35,12 @@ protected:
 
 private:
     void reload();
+    /** Whether this app's windows and popups let the desktop show through: a translucent scheme, no opaque app. */
+    bool isTranslucent() const;
+    /** Menus, combo box lists and tooltips: the windows that float over an app's own. */
+    static bool isPopup(const QWidget *widget);
+    /** A popup's background at the scheme's opacity, when the popup can show what is behind it. */
+    QColor popupBackground(const QColor &color, const QWidget *widget) const;
     bool wantsTranslucency(const QWidget *widget) const;
     void paintWindowBackground(QWidget *window, const QRect &area) const;
 

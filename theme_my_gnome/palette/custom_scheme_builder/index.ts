@@ -3,13 +3,13 @@ import type { ColorMath } from '../color_math/index.js';
 
 export type Sections = Record<string, Record<string, string>>;
 /**
- * The backgrounds a translucent scheme lets the desktop show through: windows, views, header bars, sidebars, cards
- * and dialogs, whose blur GNOME Shell draws behind them. Popovers and menus stay solid, as they float over text they
- * need to hide.
+ * The backgrounds a translucent scheme lets the desktop show through: windows, views, header bars, sidebars, cards,
+ * dialogs, and the popovers, menus and dropdowns that float over them, so the whole app is as see-through as GNOME
+ * Shell's own surfaces.
  */
 const GLASS: ReadonlySet<string> = new Set([
     'window_bg_color', 'view_bg_color', 'headerbar_bg_color', 'headerbar_backdrop_color', 'sidebar_bg_color', 'sidebar_backdrop_color',
-    'secondary_sidebar_bg_color', 'card_bg_color', 'dialog_bg_color', 'theme_bg_color', 'theme_base_color', 'theme_unfocused_bg_color', 'theme_unfocused_base_color',
+    'secondary_sidebar_bg_color', 'card_bg_color', 'dialog_bg_color', 'popover_bg_color', 'theme_bg_color', 'theme_base_color', 'theme_unfocused_bg_color', 'theme_unfocused_base_color',
 ]);
 /**
  * How much of the window behind a dialog the shade over it hides. GTK draws a dialog inside its window and cannot blur

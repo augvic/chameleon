@@ -4,6 +4,7 @@ import type { Configuration } from '../../configuration/index.js';
 import type { FileSystem } from '../../environment/index.js';
 import { CustomScheme } from '../../models/index.js';
 import type { Appearance, ToolkitChoices } from '../../models/index.js';
+import { ShellGlass } from '../../palette/index.js';
 import type { ColorMath } from '../../palette/index.js';
 import type { Backend } from '../backend/index.js';
 
@@ -13,6 +14,15 @@ const FALLBACK = {
     dark: new CustomScheme('Adwaita Dark', 'adwaita-dark', '#222226', '#38383b', '#2e2e32', '#fafafb'),
 };
 const STYLESHEET_PREFIX = 'overview-';
+/**
+ * The Shell's surfaces that float on the desktop, each see-through in a translucent scheme; what is drawn on them
+ * becomes a layer of the scheme's text (see ShellGlass). The menus and quick settings come with the top bar's rules.
+ */
+const SHELL_SURFACES = ['.switcher-list', '.workspace-switcher', '.resize-popup', '.osd-window', '.candidate-popup-content', '.modal-dialog', '#keyboard', '.dash-label'];
+/** The overview's own surfaces; the overview itself is tinted over the wallpaper the extension puts behind it. */
+const OVERVIEW_SURFACES = ['.search-section-content', '#dash .dash-background', '.app-folder-dialog'];
+/** A notification banner is a message on the desktop rather than in a menu: GNOME's message gray, see-through. */
+const BANNER_PLACE = 0.154;
 
 /** Puts a stylesheet on GNOME Shell's theme, over GNOME's own, replacing the one put there before. */
 export interface ShellStyles {
@@ -34,6 +44,7 @@ export class GnomeShellTheme implements Backend {
     readonly label = 'GNOME Shell';
     readonly description = "The overview, top bar, dock, menus, dialogs, notifications and popups in the color scheme's colors.";
     private readonly directory: string;
+    private readonly glass = new ShellGlass();
 
     constructor(
         configuration: Configuration,
@@ -66,14 +77,15 @@ export class GnomeShellTheme implements Backend {
         const palette = toolkits.palette;
         const accent = appearance.colors.accent;
         const scheme = palette ?? FALLBACK[toolkits.gtkDark ? 'dark' : 'light'];
-        let stylesheet = this.stylesheet(scheme, toolkits.gtkDark, accent);
+        const translucent = palette !== null && palette.translucent;
+        let stylesheet = this.stylesheet(scheme, toolkits.gtkDark, accent, translucent);
         // A scheme with blur has the top bar and dock tinted by the blur's own stylesheet.
         if (palette !== null && palette.blur <= 0)
             stylesheet += this.barsStylesheet(palette);
         stylesheet += this.nativeDockStylesheet(scheme, appearance.applications.dockRadius);
         if (palette !== null)
             stylesheet += this.dockIconsStylesheet(palette);
-        stylesheet += this.widgetsStylesheet(scheme, toolkits.gtkDark, accent);
+        stylesheet += this.widgetsStylesheet(scheme, toolkits.gtkDark, accent, translucent);
         // Named after its contents: the Shell keeps a stylesheet it loaded once, so a changed one needs a new name.
         const name = `${STYLESHEET_PREFIX}${(GLib.compute_checksum_for_string(GLib.ChecksumType.SHA256, stylesheet, -1) ?? '').slice(0, 10)}.css`;
         const path = `${this.directory}/${name}`;
@@ -88,7 +100,12 @@ export class GnomeShellTheme implements Backend {
                 this.fileSystem.removeTree(`${this.directory}/${old}`);
     }
 
-    stylesheet(scheme: CustomScheme, dark: boolean, accentColor?: string): string {
+    /**
+     * The overview, app grid, folders, search and dash. With translucent, they let the desktop show through as the
+     * scheme's windows do: the overview is tinted with the scheme's background over the wallpaper the extension puts
+     * behind it (GNOME hides the desktop there), and its tiles and buttons are layers of the scheme's text.
+     */
+    stylesheet(scheme: CustomScheme, dark: boolean, accentColor?: string, translucent = false): string {
         const math = this.colorMath;
         const background = scheme.background;
         const text = scheme.text;
@@ -110,6 +127,8 @@ export class GnomeShellTheme implements Backend {
             '@SHADE@': dark ? 'st-lighten' : 'st-darken',
         };
         let body = this.fileSystem.readText(this.templatePath) ?? '';
+        if (translucent && body)
+            body = this.glassOverview(body, scheme, dark);
         for (const [placeholder, value] of Object.entries(values))
             body = body.replaceAll(placeholder, value);
         return this.accentColors(body, accentColor);
@@ -122,7 +141,7 @@ export class GnomeShellTheme implements Backend {
      * the dock there stands apart from the overview in the scheme's surface, as the overview's dash does.
      */
     barsStylesheet(scheme: CustomScheme): string {
-        const background = scheme.background;
+        const background = this.see(scheme.background, scheme);
         const ink = scheme.text;
         const inkRgb = this.rgb(ink);
         const hover = `box-shadow: inset 0 0 0 100px rgba(${inkRgb}, 0.17);`;
@@ -148,7 +167,7 @@ export class GnomeShellTheme implements Backend {
             ['.popup-menu-boxpointer .popup-menu-content', `background-color: ${background};`],
             ['.popup-menu-boxpointer .quick-settings', `background-color: ${background};`],
             ['#dashtodockContainer #dash .dash-background', `background-color: ${background};`],
-            ['#dashtodockContainer:overview #dash .dash-background', `background-color: ${this.surface(scheme)};`],
+            ['#dashtodockContainer:overview #dash .dash-background', `background-color: ${this.see(this.surface(scheme), scheme)};`],
         ];
         return [
             '',
@@ -158,14 +177,14 @@ export class GnomeShellTheme implements Backend {
         ].join('\n\n');
     }
 
-    /** The extension's desktop and overview dock use the active scheme's solid surface and saved corner radius. */
+    /** The extension's desktop and overview dock in the scheme's surface, at its opacity, and saved corner radius. */
     nativeDockStylesheet(scheme: CustomScheme, radius: number): string {
-        const surface = this.surface(scheme);
+        const surface = this.see(this.surface(scheme), scheme);
         const text = scheme.text;
         const textRgb = this.rgb(text);
         const safeRadius = Math.max(0, Math.min(40, Math.trunc(radius)));
         return [
-            '/* Theme My GNOME native dock: opaque scheme surface and configurable shape. */',
+            '/* Theme My GNOME native dock: the scheme surface and configurable shape. */',
             `#theme-my-gnome-native-dock {\n  background-color: ${surface};\n  border-radius: ${safeRadius}px;\n  color: ${text}; }`,
             `#theme-my-gnome-native-dock .theme-my-gnome-dock-button.focused,\n#theme-my-gnome-native-dock .theme-my-gnome-dock-button:checked {\n  background-color: rgba(${textRgb}, 0.08); }`,
             `#theme-my-gnome-native-dock .theme-my-gnome-dock-button:hover {\n  background-color: rgba(${textRgb}, 0.12); }`,
@@ -210,11 +229,14 @@ export class GnomeShellTheme implements Backend {
      * each tie. Each gray goes to its place between the scheme's background (0) and text (1); shades go towards the
      * text, whether the scheme is light or dark. The menus' own background comes with the top bar, or the blur's tint.
      */
-    widgetsStylesheet(scheme: CustomScheme, dark: boolean, accentColor?: string): string {
+    widgetsStylesheet(scheme: CustomScheme, dark: boolean, accentColor?: string, translucent = false): string {
         const math = this.colorMath;
         const accent = accentColor === undefined ? null : math.normalize(accentColor);
         const tone = (place: string) => math.mix(scheme.background, scheme.text, Number(place));
-        const body = (this.fileSystem.readText(this.shellTemplatePath) ?? '')
+        let template = this.fileSystem.readText(this.shellTemplatePath) ?? '';
+        if (translucent && template)
+            template = this.glassWidgets(template, scheme, dark, tone);
+        const body = template
             .replace(/@TONE_RGB([+-][\d.]+)@/g, (_match, place: string) => this.rgb(tone(place)))
             .replace(/@TONE([+-][\d.]+)@/g, (_match, place: string) => tone(place))
             .replaceAll('@SHADE@', dark ? 'st-lighten' : 'st-darken')
@@ -223,6 +245,50 @@ export class GnomeShellTheme implements Backend {
                 ? dark ? 'st-mix(-st-accent-color, #ffffff, 60%)' : '-st-accent-color'
                 : dark ? math.mix(accent, '#ffffff', 0.6) : accent);
         return body ? this.accentColors(`\n\n${body}`, accentColor) : '';
+    }
+
+    /**
+     * The menus, dialogs, popups and tooltips see-through: the surfaces in SHELL_SURFACES at the scheme's opacity,
+     * and what GNOME draws on them as layers of the scheme's text. A banner is GNOME's message, on the desktop.
+     */
+    private glassWidgets(template: string, scheme: CustomScheme, dark: boolean, tone: (place: string) => string): string {
+        const alpha = scheme.alpha;
+        const surface = (value: string): string => {
+            const solid = /^@TONE([+-][\d.]+)@$/.exec(value);
+            if (solid !== null)
+                return `rgba(${this.rgb(tone(solid[1]!))}, ${alpha})`;
+            const layer = /^rgba\(@TONE_RGB([+-][\d.]+)@,\s*([\d.]+)\)$/.exec(value);
+            if (layer !== null)
+                return `rgba(${this.rgb(tone(layer[1]!))}, ${Math.min(alpha, Number(layer[2]))})`;
+            return value;
+        };
+        const glass = this.glass.apply(template, {
+            place: atom => {
+                const match = /^@TONE([+-][\d.]+)@$/.exec(atom);
+                return match === null || Number(match[1]) < 0 ? null : Number(match[1]);
+            },
+            inkRgb: this.rgb(scheme.text),
+            dark,
+            surfaces: Object.fromEntries(SHELL_SURFACES.map(selector => [selector, surface])),
+        });
+        const banner = `rgba(${this.rgb(tone(String(BANNER_PLACE)))}, ${alpha})`;
+        return `${glass}\n\n/* Notification banners float on the desktop. */\n\n.message.notification-banner {\n  background-color: ${banner}; }\n`;
+    }
+
+    /** The overview's own surfaces see-through, and the tint over the wallpaper behind the overview. */
+    private glassOverview(template: string, scheme: CustomScheme, dark: boolean): string {
+        const alpha = scheme.alpha;
+        const places: Record<string, number> = { '@OVERVIEW@': 0, '@SURFACE@': 0, '@INK@': 1, '@ENTRY@': 0.08, '@ENTRY_HOVER@': 0.14, '@ENTRY_DISABLED@': 0.04 };
+        const surfaces: Record<string, (value: string) => string> = Object.fromEntries(OVERVIEW_SURFACES.map(selector =>
+            [selector, (value: string) => value === '@SURFACE@' ? `rgba(@SURFACE_RGB@, ${alpha})` : value]));
+        surfaces['#overviewGroup'] = () => 'transparent';
+        const glass = this.glass.apply(template, { place: atom => places[atom] ?? null, inkRgb: '@INK_RGB@', dark, surfaces });
+        return `${glass}\n/* The tint over the wallpaper behind the overview. */\n#theme-my-gnome-overview-tint {\n  background-color: rgba(@OVERVIEW_RGB@, ${alpha}); }\n`;
+    }
+
+    /** A color at the scheme's opacity, as rgba() when the scheme is translucent. */
+    private see(color: string, scheme: CustomScheme): string {
+        return scheme.translucent ? `rgba(${this.rgb(color)}, ${scheme.alpha})` : color;
     }
 
     /** Replaces GNOME Shell's named accent colors with the exact accent saved in the appearance. */

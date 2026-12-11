@@ -33,7 +33,7 @@ schemes, backups and settings.
 | | Feature | What it does |
 | --- | --- | --- |
 | 🌗 | **Color schemes** | One scheme for the whole desktop: it dresses GTK (2/3/4, libadwaita **and GNOME Shell's overview**) and Qt alike, and its background decides light or dark. Any installed KDE color scheme can be chosen, and Kvantum's themes are taken over as schemes of your own. |
-| 🧪 | **Custom schemes** | Design your own from four colors (background, content, header bars, text), with **opacity** and **blur**: backgrounds become translucent while text stays solid. |
+| 🧪 | **Custom schemes** | Design your own from four colors (background, content, header bars, text), with **opacity** and **blur**: backgrounds become translucent while text stays solid: windows, menus, dropdowns and tooltips in GTK and Qt apps, and the top bar, menus, dock, popups and app grid in GNOME Shell. |
 | 🎨 | **Accent color** | GNOME's own accents or any color, used everywhere: GTK CSS, libadwaita, GSettings, Qt palettes and KDE color schemes. |
 | 🖼️ | **Wallpaper** | The desktop and lock screen pictures, from installed backgrounds or your own, kept safe with the extension. |
 | 🔐 | **Login screen** | Gives GDM your color scheme, interface font, icons, cursor and accent, with the administrator password, or once and for all. |

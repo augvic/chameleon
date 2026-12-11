@@ -145,6 +145,28 @@ QPalette FlatStyle::standardPalette() const
     return m_scheme.valid ? m_scheme.palette : QProxyStyle::standardPalette();
 }
 
+bool FlatStyle::isTranslucent() const
+{
+    return m_scheme.valid && m_scheme.opacity < 100 && !m_scheme.isOpaqueApp();
+}
+
+bool FlatStyle::isPopup(const QWidget *widget)
+{
+    return qobject_cast<const QMenu *>(widget) != nullptr || widget->inherits("QComboBoxPrivateContainer") || widget->inherits("QTipLabel");
+}
+
+QColor FlatStyle::popupBackground(const QColor &color, const QWidget *widget) const
+{
+    // Only popups that were made translucent before Qt made their window: others have no alpha channel to show.
+    if (!isTranslucent() || widget == nullptr || !widget->window()->testAttribute(Qt::WA_TranslucentBackground))
+        return color;
+    // At the scheme's opacity whatever the palette holds: a popup inherits the see-through window's light layer.
+    QColor glass = color;
+    if (glass.alpha() > 0)
+        glass.setAlphaF(m_scheme.opacity / 100.0);
+    return glass;
+}
+
 bool FlatStyle::wantsTranslucency(const QWidget *widget) const
 {
     if (!m_scheme.valid || m_scheme.opacity >= 100 || !widget->isWindow())
@@ -160,9 +182,22 @@ bool FlatStyle::wantsTranslucency(const QWidget *widget) const
 void FlatStyle::polish(QWidget *widget)
 {
     QProxyStyle::polish(widget);
-    // Rounded menus: their corners show what is behind.
-    if (qobject_cast<QMenu *>(widget) && !widget->testAttribute(Qt::WA_WState_Created))
+    // Rounded menus: their corners show what is behind. In a translucent scheme, menus, combo box lists and tooltips
+    // let the desktop show through as the windows do: each takes its alpha channel before Qt makes its window.
+    if (!widget->testAttribute(Qt::WA_WState_Created) && (qobject_cast<QMenu *>(widget) || (isTranslucent() && isPopup(widget))))
         widget->setAttribute(Qt::WA_TranslucentBackground);
+    // A combo box's list draws its items on the popup's own background, as a menu does. Qt fills each item with the
+    // window color first, taken from the application's menu palette unless the list has its own: the list's own is
+    // transparent, so the items do not hide the see-through popup again.
+    if (isTranslucent() && widget->parentWidget() != nullptr && widget->parentWidget()->inherits("QComboBoxPrivateContainer")) {
+        if (auto *view = qobject_cast<QAbstractScrollArea *>(widget)) {
+            view->viewport()->setAutoFillBackground(false);
+            QPalette palette = view->palette();
+            for (const auto group : {QPalette::Active, QPalette::Inactive, QPalette::Disabled})
+                palette.setColor(group, QPalette::Window, Qt::transparent);
+            view->setPalette(palette);
+        }
+    }
     if (qobject_cast<QAbstractButton *>(widget) || qobject_cast<QComboBox *>(widget) || qobject_cast<QAbstractSpinBox *>(widget)
         || qobject_cast<QTabBar *>(widget) || qobject_cast<QAbstractSlider *>(widget) || qobject_cast<QAbstractScrollArea *>(widget))
         widget->setAttribute(Qt::WA_Hover);
@@ -382,12 +417,12 @@ void FlatStyle::drawPrimitive(PrimitiveElement element, const QStyleOption *opti
         return;
     case PE_PanelMenu: {
         const QRectF rect = QRectF(option->rect);
-        fillRounded(painter, rect, m_scheme.radius + 2, option->palette.color(QPalette::Window));
+        fillRounded(painter, rect, m_scheme.radius + 2, popupBackground(option->palette.color(QPalette::Window), widget));
         strokeRounded(painter, rect, m_scheme.radius + 2, layer(ink(option, QPalette::WindowText), LINE), 1);
         return;
     }
     case PE_PanelTipLabel:
-        painter->fillRect(option->rect, option->palette.brush(QPalette::ToolTipBase));
+        painter->fillRect(option->rect, popupBackground(option->palette.color(QPalette::ToolTipBase), widget));
         painter->save();
         painter->setPen(layer(ink(option, QPalette::ToolTipText), LINE));
         painter->drawRect(QRectF(option->rect).adjusted(0.5, 0.5, -0.5, -0.5));
