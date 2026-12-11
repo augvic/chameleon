@@ -69,6 +69,16 @@ const roundedDock = appearances.copy(fresh);
 roundedDock.applications.dockRadius = 23;
 check('dock corner radius is saved with a profile', codec.loads(codec.dumps(roundedDock)).applications.dockRadius === 23
     && JSON.parse(codec.dumps(roundedDock)).appearance.applications.dock_radius === 23);
+const shapedBar = appearances.copy(fresh);
+Object.assign(shapedBar.topBar, { floating: true, radius: 18, height: 40, islands: true });
+check('the top bar is saved with a profile, and left out while GNOME draws it', appearances.equal(codec.loads(codec.dumps(shapedBar)), shapedBar)
+    && JSON.parse(codec.dumps(shapedBar)).appearance.top_bar.height === 40 && !('top_bar' in JSON.parse(codec.dumps(fresh)).appearance));
+check('a top bar taller than allowed is refused', (() => {
+    try { codec.loads(codec.dumps(shapedBar).replace('"height": 40', '"height": 400')); return false; } catch { return true; }
+})());
+const barSettings = { values: {}, isAvailable: () => true, get(key) { return this.values[key] ?? null; }, setRaw(key, value) { this.values[key] = value; return true; } };
+new backends.TopBar(barSettings).apply(shapedBar);
+check('applying shapes the top bar through the extension\'s settings', eq([barSettings.get('top-bar-floating'), barSettings.get('top-bar-radius'), barSettings.get('top-bar-height'), barSettings.get('top-bar-islands')], ['true', '18', '40', 'true']));
 check('copies are independent', (() => { const copy = appearances.copy(fresh); copy.fonts.interface.size = 20; return fresh.fonts.interface.size === 11; })());
 const legacy = codec.loads(parity.legacy_profile);
 check('legacy profile reads like Chameleon', eq(JSON.parse(codec.dumps(legacy)).appearance, parity.legacy_dump.appearance),

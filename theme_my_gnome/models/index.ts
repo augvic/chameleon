@@ -1,9 +1,10 @@
 export {
-    ANTIALIASING, Appearances, DEFAULT_DOCK_RADIUS, DEFAULT_WINDOW_RADIUS, HINTING, MAX_DOCK_RADIUS, MAX_WINDOW_RADIUS, WALLPAPER_FITS,
+    ANTIALIASING, Appearances, DEFAULT_DOCK_RADIUS, DEFAULT_TOP_BAR_HEIGHT, DEFAULT_TOP_BAR_RADIUS, DEFAULT_WINDOW_RADIUS, HINTING, MAX_DOCK_RADIUS,
+    MAX_TOP_BAR_HEIGHT, MAX_TOP_BAR_RADIUS, MAX_WINDOW_RADIUS, MIN_TOP_BAR_HEIGHT, WALLPAPER_FITS,
 } from './appearance/index.js';
 export type {
     Antialiasing, AppFont, Appearance, ApplicationsSettings, ColorSettings, CursorSettings, FontSettings, FontSpec, Hinting, IconSettings,
-    PortalSettings, ThemeSettings, WallpaperFit, WallpaperSettings, WindowBorderSettings,
+    PortalSettings, ThemeSettings, TopBarSettings, WallpaperFit, WallpaperSettings, WindowBorderSettings,
 } from './appearance/index.js';
 export { CustomScheme } from './custom_scheme/index.js';
 export type { SchemeValues } from './custom_scheme/index.js';

@@ -3,7 +3,7 @@ import type { IconFamilies, IconThemes } from '../../catalog/index.js';
 import type { Configuration } from '../../configuration/index.js';
 import type { ExtensionSettingsStore, FileSystem, IniEditor, SettingsStore } from '../../environment/index.js';
 import type { FontFormatter } from '../../formatting/index.js';
-import { ANTIALIASING, HINTING, WALLPAPER_FITS } from '../../models/index.js';
+import { ANTIALIASING, HINTING, MAX_TOP_BAR_HEIGHT, MAX_TOP_BAR_RADIUS, MIN_TOP_BAR_HEIGHT, WALLPAPER_FITS } from '../../models/index.js';
 import type { Appearance, Appearances, FontSpec } from '../../models/index.js';
 import { GNOME_ACCENTS } from '../../palette/index.js';
 import type { BorderGradient } from '../../palette/index.js';
@@ -40,6 +40,7 @@ export class CaptureAppearance {
         this.captureGtk(appearance);
         this.captureGsettings(appearance);
         this.captureApplications(appearance);
+        this.captureTopBar(appearance);
         this.captureQt(appearance);
         this.captureIcons(appearance);
         this.capturePortals(appearance);
@@ -62,6 +63,19 @@ export class CaptureAppearance {
         const unfocused = this.borderGradient.parse(this.tileSettings.getString('inactive-border') ?? '');
         appearance.windowBorders.focused = focused ? [...focused.colors] : [];
         appearance.windowBorders.unfocused = unfocused ? [...unfocused.colors] : [];
+    }
+
+    captureTopBar(appearance: Appearance): void {
+        const topBar = appearance.topBar;
+        topBar.floating = this.ownSettings.get('top-bar-floating') === 'true';
+        topBar.islands = this.ownSettings.get('top-bar-islands') === 'true';
+        // Number(null) is 0: a key never set keeps the default.
+        const radius = Number(this.ownSettings.get('top-bar-radius') ?? NaN);
+        if (Number.isInteger(radius) && radius >= 0 && radius <= MAX_TOP_BAR_RADIUS)
+            topBar.radius = radius;
+        const height = Number(this.ownSettings.get('top-bar-height') ?? NaN);
+        if (Number.isInteger(height) && height >= MIN_TOP_BAR_HEIGHT && height <= MAX_TOP_BAR_HEIGHT)
+            topBar.height = height;
     }
 
     captureApplications(appearance: Appearance): void {

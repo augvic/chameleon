@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Theme My GNOME\n"
 "Report-Msgid-Bugs-To: https://github.com/augvic/theme-my-gnome/issues\n"
-"POT-Creation-Date: 2026-12-11 10:40-0300\n"
+"POT-Creation-Date: 2026-12-11 19:21-0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -182,7 +182,7 @@ msgid "Hue"
 msgstr ""
 
 #: theme_my_gnome/preferences_window/index.ts:34
-#: theme_my_gnome/preferences_window/index.ts:199
+#: theme_my_gnome/preferences_window/index.ts:198
 msgid "Custom profile"
 msgstr ""
 
@@ -198,15 +198,15 @@ msgstr ""
 msgid "Applied, with problems"
 msgstr ""
 
-#: theme_my_gnome/preferences_window/index.ts:119
+#: theme_my_gnome/preferences_window/index.ts:121
 msgid "Apply"
 msgstr ""
 
-#: theme_my_gnome/preferences_window/index.ts:126
+#: theme_my_gnome/preferences_window/index.ts:124
 msgid "Apply the changes"
 msgstr ""
 
-#: theme_my_gnome/preferences_window/index.ts:126
+#: theme_my_gnome/preferences_window/index.ts:124
 msgid "Apply the look again, to fix what did not take"
 msgstr ""
 
@@ -712,6 +712,47 @@ msgstr ""
 
 #: theme_my_gnome/preferences_window/pages/settings_page/index.ts:39
 msgid "Asks for it once, to allow this"
+msgstr ""
+
+#: theme_my_gnome/preferences_window/pages/top_bar_page/index.ts:11
+#: theme_my_gnome/preferences_window/pages/top_bar_page/index.ts:12
+msgid "Top Bar"
+msgstr ""
+
+#: theme_my_gnome/preferences_window/pages/top_bar_page/index.ts:12
+msgid "Choose how GNOME’s top bar looks."
+msgstr ""
+
+#: theme_my_gnome/preferences_window/pages/top_bar_page/index.ts:15
+msgid "Floating"
+msgstr ""
+
+#: theme_my_gnome/preferences_window/pages/top_bar_page/index.ts:16
+msgid "Hold the bar in from the screen’s edges, with rounded corners."
+msgstr ""
+
+#: theme_my_gnome/preferences_window/pages/top_bar_page/index.ts:23
+msgid "Floating islands"
+msgstr ""
+
+#: theme_my_gnome/preferences_window/pages/top_bar_page/index.ts:24
+msgid "Draw the background only behind Activities, the clock and the status icons, held in from the screen’s edges."
+msgstr ""
+
+#: theme_my_gnome/preferences_window/pages/top_bar_page/index.ts:31
+msgid "Corner radius"
+msgstr ""
+
+#: theme_my_gnome/preferences_window/pages/top_bar_page/index.ts:32
+msgid "For the floating bar or its islands. Set 0 for square corners."
+msgstr ""
+
+#: theme_my_gnome/preferences_window/pages/top_bar_page/index.ts:40
+msgid "Height"
+msgstr ""
+
+#: theme_my_gnome/preferences_window/pages/top_bar_page/index.ts:41
+msgid "How tall the bar is, in pixels."
 msgstr ""
 
 #: theme_my_gnome/preferences_window/pages/wallpaper_page/index.ts:16

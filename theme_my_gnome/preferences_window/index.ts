@@ -91,7 +91,7 @@ export function fillWindow(window: Adw.PreferencesWindow, root: Composition, log
     const backups = pages.backupsPage(context, root);
     refreshBackups = backups.refresh;
     const all = [
-        pages.colorSchemesPage(context, root), pages.accentPage(context), pages.applicationsPage(context), pages.wallpaperPage(context, root, new Thumbnails(GLib.get_user_cache_dir(), pages.THUMBNAIL_WIDTH * 2, pages.THUMBNAIL_HEIGHT * 2)), pages.windowBordersPage(context, root),
+        pages.colorSchemesPage(context, root), pages.accentPage(context), pages.applicationsPage(context), pages.topBarPage(context), pages.wallpaperPage(context, root, new Thumbnails(GLib.get_user_cache_dir(), pages.THUMBNAIL_WIDTH * 2, pages.THUMBNAIL_HEIGHT * 2)), pages.windowBordersPage(context, root),
         pages.iconsPage(context, root), pages.cursorsPage(context, root), pages.fontsPage(context), pages.dialogsPage(context, root),
         pages.profilesPage(context, root), backups.page, pages.settingsPage(context, root),
     ];
@@ -172,6 +172,7 @@ function signature(look: Appearance): string {
         look.themes.colorScheme, look.icons.theme, look.cursors.theme, look.cursors.size, look.colors.accent.toLowerCase(), look.wallpaper.desktop, look.wallpaper.fit, look.portals.default,
         look.applications.alphabeticalMenu, look.applications.dashToDock, look.applications.dockPosition,
         look.applications.dockAutoHide, look.applications.dockIconSize, look.applications.dockRadius,
+        look.topBar.floating, look.topBar.radius, look.topBar.height, look.topBar.islands,
     ]);
 }
 

@@ -74,6 +74,22 @@
       <default>14</default>
       <summary>Corner radius of the native dock</summary>
     </key>
+    <key name="top-bar-floating" type="b">
+      <default>false</default>
+      <summary>Whether the top bar floats clear of the screen's edges</summary>
+    </key>
+    <key name="top-bar-radius" type="i">
+      <default>12</default>
+      <summary>Corner radius of the floating top bar or its islands</summary>
+    </key>
+    <key name="top-bar-height" type="i">
+      <default>32</default>
+      <summary>Height of the top bar; 32 keeps GNOME's own</summary>
+    </key>
+    <key name="top-bar-islands" type="b">
+      <default>false</default>
+      <summary>Whether the top bar draws a background only behind each group of items</summary>
+    </key>
     <key name="original-app-picker-layout" type="s">
       <default>''</default>
       <summary>The app grid layout to restore when alphabetical order is disabled</summary>

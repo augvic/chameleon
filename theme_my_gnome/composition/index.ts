@@ -97,6 +97,7 @@ export function compose(directory: string, settings: Gio.Settings, logger: Logge
     const all: Backend[] = [
         new backends.GtkSchemeTheme(configuration, gtkThemes, schemeBuilder, accents, files),
         new backends.Applications(gsettings, ownExtensionSettings),
+        new backends.TopBar(ownExtensionSettings),
         new backends.GnomeSettings(gsettings, fonts, math),
         new backends.GnomeShellTheme(configuration, `${directory}/backends/gnome_shell_theme/overview.css.in`, `${directory}/backends/gnome_shell_theme/shell.css.in`, math, files, shellStyles),
         new backends.Gtk2(configuration, gtkThemes, fonts, files),

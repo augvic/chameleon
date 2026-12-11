@@ -7,6 +7,7 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import { clearBlur, setBlur } from '../blur_layers/index.js';
 import { RoundedCorners } from '../rounded_corners/index.js';
 import { SurfaceDim } from '../surface_dim/index.js';
+import { ISLAND_CLASS, ISLANDS_CLASS } from '../../top_bar/index.js';
 
 const CORNERS = 'theme-my-gnome-blur-corners';
 
@@ -43,17 +44,23 @@ export class SurfaceBlur {
     private readonly watched = new Map<Clutter.Actor, number>();
     private readonly dim = new SurfaceDim();
     private radii: readonly number[] = [];
+    private panelClass = 0;
 
     enable(radii: readonly number[]): void {
         this.radii = radii;
         this.onScreen(Main.panel);
-        this.blur(Main.panel);
+        this.syncPanel();
+        if (this.panelClass === 0)
+            this.panelClass = Main.panel.connect('notify::style-class', () => this.syncPanel());
         this.scan(Main.layoutManager.uiGroup, false);
         for (const actor of this.blurred)
             setBlur(actor, radii, Shell.BlurMode.BACKGROUND);
     }
 
     disable(): void {
+        if (this.panelClass !== 0)
+            Main.panel.disconnect(this.panelClass);
+        this.panelClass = 0;
         for (const [actor, id] of this.watched)
             actor.disconnect(id);
         this.watched.clear();
@@ -107,6 +114,31 @@ export class SurfaceBlur {
         });
         this.watched.set(actor, id);
         actor.connect('destroy', () => this.watched.delete(actor));
+    }
+
+    /**
+     * The top bar is blurred whole, or, while it draws floating islands (TopBar), each island alone: the bar between
+     * them is see-through.
+     */
+    private syncPanel(): void {
+        const islands = Main.panel.has_style_class_name(ISLANDS_CLASS);
+        if (islands)
+            this.unblur(Main.panel);
+        else
+            this.blur(Main.panel);
+        for (const group of Main.panel.get_children()) {
+            if (islands && group instanceof St.Widget && group.has_style_class_name(ISLAND_CLASS))
+                this.blur(group);
+            else
+                this.unblur(group);
+        }
+    }
+
+    private unblur(actor: Clutter.Actor): void {
+        if (!this.blurred.delete(actor))
+            return;
+        clearBlur(actor);
+        actor.remove_effect_by_name(CORNERS);
     }
 
     private onScreen(actor: Clutter.Actor): void {

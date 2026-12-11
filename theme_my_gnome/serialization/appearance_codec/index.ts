@@ -1,6 +1,6 @@
 import { ProfileFormatError } from '../../errors/index.js';
-import { ANTIALIASING, Appearances, DEFAULT_DOCK_RADIUS, DEFAULT_WINDOW_RADIUS, HINTING, MAX_DOCK_RADIUS, MAX_WINDOW_RADIUS, WALLPAPER_FITS } from '../../models/index.js';
-import type { AppFont, Appearance, FontSettings, FontSpec, ThemeSettings, WallpaperSettings, WindowBorderSettings } from '../../models/index.js';
+import { ANTIALIASING, Appearances, DEFAULT_DOCK_RADIUS, DEFAULT_WINDOW_RADIUS, HINTING, MAX_DOCK_RADIUS, MAX_TOP_BAR_HEIGHT, MAX_TOP_BAR_RADIUS, MAX_WINDOW_RADIUS, MIN_TOP_BAR_HEIGHT, WALLPAPER_FITS } from '../../models/index.js';
+import type { AppFont, Appearance, FontSettings, FontSpec, ThemeSettings, TopBarSettings, WallpaperSettings, WindowBorderSettings } from '../../models/index.js';
 import type { BorderGradient, ColorMath } from '../../palette/index.js';
 
 export const PROFILE_FORMAT = 'theme-my-gnome-profile';
@@ -62,6 +62,14 @@ export class AppearanceCodec {
                     dock_icon_size: appearance.applications.dockIconSize,
                     ...(appearance.applications.dockRadius === DEFAULT_DOCK_RADIUS ? {} : { dock_radius: appearance.applications.dockRadius }),
                 },
+                ...(this.isDefaultTopBar(appearance.topBar) ? {} : {
+                    top_bar: {
+                        floating: appearance.topBar.floating,
+                        radius: appearance.topBar.radius,
+                        height: appearance.topBar.height,
+                        islands: appearance.topBar.islands,
+                    },
+                }),
             },
         };
         return `${JSON.stringify(document, null, 2)}\n`;
@@ -96,6 +104,28 @@ export class AppearanceCodec {
             wallpaper: this.wallpaper(this.section(data, 'wallpaper')),
             windowBorders: this.windowBorders(this.section(data, 'window_borders')),
             applications: this.applications(this.section(data, 'applications'), defaults.applications),
+            topBar: this.topBar(this.section(data, 'top_bar'), defaults.topBar),
+        };
+    }
+
+    /** A top bar as GNOME draws it is left out of the profile. */
+    isDefaultTopBar(topBar: TopBarSettings): boolean {
+        const defaults = this.appearances.create().topBar;
+        return topBar.floating === defaults.floating && topBar.radius === defaults.radius && topBar.height === defaults.height && topBar.islands === defaults.islands;
+    }
+
+    topBar(data: Mapping, fallback: TopBarSettings): TopBarSettings {
+        const radius = this.number(data, 'radius', fallback.radius);
+        if (!Number.isInteger(radius) || radius < 0 || radius > MAX_TOP_BAR_RADIUS)
+            throw new ProfileFormatError(`top_bar.radius must be an integer from 0 to ${MAX_TOP_BAR_RADIUS}.`);
+        const height = this.number(data, 'height', fallback.height);
+        if (!Number.isInteger(height) || height < MIN_TOP_BAR_HEIGHT || height > MAX_TOP_BAR_HEIGHT)
+            throw new ProfileFormatError(`top_bar.height must be an integer from ${MIN_TOP_BAR_HEIGHT} to ${MAX_TOP_BAR_HEIGHT}.`);
+        return {
+            floating: this.boolean(data, 'floating', fallback.floating),
+            radius,
+            height,
+            islands: this.boolean(data, 'islands', fallback.islands),
         };
     }
 

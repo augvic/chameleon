@@ -81,6 +81,24 @@ export interface ApplicationsSettings {
     dockRadius: number;
 }
 
+/** GNOME Shell's top bar: floating clear of the screen's edges, its corners, its height, and floating islands. */
+export interface TopBarSettings {
+    /** Held in from the screen's top and sides, rounded. */
+    floating: boolean;
+    /** Corner radius of the floating bar or of its islands, in pixels. */
+    radius: number;
+    /** Height in pixels; DEFAULT_TOP_BAR_HEIGHT keeps GNOME's own. */
+    height: number;
+    /** A background only behind each group of the bar: Activities, the clock, and the status icons. */
+    islands: boolean;
+}
+
+export const DEFAULT_TOP_BAR_RADIUS = 12;
+export const MAX_TOP_BAR_RADIUS = 32;
+export const DEFAULT_TOP_BAR_HEIGHT = 32;
+export const MIN_TOP_BAR_HEIGHT = 24;
+export const MAX_TOP_BAR_HEIGHT = 64;
+
 export const DEFAULT_WINDOW_RADIUS = 12;
 export const MAX_WINDOW_RADIUS = 60;
 export const DEFAULT_DOCK_RADIUS = 14;
@@ -98,6 +116,7 @@ export interface Appearance {
     wallpaper: WallpaperSettings;
     windowBorders: WindowBorderSettings;
     applications: ApplicationsSettings;
+    topBar: TopBarSettings;
 }
 
 /** Builds appearances: GNOME's own look as the starting point, and independent copies to edit. */
@@ -126,6 +145,7 @@ export class Appearances {
                 alphabeticalMenu: false, dashToDock: false, dockPosition: 'left', dockAutoHide: false,
                 dockIconSize: 48, dockRadius: DEFAULT_DOCK_RADIUS,
             },
+            topBar: { floating: false, radius: DEFAULT_TOP_BAR_RADIUS, height: DEFAULT_TOP_BAR_HEIGHT, islands: false },
         };
     }
 
