@@ -9,7 +9,14 @@ import type { SvgRecolorer } from '../../../palette/index.js';
 export const FOLDER_THEME_PREFIX = 'ThemeMyGnome-Folders';
 const FOLDER_PREFIXES = ['folder', 'user-home', 'user-desktop', 'user-bookmarks', 'inode-directory', 'network-workgroup'];
 /** Part of the theme's name: a theme made the way an older version made it gets a new name, and apps switch to it. */
-const FORMAT = 4;
+const FORMAT = 5;
+/**
+ * What a folder is as a file type. KDE apps draw folders with it wherever the theme has it, and a theme may have it
+ * only as small pictures (Adwaita, at 16 pixels): Dolphin showed some folders in the base theme's color, blurred.
+ */
+const DIRECTORY_ICON = 'inode-directory.svg';
+/** Where icons of these kinds hold folders: places, and file types for the folder's own. */
+const FOLDER_CONTEXTS = ['Places', 'MimeTypes', 'Mimetypes'];
 /** A generated theme's full name: the prefix and the start of a SHA-256 hash. */
 const THEME_NAME = new RegExp(`${FOLDER_THEME_PREFIX}-[0-9a-f]{16}`, 'g');
 /** Folders the builder stages a theme in before publishing it, left behind if it was stopped midway. */
@@ -106,6 +113,7 @@ export class FolderThemeBuilder {
                 this.copyThemeFolders(location, theme, color, sections, scaledDirectories, written, claimed, own);
             own.forEach(file => claimed.add(file));
         }
+        this.coverDirectoryIcon(theme, written);
         // A theme without SVG folders still gets its symbolic icons made recolorable.
         for (const themeName of chain) {
             const own = new Set<string>();
@@ -132,7 +140,7 @@ export class FolderThemeBuilder {
         const iconTheme = index['Icon Theme'] ?? {};
         const directories = this.themeDirectories(iconTheme);
         for (const directory of directories) {
-            if (index[directory] === undefined || index[directory]!['Context'] !== 'Places')
+            if (index[directory] === undefined || !FOLDER_CONTEXTS.includes(index[directory]!['Context'] ?? ''))
                 continue;
             for (const file of [...this.fileSystem.list(`${location}/${directory}`)].filter(name => name.endsWith('.svg')).sort()) {
                 const relative = `${directory}/${file}`;
@@ -148,6 +156,23 @@ export class FolderThemeBuilder {
                 if (this.isScaledDirectory(iconTheme, directory))
                     scaledDirectories.add(directory);
             }
+        }
+    }
+
+    /**
+     * Without a folder file type icon of its own to recolor, the theme takes its recolored folder for it, beside each
+     * one, so no theme it inherits answers for it with an icon in its own color.
+     */
+    coverDirectoryIcon(theme: string, written: Set<string>): void {
+        if ([...written].some(relative => relative.endsWith(`/${DIRECTORY_ICON}`)))
+            return;
+        for (const relative of [...written].filter(path => path.endsWith('/folder.svg'))) {
+            const directory = relative.slice(0, relative.lastIndexOf('/'));
+            const svg = this.fileSystem.readText(`${theme}/${relative}`);
+            if (svg === null)
+                continue;
+            this.fileSystem.writeText(`${theme}/${directory}/${DIRECTORY_ICON}`, svg);
+            written.add(`${directory}/${DIRECTORY_ICON}`);
         }
     }
 
