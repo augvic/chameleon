@@ -553,7 +553,8 @@ files.removeTree(shellScratch);
 
     const iconScratch = GLib.dir_make_tmp('theme-my-gnome-XXXXXX');
     const base = `${iconScratch}/.local/share/icons/Plain`;
-    files.writeText(`${base}/index.theme`, '[Icon Theme]\nName=Plain\nInherits=hicolor\nDirectories=symbolic/actions,scalable/places\n\n[symbolic/actions]\nSize=16\nContext=Actions\nType=Scalable\n\n[scalable/places]\nSize=64\nContext=Places\nType=Scalable\n');
+    files.writeText(`${base}/index.theme`, '[Icon Theme]\nName=Plain\nInherits=hicolor\nDirectories=symbolic/actions,symbolic/ui,scalable/places\n\n[symbolic/actions]\nSize=16\nContext=Actions\nType=Scalable\n\n[symbolic/ui]\nSize=16\nContext=UI\nType=Scalable\n\n[scalable/places]\nSize=64\nContext=Places\nType=Scalable\n');
+    files.writeText(`${base}/symbolic/ui/window-close-symbolic.svg`, adwaita);
     files.writeText(`${base}/symbolic/actions/media-playback-pause-symbolic.svg`, adwaita);
     files.writeText(`${base}/symbolic/actions/document-save.svg`, adwaita);
     const iconConfiguration = new Configuration({ HOME: iconScratch, XDG_DATA_DIRS: `${iconScratch}/none` });
@@ -565,6 +566,8 @@ files.removeTree(shellScratch);
         && files.readText(`${generated}/symbolic/actions/media-playback-pause-symbolic.svg`).includes('current-color-scheme') && !files.exists(`${generated}/symbolic/actions/document-save.svg`));
     const generatedIndex = files.readText(`${generated}/index.theme`);
     check('and declares that it follows the color scheme', generatedIndex.includes('FollowsColorScheme=true') && generatedIndex.includes('[symbolic/actions]'), generatedIndex);
+    check('a folder of a kind KDE does not know (Adwaita\'s UI) is declared as one it does', files.isFile(`${generated}/symbolic/ui/window-close-symbolic.svg`)
+        && generatedIndex.includes('[symbolic/ui]\nSize=16\nContext=Actions\n'), generatedIndex);
 
     // Papirus inherits Breeze: each folder comes from the nearest theme that has it, or KDE's dialogs showed Breeze's.
     const icons = `${iconScratch}/.local/share/icons`;

@@ -9,7 +9,7 @@ import type { SvgRecolorer } from '../../../palette/index.js';
 export const FOLDER_THEME_PREFIX = 'ThemeMyGnome-Folders';
 const FOLDER_PREFIXES = ['folder', 'user-home', 'user-desktop', 'user-bookmarks', 'inode-directory', 'network-workgroup'];
 /** Part of the theme's name: a theme made the way an older version made it gets a new name, and apps switch to it. */
-const FORMAT = 5;
+const FORMAT = 6;
 /**
  * What a folder is as a file type. KDE apps draw folders with it wherever the theme has it, and a theme may have it
  * only as small pictures (Adwaita, at 16 pixels): Dolphin showed some folders in the base theme's color, blurred.
@@ -17,6 +17,12 @@ const FORMAT = 5;
 const DIRECTORY_ICON = 'inode-directory.svg';
 /** Where icons of these kinds hold folders: places, and file types for the folder's own. */
 const FOLDER_CONTEXTS = ['Places', 'MimeTypes', 'Mimetypes'];
+/**
+ * The kinds of icon folder KDE's icon loader knows; it skips a folder of any other kind whole. Adwaita keeps the
+ * window buttons' icons in a folder of its own kind, UI, so KDE apps fell back on Breeze's for their title bars.
+ */
+const KDE_CONTEXTS = ['Actions', 'Animations', 'Applications', 'Categories', 'Devices', 'Emblems', 'Emotes', 'FileSystems',
+    'International', 'Legacy', 'MimeTypes', 'Places', 'Status', 'StatusIcon'];
 /** A generated theme's full name: the prefix and the start of a SHA-256 hash. */
 const THEME_NAME = new RegExp(`${FOLDER_THEME_PREFIX}-[0-9a-f]{16}`, 'g');
 /** Folders the builder stages a theme in before publishing it, left behind if it was stopped midway. */
@@ -152,7 +158,7 @@ export class FolderThemeBuilder {
                 this.fileSystem.writeText(`${theme}/${directory}/${file}`, this.svgRecolorer.recolor(svg, color));
                 written.add(relative);
                 own.add(file);
-                sections[directory] = { ...index[directory] };
+                sections[directory] = this.section(index[directory]!);
                 if (this.isScaledDirectory(iconTheme, directory))
                     scaledDirectories.add(directory);
             }
@@ -204,11 +210,17 @@ export class FolderThemeBuilder {
                 this.fileSystem.writeText(`${theme}/${directory}/${file}`, recolorable);
                 written.add(relative);
                 own.add(file);
-                sections[directory] = { ...index[directory] };
+                sections[directory] = this.section(index[directory]!);
                 if (this.isScaledDirectory(iconTheme, directory))
                     scaledDirectories.add(directory);
             }
         }
+    }
+
+    /** A folder's entry in the index, of a kind KDE's icon loader reads (as Actions, where it knows the kind not). */
+    section(entry: Record<string, string>): Record<string, string> {
+        const context = entry['Context'];
+        return context === undefined || KDE_CONTEXTS.includes(context) ? { ...entry } : { ...entry, Context: 'Actions' };
     }
 
     isFolderIcon(fileName: string): boolean {
