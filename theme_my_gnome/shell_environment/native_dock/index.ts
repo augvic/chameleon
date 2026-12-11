@@ -7,6 +7,8 @@ import Mtk from 'gi://Mtk';
 import Shell from 'gi://Shell';
 import St from 'gi://St';
 
+import * as AppFavorites from 'resource:///org/gnome/shell/ui/appFavorites.js';
+import * as DND from 'resource:///org/gnome/shell/ui/dnd.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 const ENABLED = 'native-dock-enabled';
@@ -44,6 +46,14 @@ interface AppItem {
     icon: Clutter.Actor;
     dots: St.BoxLayout;
 }
+
+/** What a dragged icon carries (GNOME's AppIcon, or a dock button): the app. */
+interface DragSource {
+    app?: unknown;
+}
+
+/** Overview signals for an app icon being dragged; Main.overview is no GObject in the typings. */
+type ItemDrag = { beginItemDrag(source: object): void; endItemDrag(source: object): void; cancelledItemDrag(source: object): void };
 
 interface DockRect {
     x: number;
@@ -85,6 +95,12 @@ export class NativeDock {
     private visibilityTarget: boolean | null = null;
     private overviewDashWasVisible: boolean | null = null;
     private dockRect: DockRect = { x: 0, y: 0, width: 0, height: 0 };
+    /** An app icon being dragged, from the dock or the app grid: the dock stays shown under it. */
+    private dragging = false;
+    private dragMonitor: DND.DragMonitor | null = null;
+    /** The gap where a dragged app would land, and its place among the favorites. */
+    private dragPlaceholder: St.Widget | null = null;
+    private dragPlaceholderPos = -1;
 
     constructor(private readonly settings: Gio.Settings) {
         this.dock = new St.BoxLayout({
@@ -96,6 +112,11 @@ export class NativeDock {
             visible: false,
         });
         this.revealBar = new St.Widget({ name: 'theme-my-gnome-dock-edge', reactive: false, track_hover: true, visible: false });
+        // DND looks for a drop target in the actors under the pointer and their parents, through `_delegate`.
+        (this.dock as unknown as { _delegate: object })._delegate = {
+            handleDragOver: (source: DragSource, _actor: Clutter.Actor, x: number, y: number) => this.handleDragOver(source, x, y),
+            acceptDrop: (source: DragSource) => this.acceptDrop(source),
+        };
         Main.layoutManager.addChrome(this.dock, { affectsStruts: false, trackFullscreen: true });
         Main.layoutManager.addChrome(this.revealBar, { trackFullscreen: true });
         this.label = new St.Label({ style_class: 'dash-label', visible: false, opacity: 0 });
@@ -154,6 +175,9 @@ export class NativeDock {
         this.connect(global.display, 'restacked', () => this.updateVisibility());
         this.connect(global.workspace_manager, 'active-workspace-changed', () => this.updateVisibility());
         this.connect(Main.layoutManager, 'monitors-changed', () => this.position());
+        this.connect(Main.overview as unknown as GObject.Object, 'item-drag-begin', () => this.beginDrag());
+        this.connect(Main.overview as unknown as GObject.Object, 'item-drag-end', () => this.endDrag());
+        this.connect(Main.overview as unknown as GObject.Object, 'item-drag-cancelled', () => this.endDrag());
         this.connect(Main.overview as unknown as GObject.Object, 'showing', () => {
             this.hideLabel();
             this.revealed = false;
@@ -189,6 +213,7 @@ export class NativeDock {
         this.cancelPointerMonitor();
         this.cancelOverviewUpdate();
         this.cancelRefresh();
+        this.endDrag();
         this.dock.remove_all_transitions();
         this.restoreOverviewDash();
         Main.layoutManager.removeChrome(this.dock);
@@ -250,7 +275,7 @@ export class NativeDock {
         if (inOverview)
             this.keepOverviewDashHidden();
         const hasWindowInDockArea = !inOverview && !this.autoHide && this.isDockAreaOccupied();
-        const shouldShowDock = this.enabled && (inOverview || this.revealed || (!this.autoHide && !hasWindowInDockArea));
+        const shouldShowDock = this.enabled && (inOverview || this.revealed || this.dragging || (!this.autoHide && !hasWindowInDockArea));
         // The screen edge reveals the dock whenever it is out of the way: auto-hidden, or pushed off by a window.
         const showRevealBar = this.enabled && !inOverview && (this.autoHide || hasWindowInDockArea);
         this.revealBar.visible = showRevealBar;
@@ -307,7 +332,7 @@ export class NativeDock {
     }
 
     shouldShowDock(): boolean {
-        return this.enabled && (Main.overview.visible || this.revealed || (!this.autoHide && !this.isDockAreaOccupied()));
+        return this.enabled && (Main.overview.visible || this.revealed || this.dragging || (!this.autoHide && !this.isDockAreaOccupied()));
     }
 
     /**
@@ -382,6 +407,8 @@ export class NativeDock {
         this.cancelRefresh();
         if (!this.enabled || this.destroyed)
             return;
+        // The next drag motion puts it back where it belongs among the new icons.
+        this.clearDragPlaceholder();
         if (this.builtFor !== this.buildKey())
             this.clearItems();
         const animateNew = this.dock.get_n_children() > 0;
@@ -554,6 +581,7 @@ export class NativeDock {
         });
         this.sizeButton(button);
         const item: AppItem = { app, button, icon, dots };
+        this.makeDraggable(item);
         button.connect('clicked', (_button: St.Button, mouseButton: number) => this.activateApp(item, mouseButton));
         button.connect('notify::hover', () => {
             if (button.hover)
@@ -771,11 +799,11 @@ export class NativeDock {
     }
 
     scheduleHide(): void {
-        if (!this.revealed || this.hideSource !== 0)
+        if (!this.revealed || this.dragging || this.hideSource !== 0)
             return;
         this.hideSource = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 350, () => {
             this.hideSource = 0;
-            if (this.pointerInsideDockArea())
+            if (this.dragging || this.pointerInsideDockArea())
                 return GLib.SOURCE_REMOVE;
             this.revealed = false;
             this.updateVisibility();
@@ -788,6 +816,156 @@ export class NativeDock {
             return;
         GLib.source_remove(this.hideSource);
         this.hideSource = 0;
+    }
+
+    /**
+     * The button can be dragged to another place in the dock, as in GNOME's dash: the dragged icon is a copy of the
+     * app's, while the button fades where it was.
+     */
+    private makeDraggable(item: AppItem): void {
+        const delegate = {
+            get app() {
+                return item.app;
+            },
+            getDragActor: () => item.app.create_icon_texture(this.iconSize),
+            getDragActorSource: () => item.icon,
+        };
+        (item.button as unknown as { _delegate: object })._delegate = delegate;
+        const draggable = DND.makeDraggable(item.button, { timeoutThreshold: 200 });
+        const overview = Main.overview as unknown as ItemDrag;
+        draggable.connect('drag-begin', () => {
+            item.button.set_pivot_point(0.5, 0.5);
+            item.button.ease({ scaleX: 0.5, scaleY: 0.5, opacity: 0, duration: 150, mode: Clutter.AnimationMode.EASE_OUT_QUAD });
+            overview.beginItemDrag(delegate);
+        });
+        draggable.connect('drag-cancelled', () => overview.cancelledItemDrag(delegate));
+        draggable.connect('drag-end', () => {
+            item.button.ease({ scaleX: 1, scaleY: 1, opacity: 255, duration: 150, mode: Clutter.AnimationMode.EASE_OUT_QUAD });
+            overview.endItemDrag(delegate);
+        });
+    }
+
+    /** An app icon is being dragged: the dock stays and lets go of the gap once the pointer leaves it. */
+    private beginDrag(): void {
+        if (this.dragging)
+            return;
+        this.dragging = true;
+        this.hideLabel();
+        this.cancelHide();
+        this.dragMonitor = {
+            dragMotion: event => {
+                const [x, y] = [event.x, event.y];
+                const { x: dockX, y: dockY, width, height } = this.dockRect;
+                if (x < dockX || x > dockX + width || y < dockY || y > dockY + height)
+                    this.clearDragPlaceholder();
+                return DND.DragMotionResult.CONTINUE;
+            },
+        };
+        DND.addDragMonitor(this.dragMonitor);
+        this.updateVisibility();
+    }
+
+    private endDrag(): void {
+        if (!this.dragging)
+            return;
+        this.dragging = false;
+        if (this.dragMonitor !== null)
+            DND.removeDragMonitor(this.dragMonitor);
+        this.dragMonitor = null;
+        this.clearDragPlaceholder();
+        if (this.revealed)
+            this.scheduleHide();
+        this.updateVisibility();
+    }
+
+    private dragApp(source: DragSource): Shell.App | null {
+        const app = source?.app;
+        if (!(app instanceof Shell.App) || app.is_window_backed() || !global.settings.is_writable('favorite-apps'))
+            return null;
+        return app;
+    }
+
+    /** The favorites' buttons in the dock, in order. */
+    private favoriteButtons(): St.Button[] {
+        const favorites = new Set(AppFavorites.getAppFavorites().getFavorites().map(app => app.get_id()));
+        return this.dock.get_children().filter((child): child is St.Button => [...this.items.values()]
+            .some(item => item.button === child && favorites.has(item.app.get_id())));
+    }
+
+    /**
+     * As GNOME's dash does: the gap goes between the favorites at the pointer, or after the last one past them, and
+     * not next to the dragged favorite's own place.
+     */
+    private handleDragOver(source: DragSource, x: number, y: number): DND.DragMotionResult {
+        if (!this.enabled || this.dragApp(source) === null)
+            return DND.DragMotionResult.NO_DROP;
+        const app = this.dragApp(source)!;
+        const horizontal = this.positionName === 'bottom';
+        const along = horizontal ? x : y;
+        const buttons = this.favoriteButtons();
+        let pos = 0;
+        for (const button of buttons) {
+            const box = button.get_allocation_box();
+            const middle = horizontal ? (box.x1 + box.x2) / 2 : (box.y1 + box.y2) / 2;
+            if (along > middle)
+                pos++;
+        }
+        const ownPos = buttons.findIndex(button => this.items.get(app.get_id())?.button === button);
+        if (ownPos !== -1 && (pos === ownPos || pos === ownPos + 1)) {
+            this.clearDragPlaceholder();
+            this.dragPlaceholderPos = pos;
+            return DND.DragMotionResult.CONTINUE;
+        }
+        if (pos !== this.dragPlaceholderPos || this.dragPlaceholder === null) {
+            this.clearDragPlaceholder();
+            this.dragPlaceholderPos = pos;
+            const size = this.iconSize + BUTTON_PADDING * 2;
+            this.dragPlaceholder = new St.Widget({
+                style_class: 'theme-my-gnome-dock-placeholder',
+                width: horizontal ? size : size + DOT_AREA,
+                height: horizontal ? size + DOT_AREA : size,
+            });
+            // Favorites come first in the dock: their place among them is their place in it.
+            this.dock.insert_child_at_index(this.dragPlaceholder, pos);
+            this.position();
+        }
+        return DND.DragMotionResult.MOVE_DROP;
+    }
+
+    private acceptDrop(source: DragSource): boolean {
+        const app = this.dragApp(source);
+        if (app === null)
+            return false;
+        // No gap: dropped back where it was.
+        if (this.dragPlaceholder === null) {
+            this.clearDragPlaceholder();
+            return true;
+        }
+        const favorites = AppFavorites.getAppFavorites();
+        const id = app.get_id();
+        const isFavorite = favorites.isFavorite(id);
+        const ownPos = favorites.getFavorites().findIndex(favorite => favorite.get_id() === id);
+        // Counted without the dragged favorite, which leaves its place first.
+        const pos = isFavorite && ownPos < this.dragPlaceholderPos ? this.dragPlaceholderPos - 1 : this.dragPlaceholderPos;
+        this.clearDragPlaceholder();
+        global.compositor.get_laters().add(Meta.LaterType.BEFORE_REDRAW, () => {
+            if (isFavorite)
+                favorites.moveFavoriteToPos(id, pos);
+            else
+                favorites.addFavoriteAtPos(id, pos);
+            return GLib.SOURCE_REMOVE;
+        });
+        return true;
+    }
+
+    private clearDragPlaceholder(): void {
+        this.dragPlaceholderPos = -1;
+        if (this.dragPlaceholder === null)
+            return;
+        this.dragPlaceholder.destroy();
+        this.dragPlaceholder = null;
+        if (!this.destroyed)
+            this.position();
     }
 
     private trackWindow(window: Meta.Window): void {
