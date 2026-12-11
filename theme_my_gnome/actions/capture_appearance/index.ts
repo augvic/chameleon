@@ -13,6 +13,8 @@ const WM = 'org.gnome.desktop.wm.preferences';
 const SHELL = 'org.gnome.shell';
 const SHELL_LAYOUT = 'app-picker-layout';
 const ACCENT_RULE = /@define-color accent_color (#[0-9a-fA-F]{6});/;
+/** The accent as libadwaita reads it from GTK 4's gtk.css, written whatever the scheme. */
+const ACCENT_VARIABLE = /--accent-color: (#[0-9a-fA-F]{6});/g;
 /** The applied scheme, as this extension and Chameleon recorded it in gtk.css. */
 const SCHEME_RULE = /(?:theme-my-gnome|chameleon)-scheme: (\S.*?) \*\//;
 const GENERATED_SCHEME_PREFIXES = ['ThemeMyGnome', 'Chameleon'];
@@ -114,8 +116,16 @@ export class CaptureAppearance {
         }
     }
 
-    /** GNOME only stores a named accent, so the exact color applied is read back from the GTK block. */
+    /**
+     * GNOME only stores a named accent, so the exact color applied is read back from the GTK blocks: GTK 3's, or,
+     * with a scheme whose generated theme carries the accent (and so leaves it out of GTK 3's gtk.css), GTK 4's.
+     */
     captureExactAccent(appearance: Appearance): void {
+        const gtk4 = this.fileSystem.readText(this.configuration.join(this.configuration.configHome, 'gtk-4.0', 'gtk.css'));
+        // The last one: the accent's own rule comes after the scheme's.
+        const variable = gtk4 === null ? undefined : [...gtk4.matchAll(ACCENT_VARIABLE)].at(-1);
+        if (variable !== undefined)
+            appearance.colors.accent = variable[1]!.toLowerCase();
         const css = this.fileSystem.readText(this.configuration.join(this.configuration.configHome, 'gtk-3.0', 'gtk.css'));
         if (css === null)
             return;

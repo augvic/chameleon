@@ -924,6 +924,10 @@ const { Logger } = await import(`file://${root}/logger/index.js`);
         ...parity.captured,
         applications: { ...parity.captured.applications, dock_radius: 0 },
     });
+    // A scheme with its own generated theme carries the accent, and leaves it out of GTK 3's gtk.css.
+    files.writeText(`${home}/.config/gtk-3.0/gtk.css`, '/* >>> theme-my-gnome >>> */\n/* theme-my-gnome-scheme: custom:glass */\n/* <<< theme-my-gnome <<< */\n');
+    files.writeText(`${home}/.config/gtk-4.0/gtk.css`, '/* >>> theme-my-gnome >>> */\n@media (prefers-color-scheme: dark) {\n  :root { --accent-color: #f2391f; --accent-bg-color: #f2391f; --accent-fg-color: #ffffff; }\n}\n/* <<< theme-my-gnome <<< */\n');
+    check('the exact accent is read from GTK 4 when GTK 3 leaves it out', capture.execute().colors.accent === '#f2391f');
     files.removeTree(home);
 }
 {
