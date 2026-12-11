@@ -33,7 +33,7 @@
     border-radius: 5px;
 }
 
-/* The native app dock floats near the selected edge of the primary monitor. */
+/* The native app dock floats just off the selected edge of the primary monitor. */
 .theme-my-gnome-native-dock {
     spacing: 4px;
     padding: 6px;
@@ -46,8 +46,13 @@
 }
 
 .theme-my-gnome-dock-button {
-    padding: 2px;
-    border-radius: 8px;
+    padding: 6px;
+    border-radius: 12px;
+}
+
+.theme-my-gnome-dock-button.focused,
+.theme-my-gnome-dock-button:checked {
+    background-color: rgba(255, 255, 255, 0.10);
 }
 
 .theme-my-gnome-dock-button:hover,

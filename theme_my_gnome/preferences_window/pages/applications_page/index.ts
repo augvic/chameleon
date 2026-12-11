@@ -8,7 +8,7 @@ import { _ } from '../../../translation/index.js';
 
 /** App-grid sorting and Theme My GNOME's native, persistent GNOME Shell dock. */
 export function applicationsPage(context: PageContext): Adw.PreferencesPage {
-    const page = draftPage(context, _('Applications'), 'view-app-grid-symbolic');
+    const page = draftPage(context, _('Applications'), 'theme-my-gnome-applications-symbolic');
     const group = new Adw.PreferencesGroup({ title: _('Applications'), description: _('Choose how GNOME shows your apps.') });
     const alphabetical = new Adw.SwitchRow({
         title: _('Menu in alphabetical order'),

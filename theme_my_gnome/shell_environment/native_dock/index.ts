@@ -12,10 +12,37 @@ const ENABLED = 'native-dock-enabled';
 const POSITION = 'native-dock-position';
 const AUTO_HIDE = 'native-dock-auto-hide';
 const ICON_SIZE = 'native-dock-icon-size';
+const RADIUS = 'native-dock-radius';
 const DOCK_PADDING = 6;
 const DOCK_SPACING = 4;
-const BUTTON_PADDING = 2;
+// Same box as GNOME's overview dash (as Grid My Gnome floats it): 6 px around the dock and each button 12 px taller
+// than wide, the icon centred with the running dots in the strip under it, so the dock is the icon size + 36 px tall
+// (68 px with 32 px icons).
+const BUTTON_PADDING = 6;
+const DOT_AREA = 12;
+// Half the dots' strip above the icon centres it in the button (12 px above and under it, past the 6 px padding); the
+// dots sit 2 px under the icon, in the space below it.
+const ICON_OFFSET = DOT_AREA / 2;
+const DOT_GAP = 2;
 const INDICATOR_SIZE = 4;
+const INDICATOR_SPACING = 3;
+const MAX_INDICATORS = 4;
+// Gap between the dock and the screen edge: the overview dash's bottom margin.
+const EDGE_MARGIN = 12;
+const LABEL_GAP = 8;
+// The buttons' own corner radius (stylesheet.css); the ones at the dock's ends follow the dock's corners instead.
+const BUTTON_RADIUS = 12;
+// GNOME's own launch feedback (iconGrid.js): the icon grows to 3× and fades out in 250 ms.
+const LAUNCH_SCALE = 3;
+const LAUNCH_TIME = 250;
+const ICON_IN_TIME = 200;
+
+interface AppItem {
+    app: Shell.App;
+    button: St.Button;
+    icon: Clutter.Actor;
+    dots: St.BoxLayout;
+}
 
 interface DockRect {
     x: number;
@@ -32,16 +59,27 @@ export class NativeDock {
     private readonly appSystem = Shell.AppSystem.get_default();
     private readonly connections: [GObject.Object, number][] = [];
     private readonly trackedWindows = new Set<Meta.Window>();
+    private readonly windowTracker = Shell.WindowTracker.get_default();
+    private readonly items = new Map<string, AppItem>();
+    private readonly activeApps = new Map<string, Shell.App>();
+    private readonly label: St.Label;
+    private runningOrder: string[] = [];
+    private separators: (St.Widget | null)[] = [null, null];
+    private launcher: St.Button | null = null;
+    private builtFor = '';
+    private refreshSource = 0;
+    private appsOpenedFromDesktop = false;
+    private destroyed = false;
     private enabled = false;
     private autoHide = false;
     private positionName: 'left' | 'right' | 'bottom' = 'left';
     private iconSize = 48;
+    private radius = 20;
     private revealed = false;
     private hideSource = 0;
     private pointerSource = 0;
     private overviewUpdateSource = 0;
     private visibilityTarget: boolean | null = null;
-    private dockOnTopChrome = false;
     private overviewDashWasVisible: boolean | null = null;
     private dockRect: DockRect = { x: 0, y: 0, width: 0, height: 0 };
 
@@ -57,13 +95,38 @@ export class NativeDock {
         this.revealBar = new St.Widget({ name: 'theme-my-gnome-dock-edge', reactive: true, track_hover: true, visible: false });
         Main.layoutManager.addChrome(this.dock, { affectsStruts: false, trackFullscreen: true });
         Main.layoutManager.addChrome(this.revealBar, { trackFullscreen: true });
+        this.label = new St.Label({ style_class: 'dash-label', visible: false, opacity: 0 });
+        Main.uiGroup.add_child(this.label);
+        // The Shell destroys its chrome on shutdown without disabling extensions: drop any rebuild still queued.
+        this.dock.connect('destroy', () => {
+            this.destroyed = true;
+            this.cancelRefresh();
+        });
+        for (const app of this.appSystem.get_running())
+            this.activeApps.set(app.get_id(), app);
         this.connect(settings, `changed::${ENABLED}`, () => this.updateEnabled());
         this.connect(settings, `changed::${POSITION}`, () => this.updateSettings());
         this.connect(settings, `changed::${AUTO_HIDE}`, () => this.updateSettings());
         this.connect(settings, `changed::${ICON_SIZE}`, () => this.updateSettings());
-        this.connect(this.shellSettings, 'changed::favorite-apps', () => this.refresh());
-        this.connect(this.appSystem, 'installed-changed', () => this.refresh());
-        this.connect(this.appSystem as unknown as GObject.Object, 'app-state-changed', () => this.refresh());
+        this.connect(settings, `changed::${RADIUS}`, () => {
+            this.radius = settings.get_int(RADIUS);
+            this.roundEndButtons();
+        });
+        this.radius = settings.get_int(RADIUS);
+        this.connect(this.shellSettings, 'changed::favorite-apps', () => this.scheduleRefresh());
+        this.connect(this.appSystem, 'installed-changed', () => this.scheduleRefresh());
+        this.connect(this.appSystem as unknown as GObject.Object, 'app-state-changed', (_system, app: Shell.App) => {
+            // Apps launched by the Shell stay STARTING until their startup notification ends, which can take seconds:
+            // list them right away instead of waiting for RUNNING, as Dash to Dock does.
+            if (app.get_state() === Shell.AppState.STOPPED)
+                this.activeApps.delete(app.get_id());
+            else
+                this.activeApps.set(app.get_id(), app);
+            this.scheduleRefresh();
+        });
+        this.connect(this.windowTracker as unknown as GObject.Object, 'tracked-windows-changed', () => this.scheduleRefresh());
+        this.connect(this.windowTracker as unknown as GObject.Object, 'notify::focus-app', () => this.updateItemStates());
+        this.connect(this.showAppsButton() as unknown as GObject.Object, 'notify::checked', () => this.syncLauncherChecked());
         this.connect(this.dock, 'enter-event', () => {
             this.cancelHide();
             this.reveal();
@@ -82,18 +145,18 @@ export class NativeDock {
         });
         this.connect(global.display, 'window-created', (_display, window) => {
             this.trackWindow(window as Meta.Window);
-            this.refresh();
+            this.scheduleRefresh();
             this.updateVisibility();
         });
         this.connect(global.display, 'restacked', () => this.updateVisibility());
         this.connect(global.workspace_manager, 'active-workspace-changed', () => this.updateVisibility());
         this.connect(Main.layoutManager, 'monitors-changed', () => this.position());
         this.connect(Main.overview as unknown as GObject.Object, 'showing', () => {
+            this.hideLabel();
             this.revealed = false;
             this.cancelHide();
             this.cancelPointerMonitor();
             this.cancelOverviewUpdate();
-            this.attachDock(true);
             this.keepOverviewDashHidden();
             this.updateVisibility();
         });
@@ -101,6 +164,13 @@ export class NativeDock {
             this.updateVisibility();
             // `hiding` fires before overview.visible becomes false; retry after the transition so the dock can return.
             this.scheduleOverviewUpdate();
+        });
+        this.connect(Main.overview as unknown as GObject.Object, 'hidden', () => {
+            this.appsOpenedFromDesktop = false;
+            this.syncLauncherChecked();
+            // Leaving the overview with the pointer on the dock keeps a hiding dock shown, like Dash to Dock.
+            if (this.pointerInsideDockArea())
+                this.reveal();
         });
         for (const window of global.display.get_tab_list(Meta.TabList.NORMAL_ALL, null))
             this.trackWindow(window);
@@ -114,12 +184,16 @@ export class NativeDock {
         this.cancelHide();
         this.cancelPointerMonitor();
         this.cancelOverviewUpdate();
+        this.cancelRefresh();
         this.dock.remove_all_transitions();
         this.restoreOverviewDash();
         Main.layoutManager.removeChrome(this.dock);
         Main.layoutManager.removeChrome(this.revealBar);
         this.dock.destroy();
         this.revealBar.destroy();
+        this.label.destroy();
+        this.items.clear();
+        this.activeApps.clear();
     }
 
     connect(object: GObject.Object, signal: string, callback: (...args: any[]) => void): void {
@@ -156,23 +230,29 @@ export class NativeDock {
         this.revealed = false;
         this.cancelHide();
         this.cancelPointerMonitor();
-        this.attachDock(Main.overview.visible);
+        // A new icon size or orientation rebuilds every icon, the app-grid button included.
+        if (this.enabled && this.builtFor !== this.buildKey())
+            this.refresh();
         this.position();
         this.updateVisibility();
     }
 
     updateVisibility(): void {
+        if (this.destroyed)
+            return;
         const inOverview = Main.overview.visible;
-        this.attachDock(inOverview);
         if (inOverview)
             this.keepOverviewDashHidden();
         const hasWindowInDockArea = !inOverview && !this.autoHide && this.isDockAreaOccupied();
-        const shouldShowDock = this.enabled && (inOverview || (this.autoHide ? this.revealed : !hasWindowInDockArea));
-        this.revealBar.visible = this.enabled && this.autoHide && !inOverview;
+        const shouldShowDock = this.enabled && (inOverview || this.revealed || (!this.autoHide && !hasWindowInDockArea));
+        // The screen edge reveals the dock whenever it is out of the way: auto-hidden, or pushed off by a window.
+        this.revealBar.visible = this.enabled && !inOverview && (this.autoHide || hasWindowInDockArea);
 
         if (this.visibilityTarget === shouldShowDock)
             return;
         this.visibilityTarget = shouldShowDock;
+        if (!shouldShowDock)
+            this.hideLabel();
         const hidden = this.hiddenPosition();
         if (shouldShowDock) {
             if (!this.dock.visible) {
@@ -188,7 +268,7 @@ export class NativeDock {
                 duration: 180,
                 mode: Clutter.AnimationMode.EASE_OUT_CUBIC,
             });
-            if (this.autoHide && !inOverview)
+            if (this.revealed && !inOverview)
                 this.startPointerMonitor();
             return;
         }
@@ -215,7 +295,7 @@ export class NativeDock {
     }
 
     shouldShowDock(): boolean {
-        return this.enabled && (Main.overview.visible || (this.autoHide ? this.revealed : !this.isDockAreaOccupied()));
+        return this.enabled && (Main.overview.visible || this.revealed || (!this.autoHide && !this.isDockAreaOccupied()));
     }
 
     hiddenPosition(): { x: number; y: number } {
@@ -226,6 +306,8 @@ export class NativeDock {
     }
 
     position(): void {
+        if (this.destroyed)
+            return;
         const monitor = Main.layoutManager.primaryMonitor;
         if (!monitor)
             return;
@@ -244,9 +326,9 @@ export class NativeDock {
         const dockHeight = horizontal ? crossLength + DOCK_PADDING * 2 : Math.min(contentLength + DOCK_PADDING * 2, monitor.height - 32);
         const x = horizontal
             ? monitor.x + Math.round((monitor.width - dockWidth) / 2)
-            : this.positionName === 'right' ? monitor.x + monitor.width - dockWidth - 16 : monitor.x + 16;
+            : this.positionName === 'right' ? monitor.x + monitor.width - dockWidth - EDGE_MARGIN : monitor.x + EDGE_MARGIN;
         const y = horizontal
-            ? monitor.y + monitor.height - dockHeight - 16
+            ? monitor.y + monitor.height - dockHeight - EDGE_MARGIN
             : monitor.y + Math.round((monitor.height - dockHeight) / 2);
         this.dock.set_size(dockWidth, dockHeight);
         this.dock.set_position(x, y);
@@ -262,91 +344,210 @@ export class NativeDock {
         this.updateVisibility();
     }
 
-    refresh(): void {
-        if (!this.enabled)
+    scheduleRefresh(): void {
+        if (this.refreshSource !== 0 || this.destroyed)
             return;
-        for (const child of this.dock.get_children())
-            child.destroy();
+        // Several signals arrive together when an app starts; one rebuild in the next idle covers them all.
+        this.refreshSource = GLib.idle_add(GLib.PRIORITY_DEFAULT, () => {
+            this.refreshSource = 0;
+            this.refresh();
+            return GLib.SOURCE_REMOVE;
+        });
+    }
+
+    cancelRefresh(): void {
+        if (this.refreshSource === 0)
+            return;
+        GLib.source_remove(this.refreshSource);
+        this.refreshSource = 0;
+    }
+
+    /** Reconciles the dock's icons with favorites and open apps, keeping existing icons so their animations survive. */
+    refresh(): void {
+        this.cancelRefresh();
+        if (!this.enabled || this.destroyed)
+            return;
+        if (this.builtFor !== this.buildKey())
+            this.clearItems();
+        const animateNew = this.dock.get_n_children() > 0;
 
         const favoriteIds = this.shellSettings.get_strv('favorite-apps');
-        const favoriteSet = new Set(favoriteIds);
         const favorites = favoriteIds.map(id => this.appSystem.lookup_app(id)).filter((app): app is Shell.App => app !== null);
-        const runningOnly = this.appSystem.get_running().filter(app => {
-            const id = app.get_id();
-            return !!id && !favoriteSet.has(id);
-        });
-        for (const app of favorites)
-            this.addApp(app, app.get_state() === Shell.AppState.RUNNING);
+        const favoriteSet = new Set(favorites.map(app => app.get_id()));
+        const runningOnly = this.runningApps().filter(app => !favoriteSet.has(app.get_id()));
 
-        if (favorites.length > 0 && runningOnly.length > 0)
-            this.addSeparator();
-        for (const app of runningOnly)
-            this.addApp(app, true);
+        const wanted: Clutter.Actor[] = [];
+        const kept = new Set<string>();
+        for (const app of [...favorites, ...runningOnly]) {
+            if (kept.has(app.get_id()))
+                continue;
+            kept.add(app.get_id());
+            if (favorites.length > 0 && app === runningOnly[0])
+                wanted.push(this.separator(0));
+            wanted.push(this.appItem(app, animateNew).button);
+        }
+        if (kept.size > 0)
+            wanted.push(this.separator(1));
+        wanted.push(this.ensureLauncher());
 
-        if (favorites.length + runningOnly.length > 0)
-            this.addSeparator();
-        const launcher = new St.Button({
-            style_class: 'theme-my-gnome-dock-button',
-            can_focus: true,
-            track_hover: true,
-            child: new St.Icon({ icon_name: 'view-app-grid-symbolic', icon_size: this.iconSize }),
-            accessible_name: 'Show Applications',
+        for (const [id, item] of this.items) {
+            if (kept.has(id))
+                continue;
+            item.button.destroy();
+            this.items.delete(id);
+        }
+        this.separators = this.separators.map(separator => {
+            if (separator && !wanted.includes(separator)) {
+                separator.destroy();
+                return null;
+            }
+            return separator;
         });
-        launcher.set_size(this.iconSize + BUTTON_PADDING * 4, this.iconSize + BUTTON_PADDING * 4);
-        launcher.connect('clicked', () => this.showApplications());
-        this.dock.add_child(launcher);
+        wanted.forEach((actor, index) => {
+            if (actor.get_parent() !== this.dock)
+                this.dock.insert_child_at_index(actor, index);
+            else if (this.dock.get_child_at_index(index) !== actor)
+                this.dock.set_child_at_index(actor, index);
+        });
+        this.updateItemStates();
+        this.roundEndButtons();
         this.position();
     }
 
-    showApplications(): void {
-        const overview = Main.overview as unknown as {
-            showApps?: () => void;
-            dash?: { showAppsButton?: { checked: boolean } };
-            toggle: () => void;
-        };
-        if (overview.showApps)
-            overview.showApps();
-        else if (overview.dash?.showAppsButton)
-            overview.dash.showAppsButton.checked = true;
-        else
-            overview.toggle();
+    /**
+     * Hover and focus backgrounds of the first and last button follow the dock's own rounded corners on the dock's
+     * outer side, so a large dock radius no longer lets their square corners poke out of the dock.
+     */
+    private roundEndButtons(): void {
+        const buttons = this.dock.get_children().filter((child): child is St.Button => child instanceof St.Button);
+        const first = buttons[0];
+        const last = buttons[buttons.length - 1];
+        const size = this.iconSize + BUTTON_PADDING * 2;
+        const outer = Math.round(Math.max(BUTTON_RADIUS, Math.min(this.radius - DOCK_PADDING, size / 2)));
+        const r = BUTTON_RADIUS;
+        // St's order: top-left, top-right, bottom-right, bottom-left.
+        const horizontal = this.positionName === 'bottom';
+        const firstCorners = horizontal ? [outer, r, r, outer] : [outer, outer, r, r];
+        const lastCorners = horizontal ? [r, outer, outer, r] : [r, r, outer, outer];
+        for (const button of buttons) {
+            const corners = button === first && button === last
+                ? [outer, outer, outer, outer]
+                : button === first ? firstCorners : button === last ? lastCorners : null;
+            button.style = corners ? `border-radius: ${corners.map(corner => `${corner}px`).join(' ')};` : null;
+        }
     }
 
-    addSeparator(): void {
+    /** Open apps in the order they first appeared, the ones still starting and window-backed ones included. */
+    private runningApps(): Shell.App[] {
+        const current = new Map<string, Shell.App>();
+        for (const app of this.appSystem.get_running())
+            current.set(app.get_id(), app);
+        for (const [id, app] of this.activeApps) {
+            if (app.get_state() !== Shell.AppState.STOPPED)
+                current.set(id, app);
+        }
+        for (const window of global.display.get_tab_list(Meta.TabList.NORMAL_ALL, null)) {
+            if (window.is_skip_taskbar())
+                continue;
+            const app = this.windowTracker.get_window_app(window);
+            if (app)
+                current.set(app.get_id(), app);
+        }
+        this.runningOrder = this.runningOrder.filter(id => current.has(id));
+        for (const id of current.keys()) {
+            if (!this.runningOrder.includes(id))
+                this.runningOrder.push(id);
+        }
+        return this.runningOrder.map(id => current.get(id)!);
+    }
+
+    private buildKey(): string {
+        return `${this.iconSize}:${this.positionName}`;
+    }
+
+    private clearItems(): void {
+        this.hideLabel();
+        for (const item of this.items.values())
+            item.button.destroy();
+        this.items.clear();
+        this.separators.forEach(separator => separator?.destroy());
+        this.separators = [null, null];
+        this.launcher?.destroy();
+        this.launcher = null;
+        this.builtFor = this.buildKey();
+    }
+
+    private separator(slot: number): St.Widget {
+        const existing = this.separators[slot];
+        if (existing)
+            return existing;
         const horizontal = this.positionName === 'bottom';
         const separator = new St.Widget({
             style_class: 'theme-my-gnome-dock-separator',
             width: horizontal ? 1 : Math.round(this.iconSize * 0.72),
             height: horizontal ? Math.round(this.iconSize * 0.72) : 1,
-        });
-        this.dock.add_child(separator);
-    }
-
-    addApp(app: Shell.App, running: boolean): void {
-        const icon = app.get_icon();
-        if (!icon)
-            return;
-        const content = new St.BoxLayout({ orientation: Clutter.Orientation.VERTICAL, style_class: 'theme-my-gnome-dock-button-content' });
-        content.add_child(new St.Icon({ gicon: icon, icon_size: this.iconSize }));
-        const indicator = new St.Widget({
-            style_class: 'theme-my-gnome-dock-indicator',
-            width: INDICATOR_SIZE,
-            height: INDICATOR_SIZE,
-            opacity: running ? 255 : 0,
+            y_align: Clutter.ActorAlign.CENTER,
             x_align: Clutter.ActorAlign.CENTER,
         });
-        content.add_child(indicator);
+        this.separators[slot] = separator;
+        return separator;
+    }
+
+    /**
+     * The icon at the same height in every button (as far from the button's top as its bottom) with the running dots
+     * just under it, laid out top-down at fixed offsets so they never ride over the icon. Same for app icons and the
+     * app-grid button, so every icon sits on one line.
+     */
+    private buttonContent(icon: Clutter.Actor): [St.BoxLayout, St.BoxLayout] {
+        const content = new St.BoxLayout({
+            orientation: Clutter.Orientation.VERTICAL,
+            style_class: 'theme-my-gnome-dock-button-content',
+            y_align: Clutter.ActorAlign.START,
+            style: `padding-top: ${ICON_OFFSET}px;`,
+        });
+        icon.x_align = Clutter.ActorAlign.CENTER;
+        content.add_child(icon);
+        const dots = new St.BoxLayout({
+            orientation: Clutter.Orientation.HORIZONTAL,
+            height: INDICATOR_SIZE,
+            x_align: Clutter.ActorAlign.CENTER,
+            style: `spacing: ${INDICATOR_SPACING}px; margin-top: ${DOT_GAP}px;`,
+        });
+        content.add_child(dots);
+        return [content, dots];
+    }
+
+    private sizeButton(button: St.Button): void {
+        button.set_size(this.iconSize + BUTTON_PADDING * 2, this.iconSize + BUTTON_PADDING * 2 + DOT_AREA);
+    }
+
+    private appItem(app: Shell.App, animate: boolean): AppItem {
+        const existing = this.items.get(app.get_id());
+        if (existing) {
+            existing.app = app;
+            return existing;
+        }
+        const icon = app.create_icon_texture(this.iconSize);
+        const [content, dots] = this.buttonContent(icon);
         const button = new St.Button({
             style_class: 'theme-my-gnome-dock-button',
             can_focus: true,
             track_hover: true,
+            button_mask: St.ButtonMask.PRIMARY | St.ButtonMask.MIDDLE,
             child: content,
             accessible_name: app.get_name(),
         });
-        button.set_size(this.iconSize + BUTTON_PADDING * 4, this.iconSize + BUTTON_PADDING * 2 + INDICATOR_SIZE + 1);
-        button.connect('clicked', () => app.activate());
+        this.sizeButton(button);
+        const item: AppItem = { app, button, icon, dots };
+        button.connect('clicked', (_button: St.Button, mouseButton: number) => this.activateApp(item, mouseButton));
+        button.connect('notify::hover', () => {
+            if (button.hover)
+                this.showLabel(button, item.app.get_name());
+            else
+                this.hideLabel();
+        });
         button.connect('scroll-event', (_button, event) => {
-            const windows = app.get_windows();
+            const windows = item.app.get_windows();
             if (windows.length > 1) {
                 const direction = event.get_scroll_direction();
                 const next = direction === Clutter.ScrollDirection.DOWN ? windows[windows.length - 1] : windows[0];
@@ -356,11 +557,198 @@ export class NativeDock {
             }
             return Clutter.EVENT_PROPAGATE;
         });
-        this.dock.add_child(button);
+        if (animate) {
+            // A new icon grows into place, like Dash to Dock's.
+            button.set_pivot_point(0.5, 0.5);
+            button.scale_x = 0;
+            button.scale_y = 0;
+            button.opacity = 0;
+            button.ease({
+                scaleX: 1,
+                scaleY: 1,
+                opacity: 255,
+                duration: ICON_IN_TIME,
+                mode: Clutter.AnimationMode.EASE_OUT_QUAD,
+            });
+        }
+        this.items.set(app.get_id(), item);
+        return item;
     }
 
+    /** Running dots (one per window, up to four) and the focused app's highlight. */
+    private updateItemStates(): void {
+        // GNOME clears the focused app while shutting down, after it has destroyed the dock's buttons.
+        if (this.destroyed)
+            return;
+        const focused = this.windowTracker.focus_app;
+        for (const item of this.items.values()) {
+            const state = item.app.get_state();
+            const count = state === Shell.AppState.STOPPED ? 0 : Math.max(1, Math.min(MAX_INDICATORS, item.app.get_n_windows()));
+            if (item.dots.get_n_children() !== count) {
+                item.dots.destroy_all_children();
+                for (let index = 0; index < count; index++)
+                    item.dots.add_child(new St.Widget({ style_class: 'theme-my-gnome-dock-indicator', width: INDICATOR_SIZE, height: INDICATOR_SIZE }));
+            }
+            if (focused !== null && item.app === focused)
+                item.button.add_style_class_name('focused');
+            else
+                item.button.remove_style_class_name('focused');
+        }
+    }
+
+    private activateApp(item: AppItem, mouseButton: number): void {
+        this.hideLabel();
+        const app = item.app;
+        const event = Clutter.get_current_event();
+        const modifiers = event ? event.get_state() : 0;
+        const openNewWindow = app.can_open_new_window()
+            && app.get_state() === Shell.AppState.RUNNING
+            && ((modifiers & Clutter.ModifierType.CONTROL_MASK) !== 0 || mouseButton === Clutter.BUTTON_MIDDLE);
+        if (app.get_state() === Shell.AppState.STOPPED || openNewWindow)
+            this.animateLaunch(item.icon);
+        if (openNewWindow)
+            app.open_new_window(-1);
+        else
+            app.activate();
+        Main.overview.hide();
+    }
+
+    /** GNOME's launch feedback: a copy of the icon zooms out and fades, kept inside the monitor. */
+    private animateLaunch(icon: Clutter.Actor): void {
+        const monitor = Main.layoutManager.findMonitorForActor(icon);
+        if (!monitor || !icon.mapped)
+            return;
+        const [x, y] = icon.get_transformed_position();
+        const [width, height] = icon.get_transformed_size();
+        const clone = new Clutter.Clone({ source: icon, reactive: false });
+        clone.set_size(width, height);
+        clone.set_position(x, y);
+        clone.set_pivot_point(0.5, 0.5);
+        Main.uiGroup.add_child(clone);
+        const scaledWidth = width * LAUNCH_SCALE;
+        const scaledHeight = height * LAUNCH_SCALE;
+        const scaledX = x - (scaledWidth - width) / 2;
+        const scaledY = y - (scaledHeight - height) / 2;
+        const containedX = Math.max(monitor.x, Math.min(scaledX, monitor.x + monitor.width - scaledWidth));
+        const containedY = Math.max(monitor.y, Math.min(scaledY, monitor.y + monitor.height - scaledHeight));
+        clone.ease({
+            scaleX: LAUNCH_SCALE,
+            scaleY: LAUNCH_SCALE,
+            translationX: containedX - scaledX,
+            translationY: containedY - scaledY,
+            opacity: 0,
+            duration: LAUNCH_TIME,
+            mode: Clutter.AnimationMode.EASE_OUT_QUAD,
+            onStopped: () => clone.destroy(),
+        });
+    }
+
+    private ensureLauncher(): St.Button {
+        if (this.launcher)
+            return this.launcher;
+        const icon = new St.Icon({
+            icon_name: 'view-app-grid-symbolic',
+            icon_size: this.iconSize,
+            width: this.iconSize,
+            height: this.iconSize,
+            style_class: 'theme-my-gnome-dock-launcher-icon',
+        });
+        const [content] = this.buttonContent(icon);
+        const launcher = new St.Button({
+            style_class: 'theme-my-gnome-dock-button theme-my-gnome-dock-launcher',
+            can_focus: true,
+            track_hover: true,
+            child: content,
+            accessible_name: 'Show Applications',
+        });
+        this.sizeButton(launcher);
+        launcher.connect('clicked', () => this.toggleApplications());
+        launcher.connect('notify::hover', () => {
+            if (launcher.hover)
+                this.showLabel(launcher, 'Show Applications');
+            else
+                this.hideLabel();
+        });
+        this.launcher = launcher;
+        this.syncLauncherChecked();
+        return launcher;
+    }
+
+    private showAppsButton(): St.Button {
+        return (Main.overview.dash as unknown as { showAppsButton: St.Button }).showAppsButton;
+    }
+
+    /**
+     * Opens the app grid from anywhere and closes it again: back to the desktop when it was opened from the desktop,
+     * back to the window overview when it was opened from there, as Dash to Dock does.
+     */
+    toggleApplications(): void {
+        this.hideLabel();
+        const showApps = this.showAppsButton();
+        if (!Main.overview.visible) {
+            this.appsOpenedFromDesktop = true;
+            Main.overview.showApps();
+            return;
+        }
+        if (!showApps.checked) {
+            // overview.showApps() returns early while the overview is shown; the dash's toggle switches the page.
+            showApps.checked = true;
+            return;
+        }
+        if (this.appsOpenedFromDesktop)
+            Main.overview.hide();
+        else
+            showApps.checked = false;
+    }
+
+    private syncLauncherChecked(): void {
+        if (this.launcher)
+            this.launcher.checked = Main.overview.visible && this.showAppsButton().checked;
+    }
+
+    private showLabel(button: St.Button, text: string): void {
+        const monitor = Main.layoutManager.primaryMonitor;
+        if (!monitor || !button.mapped)
+            return;
+        this.label.text = text;
+        Main.uiGroup.set_child_above_sibling(this.label, null);
+        this.label.remove_all_transitions();
+        this.label.show();
+        const [x, y] = button.get_transformed_position();
+        const [width, height] = button.get_transformed_size();
+        const [, labelWidth] = this.label.get_preferred_width(-1);
+        const [, labelHeight] = this.label.get_preferred_height(-1);
+        let labelX: number;
+        let labelY: number;
+        if (this.positionName === 'bottom') {
+            labelX = x + (width - labelWidth) / 2;
+            labelY = this.dockRect.y - labelHeight - LABEL_GAP;
+        } else {
+            labelY = y + (height - labelHeight) / 2;
+            labelX = this.positionName === 'right'
+                ? this.dockRect.x - labelWidth - LABEL_GAP
+                : this.dockRect.x + this.dockRect.width + LABEL_GAP;
+        }
+        labelX = Math.max(monitor.x, Math.min(labelX, monitor.x + monitor.width - labelWidth));
+        labelY = Math.max(monitor.y, Math.min(labelY, monitor.y + monitor.height - labelHeight));
+        this.label.set_position(Math.round(labelX), Math.round(labelY));
+        this.label.ease({ opacity: 255, duration: 150, mode: Clutter.AnimationMode.EASE_OUT_QUAD });
+    }
+
+    private hideLabel(): void {
+        if (!this.label.visible)
+            return;
+        this.label.ease({
+            opacity: 0,
+            duration: 100,
+            mode: Clutter.AnimationMode.EASE_OUT_QUAD,
+            onComplete: () => this.label.hide(),
+        });
+    }
+
+    /** Shows a dock that is out of the way (auto-hidden, or hidden by a window) until the pointer leaves it. */
     reveal(): void {
-        if (!this.enabled || !this.autoHide || Main.overview.visible)
+        if (!this.enabled || Main.overview.visible || (!this.autoHide && !this.isDockAreaOccupied()))
             return;
         this.cancelHide();
         this.revealed = true;
@@ -368,7 +756,7 @@ export class NativeDock {
     }
 
     scheduleHide(): void {
-        if (!this.autoHide || !this.revealed || this.hideSource !== 0)
+        if (!this.revealed || this.hideSource !== 0)
             return;
         this.hideSource = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 350, () => {
             this.hideSource = 0;
@@ -396,7 +784,7 @@ export class NativeDock {
         this.connectOnce(window, 'unmanaged', () => {
             this.trackedWindows.delete(window);
             this.updateVisibility();
-            this.refresh();
+            this.scheduleRefresh();
         });
     }
 
@@ -440,7 +828,7 @@ export class NativeDock {
         if (this.pointerSource !== 0)
             return;
         this.pointerSource = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 100, () => {
-            if (!this.enabled || !this.autoHide || !this.revealed) {
+            if (!this.enabled || !this.revealed) {
                 this.pointerSource = 0;
                 return GLib.SOURCE_REMOVE;
             }
@@ -473,17 +861,6 @@ export class NativeDock {
     private keepOverviewDashHidden(): void {
         if (this.enabled)
             Main.overview.dash.visible = false;
-    }
-
-    private attachDock(onTop: boolean): void {
-        if (this.dockOnTopChrome === onTop)
-            return;
-        Main.layoutManager.removeChrome(this.dock);
-        if (onTop)
-            Main.layoutManager.addTopChrome(this.dock, { affectsStruts: false, trackFullscreen: true });
-        else
-            Main.layoutManager.addChrome(this.dock, { affectsStruts: false, trackFullscreen: true });
-        this.dockOnTopChrome = onTop;
     }
 
     private restoreOverviewDash(): void {

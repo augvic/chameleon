@@ -167,6 +167,7 @@ export class GnomeShellTheme implements Backend {
         return [
             '/* Theme My GNOME native dock: opaque scheme surface and configurable shape. */',
             `#theme-my-gnome-native-dock {\n  background-color: ${surface};\n  border-radius: ${safeRadius}px;\n  color: ${text}; }`,
+            `#theme-my-gnome-native-dock .theme-my-gnome-dock-button.focused,\n#theme-my-gnome-native-dock .theme-my-gnome-dock-button:checked {\n  background-color: rgba(${textRgb}, 0.08); }`,
             `#theme-my-gnome-native-dock .theme-my-gnome-dock-button:hover {\n  background-color: rgba(${textRgb}, 0.12); }`,
             `#theme-my-gnome-native-dock .theme-my-gnome-dock-button:focus {\n  background-color: rgba(${textRgb}, 0.16); }`,
             `#theme-my-gnome-native-dock .theme-my-gnome-dock-separator {\n  background-color: rgba(${textRgb}, 0.24); }`,
