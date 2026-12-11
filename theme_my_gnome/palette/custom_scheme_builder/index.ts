@@ -12,11 +12,11 @@ const GLASS: ReadonlySet<string> = new Set([
     'secondary_sidebar_bg_color', 'card_bg_color', 'dialog_bg_color', 'popover_bg_color', 'theme_bg_color', 'theme_base_color', 'theme_unfocused_bg_color', 'theme_unfocused_base_color',
 ]);
 /**
- * How much of the window behind a dialog the shade over it hides. GTK draws a dialog inside its window and cannot blur
- * what is behind it there, so with translucent backgrounds the window's text would show through the dialog: the shade
- * takes the scheme's background, nearly solid, and the dialog reads as frosted glass.
+ * The dialogs libadwaita draws inside their window (AdwDialog's floating and bottom sheets). GTK cannot blur what is
+ * behind them there, so with translucent backgrounds the window's own content would show through them: they keep the
+ * scheme's colors, solid, as do the window's own backgrounds within them.
  */
-const DIALOG_SHADE = 0.95;
+const IN_WINDOW_SHEETS = 'floating-sheet > sheet, bottom-sheet > sheet';
 const STATUS_COLORS: Readonly<Record<string, string>> = { ForegroundNegative: '#da4453', ForegroundNeutral: '#f67400', ForegroundPositive: '#27ae60' };
 
 /**
@@ -71,12 +71,11 @@ export class CustomSchemeBuilder {
         return rules;
     }
 
-    /** The shade behind dialogs drawn inside their window, for translucent schemes (see DIALOG_SHADE). */
+    /** Solid backgrounds for the dialogs drawn inside their window, for translucent schemes (see IN_WINDOW_SHEETS). */
     gtk4DialogRules(scheme: CustomScheme): string[] {
         if (!scheme.translucent)
             return [];
-        const shade = this.rgba(scheme.background, DIALOG_SHADE);
-        return ['floating-sheet > dimming', 'bottom-sheet > dimming'].map(selector => `${selector} { background-color: ${shade}; }`);
+        return [`${IN_WINDOW_SHEETS} { background-color: ${scheme.background}; --window-bg-color: ${scheme.background}; --dialog-bg-color: ${scheme.background}; }`];
     }
 
     gtk3Rules(scheme: CustomScheme): string[] {

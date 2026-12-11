@@ -15,7 +15,7 @@ const CORNERS = 'theme-my-gnome-blur-corners';
  */
 const BLURRED_CLASSES = [
     'popup-menu-content', 'quick-settings', 'modal-dialog', 'switcher-list', 'workspace-switcher', 'resize-popup',
-    'osd-window', 'candidate-popup-content', 'dash-label', 'notification-banner', 'app-folder-dialog',
+    'osd-window', 'candidate-popup-content', 'dash-label', 'notification-banner', 'app-folder-dialog', 'quick-toggle-menu',
 ];
 const BLURRED_NAMES = ['theme-my-gnome-native-dock', 'keyboard'];
 /** Dash to Dock's dock; the overview's own dash sits on the overview's blurred wallpaper already. */
@@ -27,8 +27,9 @@ const DOCK_BACKGROUND = 'dash-background';
  * background, drawn before what is on it, so icons and text stay sharp, with its corners rounded as the surface's.
  *
  * GNOME draws the top bar, the dash and every menu (inside its box pointer) off screen first and then copies them to
- * the screen, and a background blur there sees nothing behind it: while blurred, they are drawn straight to the
- * screen, off screen only while they fade, as other actors are. Their own setting comes back when the blur goes.
+ * the screen, and every actor is drawn off screen while it fades: a background blur there sees nothing behind it and
+ * shows up only once the fade ends. While blurred, the surfaces and what holds them are always drawn straight to the
+ * screen, the blur fading with them. Their own setting comes back when the blur goes.
  *
  * The surfaces come and go (menus, dialogs, popups, notifications, tooltips): the Shell's chrome is watched for the
  * actors added to it, apart from the windows, the lock screen and the overview's own insides.
@@ -109,7 +110,7 @@ export class SurfaceBlur {
         if (this.redirected.has(actor))
             return;
         this.redirected.set(actor, actor.get_offscreen_redirect());
-        actor.set_offscreen_redirect(Clutter.OffscreenRedirect.AUTOMATIC_FOR_OPACITY);
+        actor.set_offscreen_redirect(0 as Clutter.OffscreenRedirect);
         actor.connect('destroy', () => this.redirected.delete(actor));
     }
 
@@ -121,10 +122,12 @@ export class SurfaceBlur {
         setBlur(actor, this.radii, Shell.BlurMode.BACKGROUND);
         this.blurred.add(actor);
         actor.connect('destroy', () => this.blurred.delete(actor));
-        // A menu sits in a box pointer drawn off screen; a surface is looked at once it is in the Shell's chrome.
-        for (let parent = actor.get_parent(); parent !== null; parent = parent.get_parent()) {
-            if (parent.get_offscreen_redirect() === Clutter.OffscreenRedirect.ALWAYS)
-                this.onScreen(parent);
+        // A menu sits in a box pointer drawn off screen, and the surface or what holds it fades in and out, drawn off
+        // screen while it does: they are all drawn straight to the screen, fading with what is under them.
+        const uiGroup = Main.layoutManager.uiGroup;
+        for (let current: Clutter.Actor | null = actor; current !== null && current !== uiGroup; current = current.get_parent()) {
+            if ((current.get_offscreen_redirect() as number) !== 0)
+                this.onScreen(current);
         }
     }
 }

@@ -7,7 +7,7 @@ import St from 'gi://St';
 import { InjectionManager } from 'resource:///org/gnome/shell/extensions/extension.js';
 import * as Workspace from 'resource:///org/gnome/shell/ui/workspace.js';
 
-import { setBlur } from '../blur_layers/index.js';
+import { clearBlur, setBlur } from '../blur_layers/index.js';
 
 /** App windows, and the menus, dropdowns, combo box lists and tooltips that float over them. */
 const BLURRED_TYPES = [
@@ -70,15 +70,15 @@ class Backdrop {
  * translucent: each gets a blurred patch the size of its frame just below it, so only what shows through its
  * translucent background is blurred. An opaque window hides its patch.
  *
- * The overview shows windows as previews, copies of the window alone: each preview gets a patch of its own, just under
- * its copy, made as the overview makes the preview.
+ * The overview shows windows as previews, copies of the window alone: each copy blurs what is behind it itself, from
+ * the moment the overview makes it, so the blur keeps the copy's place and size while the overview moves it.
  */
 export class WindowBlur {
     private readonly backdrops = new Map<Meta.Window, Backdrop>();
     private radii: readonly number[] = [];
     private windowCreated = 0;
     private readonly injections = new InjectionManager();
-    private readonly previews = new Set<St.Widget>();
+    private readonly previews = new Set<Clutter.Actor>();
     private injected = false;
     private restacked = 0;
 
@@ -86,8 +86,8 @@ export class WindowBlur {
         this.radii = radii;
         for (const backdrop of this.backdrops.values())
             backdrop.setRadii(radii);
-        for (const patch of this.previews)
-            setBlur(patch, radii, Shell.BlurMode.BACKGROUND);
+        for (const copy of this.previews)
+            setBlur(copy, radii, Shell.BlurMode.BACKGROUND);
         this.injectPreviews();
         if (this.windowCreated)
             return;
@@ -111,8 +111,8 @@ export class WindowBlur {
         this.backdrops.clear();
         this.injections.clear();
         this.injected = false;
-        for (const patch of this.previews)
-            patch.destroy();
+        for (const copy of this.previews)
+            clearBlur(copy);
         this.previews.clear();
     }
 
@@ -132,17 +132,17 @@ export class WindowBlur {
         });
     }
 
-    /** A blurred patch under a preview's copy of its window, following the copy's size and place. */
+    /**
+     * Blurs behind a preview's copy of its window. The copy is sized as the window's frame, its shadow drawn past it,
+     * and a background blur draws the blur within it and then the copy on top.
+     */
     private underPreview(preview: Shell.WindowPreview, window: Meta.Window): void {
-        const container = preview.window_container;
-        if (container === null || !BLURRED_TYPES.includes(window.get_window_type()))
+        const copy = preview.window_container;
+        if (copy === null || !BLURRED_TYPES.includes(window.get_window_type()))
             return;
-        const patch = new St.Widget({ reactive: false });
-        patch.add_constraint(new Clutter.BindConstraint({ source: container, coordinate: Clutter.BindCoordinate.ALL }));
-        preview.insert_child_below(patch, container);
-        setBlur(patch, this.radii, Shell.BlurMode.BACKGROUND);
-        this.previews.add(patch);
-        patch.connect('destroy', () => this.previews.delete(patch));
+        setBlur(copy, this.radii, Shell.BlurMode.BACKGROUND);
+        this.previews.add(copy);
+        copy.connect('destroy', () => this.previews.delete(copy));
     }
 
     private track(window: Meta.Window | null): void {
