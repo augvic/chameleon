@@ -3,7 +3,6 @@
 #include <QGuiApplication>
 #include <QIcon>
 #include <QPainter>
-#include <QPainterPath>
 #include <QPalette>
 #include <QWindow>
 #include <QtWaylandClient/private/qwaylandwindow_p.h>
@@ -17,7 +16,6 @@ namespace {
 
 /** As libadwaita draws its windows' title bars. */
 constexpr qreal TITLE_HEIGHT = 38;
-constexpr qreal CORNER_RADIUS = 12;
 constexpr qreal BUTTON_SIZE = 24;
 constexpr qreal BUTTON_SPACING = 10;
 constexpr qreal BUTTON_EDGE = 8;
@@ -296,26 +294,19 @@ void Decoration::drawButton(QPainter &painter, Button button) const
 void Decoration::paint(QPaintDevice *device)
 {
     const QtScheme scheme = SchemeFile::read(SchemeFile::path());
-    m_cornerRadius = scheme.valid ? scheme.windowRadius : CORNER_RADIUS;
-
     QPainter painter(device);
     painter.setRenderHint(QPainter::Antialiasing);
     painter.setCompositionMode(QPainter::CompositionMode_Source);
     painter.fillRect(QRect(QPoint(), QSize(device->width(), device->height())), Qt::transparent);
     painter.setCompositionMode(QPainter::CompositionMode_SourceOver);
 
-    // The title bar, rounded at the top unless the window fills the screen, in the window's own color.
+    // Keep the title bar square; Tiling My GNOME owns the window-corner shape.
     const QPalette palette = QGuiApplication::palette();
-    const qreal radius = isTiled() ? 0 : m_cornerRadius;
     const QRectF bar = titleBar();
-    QPainterPath shape;
-    shape.addRoundedRect(bar.adjusted(0, 0, 0, radius), radius, radius);
-    QPainterPath below;
-    below.addRect(QRectF(bar.left(), bar.bottom(), bar.width(), radius));
     painter.setPen(Qt::NoPen);
     painter.setBrush(layer(palette.color(QPalette::Active, QPalette::Window), m_opacity));
     painter.setCompositionMode(QPainter::CompositionMode_Source);
-    painter.drawPath(shape.subtracted(below));
+    painter.drawRect(bar);
     painter.setCompositionMode(QPainter::CompositionMode_SourceOver);
 
     const bool active = waylandWindow()->isActive();

@@ -34,7 +34,7 @@ export class NativeDock {
             visible: false,
         });
         this.revealBar = new St.Widget({ name: 'theme-my-gnome-dock-edge', reactive: true, track_hover: true, visible: false });
-        Main.layoutManager.addChrome(this.dock, { affectsStruts: true, trackFullscreen: true });
+        Main.layoutManager.addChrome(this.dock, { affectsStruts: false, trackFullscreen: true });
         Main.layoutManager.addChrome(this.revealBar, { trackFullscreen: true });
         this.connect(settings, `changed::${ENABLED}`, () => this.updateEnabled());
         this.connect(settings, `changed::${POSITION}`, () => this.updateSettings());
@@ -98,7 +98,7 @@ export class NativeDock {
         this.iconSize = Math.max(24, Math.min(64, this.settings.get_int(ICON_SIZE)));
         this.revealed = false;
         Main.layoutManager.removeChrome(this.dock);
-        Main.layoutManager.addChrome(this.dock, { affectsStruts: !this.autoHide, trackFullscreen: true });
+        Main.layoutManager.addChrome(this.dock, { affectsStruts: false, trackFullscreen: true });
         this.position();
         this.updateVisibility();
     }
@@ -119,18 +119,22 @@ export class NativeDock {
             this.dock.remove_style_class_name(`position-${side}`);
         this.dock.add_style_class_name(`position-${this.positionName}`);
         if (horizontal) {
-            this.dock.set_height(this.iconSize + 16);
-            const [, width] = this.dock.get_preferred_width(-1);
-            const dockWidth = Math.min(width, monitor.width);
+            const [, naturalWidth] = this.dock.get_preferred_width(-1);
+            const dockWidth = Math.min(naturalWidth, Math.max(this.iconSize + 16, monitor.width - 32));
+            const [, naturalHeight] = this.dock.get_preferred_height(dockWidth);
+            const dockHeight = Math.min(naturalHeight, Math.max(this.iconSize + 16, monitor.height - 32));
             this.dock.set_width(dockWidth);
-            this.dock.set_position(monitor.x + Math.round((monitor.width - dockWidth) / 2), monitor.y + monitor.height - this.iconSize - 16);
+            this.dock.set_height(dockHeight);
+            this.dock.set_position(monitor.x + Math.round((monitor.width - dockWidth) / 2), monitor.y + monitor.height - dockHeight - 16);
             this.revealBar.set_position(monitor.x, monitor.y + monitor.height - 2);
             this.revealBar.set_size(monitor.width, 2);
         } else {
-            const x = this.positionName === 'right' ? monitor.x + monitor.width - this.iconSize - 16 : monitor.x;
-            this.dock.set_width(this.iconSize + 16);
-            this.dock.set_height(monitor.height);
-            this.dock.set_position(x, monitor.y);
+            const dockWidth = this.iconSize + 16;
+            const [, naturalHeight] = this.dock.get_preferred_height(dockWidth);
+            const dockHeight = Math.min(naturalHeight, Math.max(this.iconSize + 16, monitor.height - 32));
+            const x = this.positionName === 'right' ? monitor.x + monitor.width - dockWidth - 16 : monitor.x + 16;
+            this.dock.set_size(dockWidth, dockHeight);
+            this.dock.set_position(x, monitor.y + Math.round((monitor.height - dockHeight) / 2));
             this.revealBar.set_position(this.positionName === 'right' ? monitor.x + monitor.width - 2 : monitor.x, monitor.y);
             this.revealBar.set_size(2, monitor.height);
         }

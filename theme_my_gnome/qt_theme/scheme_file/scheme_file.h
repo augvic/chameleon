@@ -32,8 +32,6 @@ struct QtScheme {
     QStringList opaqueApps;
     /** The title bar's buttons, as GNOME's button-layout lists them: "appmenu:minimize,maximize,close". */
     QString buttonLayout = QStringLiteral(":close");
-    /** The top corners of Theme My GNOME's Wayland title bar, in pixels. */
-    int windowRadius = 12;
 
     /** Whether this app is one of opaqueApps. */
     bool isOpaqueApp() const;

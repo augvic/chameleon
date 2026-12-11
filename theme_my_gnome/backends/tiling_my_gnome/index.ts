@@ -4,13 +4,13 @@ import { DEFAULT_ANGLE } from '../../palette/index.js';
 import type { BorderGradient } from '../../palette/index.js';
 import type { Backend } from '../backend/index.js';
 
-const BORDER_KEYS = ['active-border', 'inactive-border'];
+const BORDER_KEYS = ['active-border', 'inactive-border', 'border-radius', 'border-radius-auto'];
 
-/** Window border colors drawn by the Tiling My GNOME extension. */
+/** Window border colors and rounding delegated to Tiling My GNOME. */
 export class TilingMyGnome implements Backend {
     readonly key = 'tiling_my_gnome';
     readonly label = 'Tiling My GNOME';
-    readonly description = 'Window border colors of the Tiling My GNOME extension (active-border and inactive-border).';
+    readonly description = 'Window border colors and corner radius applied by the Tiling My GNOME extension.';
 
     constructor(private readonly tilingSettings: ExtensionSettingsStore, private readonly borderGradient: BorderGradient) {}
 
@@ -41,6 +41,8 @@ export class TilingMyGnome implements Backend {
     apply(appearance: Appearance): void {
         this.applyBorder('active-border', appearance.windowBorders.focused);
         this.applyBorder('inactive-border', appearance.windowBorders.unfocused);
+        this.tilingSettings.setRaw('border-radius', String(appearance.windowBorders.radius));
+        this.tilingSettings.setRaw('border-radius-auto', 'false');
     }
 
     /** The gradient angle is not part of a profile: the extension's own angle is kept (it usually rotates it). */

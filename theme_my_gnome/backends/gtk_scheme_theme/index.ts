@@ -2,8 +2,7 @@ import type { GtkThemes } from '../../catalog/index.js';
 import type { Configuration } from '../../configuration/index.js';
 import type { FileSystem } from '../../environment/index.js';
 import type { Appearance, ToolkitChoices } from '../../models/index.js';
-import type { AccentStylesheet, CustomSchemeBuilder, WindowCornerStylesheet } from '../../palette/index.js';
-import { WindowCornerStylesheet as DefaultWindowCornerStylesheet } from '../../palette/window_corner_stylesheet/index.js';
+import type { AccentStylesheet, CustomSchemeBuilder } from '../../palette/index.js';
 import { GTK_SCHEME_THEME_PREFIX } from '../../synchronization/index.js';
 import type { Backend } from '../backend/index.js';
 
@@ -28,7 +27,6 @@ export class GtkSchemeTheme implements Backend {
         private readonly customSchemeBuilder: CustomSchemeBuilder,
         private readonly accentStylesheet: AccentStylesheet,
         private readonly fileSystem: FileSystem,
-        private readonly windowCorners: WindowCornerStylesheet = new DefaultWindowCornerStylesheet(),
     ) {
         this.themes = configuration.join(configuration.dataHome, 'themes');
     }
@@ -54,8 +52,8 @@ export class GtkSchemeTheme implements Backend {
         const target = `${this.themes}/${toolkits.gtkSchemeTheme}`;
         const files: Record<string, string> = {
             'index.theme': `[Desktop Entry]\nType=X-GNOME-Metatheme\nName=${toolkits.gtkSchemeTheme}\nComment=${base.name} in the colors of ${toolkits.palette.name}, by Theme My GNOME\n`,
-            'gtk-3.0/gtk.css': this.stylesheet(`${base.path}/gtk-3.0/gtk.css`, this.customSchemeBuilder.gtk3Rules(toolkits.palette), this.accentStylesheet.gtk3Rules(appearance.colors.accent), this.windowCorners.gtk3(appearance.windowBorders.radius)),
-            'gtk-4.0/gtk.css': this.stylesheet(`${base.path}/gtk-4.0/gtk.css`, this.customSchemeBuilder.gtk4Rules(toolkits.palette), this.accentStylesheet.gtk4Rules(appearance.colors.accent), this.windowCorners.gtk4(appearance.windowBorders.radius)),
+            'gtk-3.0/gtk.css': this.stylesheet(`${base.path}/gtk-3.0/gtk.css`, this.customSchemeBuilder.gtk3Rules(toolkits.palette), this.accentStylesheet.gtk3Rules(appearance.colors.accent)),
+            'gtk-4.0/gtk.css': this.stylesheet(`${base.path}/gtk-4.0/gtk.css`, this.customSchemeBuilder.gtk4Rules(toolkits.palette), this.accentStylesheet.gtk4Rules(appearance.colors.accent)),
         };
         for (const [name, text] of Object.entries(files)) {
             const path = `${target}/${name}`;
@@ -65,9 +63,9 @@ export class GtkSchemeTheme implements Backend {
         this.removeOldThemes(toolkits.gtkSchemeTheme);
     }
 
-    stylesheet(base: string, schemeRules: readonly string[], accentRules: readonly string[], cornerRules: readonly string[]): string {
+    stylesheet(base: string, schemeRules: readonly string[], accentRules: readonly string[]): string {
         const imported = this.fileSystem.isFile(base) ? [`@import url("file://${base}");`] : [];
-        return `${[...imported, ...schemeRules, ...accentRules, ...cornerRules].join('\n')}\n`;
+        return `${[...imported, ...schemeRules, ...accentRules].join('\n')}\n`;
     }
 
     /** Open apps already moved to the new name; only that one is still in use. */

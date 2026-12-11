@@ -10,7 +10,7 @@ import * as environment from '../environment/index.js';
 import { FontFormatter } from '../formatting/index.js';
 import type { Logger } from '../logger/index.js';
 import { Appearances } from '../models/index.js';
-import { AccentStylesheet, BorderGradient, ColorMath, CustomSchemeBuilder, QtPaletteBuilder, ShellBlurStyle, SvgRecolorer, WindowCornerStylesheet } from '../palette/index.js';
+import { AccentStylesheet, BorderGradient, ColorMath, CustomSchemeBuilder, QtPaletteBuilder, ShellBlurStyle, SvgRecolorer } from '../palette/index.js';
 import { Preferences } from '../preferences/index.js';
 import { AppearanceCodec, CustomSchemeCodec } from '../serialization/index.js';
 import { Synchronization } from '../synchronization/index.js';
@@ -72,7 +72,6 @@ export function compose(directory: string, settings: Gio.Settings, logger: Logge
     const schemeCodec = new CustomSchemeCodec(math);
     const schemeBuilder = new CustomSchemeBuilder(math);
     const accents = new AccentStylesheet(math);
-    const windowCorners = new WindowCornerStylesheet();
     const fonts = new FontFormatter();
 
     const sorting = new catalogs.Sorting();
@@ -96,13 +95,13 @@ export function compose(directory: string, settings: Gio.Settings, logger: Logge
     const displayManager = new environment.DisplayManagerDetector(configuration.systemRoot, files).detect();
     const loginScreen = new backends.LoginScreen(configuration, displayManager, loginHelper, preferences, iconThemes, math, fonts, runner, files);
     const all: Backend[] = [
-        new backends.GtkSchemeTheme(configuration, gtkThemes, schemeBuilder, accents, files, windowCorners),
+        new backends.GtkSchemeTheme(configuration, gtkThemes, schemeBuilder, accents, files),
         new backends.Applications(gsettings, ownExtensionSettings),
         new backends.GnomeSettings(gsettings, fonts, math),
         new backends.GnomeShellTheme(configuration, `${directory}/backends/gnome_shell_theme/overview.css.in`, `${directory}/backends/gnome_shell_theme/shell.css.in`, math, files, shellStyles),
         new backends.Gtk2(configuration, gtkThemes, fonts, files),
-        new backends.Gtk3(configuration, ini, block, fonts, accents, schemeBuilder, windowCorners),
-        new backends.Gtk4(configuration, gtkThemes, ini, block, fonts, accents, schemeBuilder, files, windowCorners),
+        new backends.Gtk3(configuration, ini, block, fonts, accents, schemeBuilder),
+        new backends.Gtk4(configuration, gtkThemes, ini, block, fonts, accents, schemeBuilder, files),
         // Before the session's variables, which point Qt apps at the library once it is built.
         new backends.QtTheme(configuration, qtThemeBuilder, new QtPaletteBuilder(math), math, fonts, files, gsettings),
         new backends.KdeApplications(configuration, ini, fonts, new backends.KdeSchemeWriter(configuration, kdeSchemes, ini, math, files, schemeBuilder), bus, files),

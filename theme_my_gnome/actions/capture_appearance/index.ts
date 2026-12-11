@@ -51,6 +51,12 @@ export class CaptureAppearance {
     captureWindowBorders(appearance: Appearance): void {
         if (!this.tilingSettings.isAvailable())
             return;
+        const configuredRadius = this.tilingSettings.get('border-radius');
+        if (configuredRadius !== null) {
+            const radius = Number(configuredRadius);
+            if (Number.isInteger(radius) && radius >= 0 && radius <= 60)
+                appearance.windowBorders.radius = radius;
+        }
         const focused = this.borderGradient.parse(this.tilingSettings.getString('active-border') ?? '');
         const unfocused = this.borderGradient.parse(this.tilingSettings.getString('inactive-border') ?? '');
         appearance.windowBorders.focused = focused ? [...focused.colors] : [];

@@ -768,7 +768,7 @@ msgid "Window Corners"
 msgstr ""
 
 #: theme_my_gnome/preferences_window/pages/window_borders_page/index.ts:18
-msgid "Set the app window rounding in pixels (0 = square). Tiling My GNOME detects the corners automatically."
+msgid "Set the app window rounding in pixels (0 = square). The value is sent to Tiling My GNOME, which applies it."
 msgstr ""
 
 #: theme_my_gnome/preferences_window/pages/window_borders_page/index.ts:21
@@ -776,7 +776,7 @@ msgid "Window rounding"
 msgstr ""
 
 #: theme_my_gnome/preferences_window/pages/window_borders_page/index.ts:42
-msgid "Install Tiling My GNOME to draw colored borders around windows."
+msgid "Install Tiling My GNOME to apply window rounding and draw colored borders."
 msgstr ""
 
 #: theme_my_gnome/preferences_window/pages/window_borders_page/index.ts:45

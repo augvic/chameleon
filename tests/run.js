@@ -5,7 +5,7 @@ import GLib from 'gi://GLib';
 
 const project = System.programPath.replace(/\/tests\/run\.js$/, '');
 const root = `${project}/build/theme_my_gnome`;
-const { AccentStylesheet, BorderGradient, ColorMath, CustomSchemeBuilder, QtPaletteBuilder, SvgRecolorer, WindowCornerStylesheet } = await import(`file://${root}/palette/index.js`);
+const { AccentStylesheet, BorderGradient, ColorMath, CustomSchemeBuilder, QtPaletteBuilder, SvgRecolorer } = await import(`file://${root}/palette/index.js`);
 const { Appearances, CustomScheme } = await import(`file://${root}/models/index.js`);
 const { AppearanceCodec, CustomSchemeCodec } = await import(`file://${root}/serialization/index.js`);
 const { ProfileFormatError } = await import(`file://${root}/errors/index.js`);
@@ -117,16 +117,6 @@ for (const [accent, expected] of Object.entries(parity.accents)) {
     check(`accent gtk3 ${accent}`, eq(accents.gtk3Rules(accent), expected.gtk3));
     check(`accent gtk4 ${accent}`, eq(accents.gtk4Rules(accent), expected.gtk4));
 }
-const windowCorners = new WindowCornerStylesheet();
-check('GTK3 window corner styles', eq(windowCorners.gtk3(16), [
-    'window, window.background, window.csd, window.solid-csd { border-radius: 16px; }',
-    'window > decoration, window > decoration-overlay { border-radius: 16px; }',
-]));
-check('GTK4 window corner styles', eq(windowCorners.gtk4(16), [
-    ':root { --window-radius: 16px; }',
-    'window, window.background, window.csd, window.solid-csd { border-radius: 16px; }',
-    'window > decoration, window > decoration-overlay { border-radius: 16px; }',
-]));
 const recolorer = new SvgRecolorer(math);
 for (const [target, expected] of Object.entries(parity.recolored))
     check(`recolor ${target}`, recolorer.recolor(parity.svg, target) === expected, recolorer.recolor(parity.svg, target));
@@ -138,9 +128,7 @@ const entry = theme => [theme.name, relative(theme.path), [...theme.capabilities
 // These generated rules are Theme My GNOME features added after the frozen Chameleon parity fixtures.
 const historicalGtk = text => text
     .replace(/^[ \t]*@define-color (?:accent_color|accent_bg_color|accent_fg_color|theme_selected_bg_color) #[0-9a-f]{6};\n/gm, '')
-    .replace(/^[ \t]*:root \{ --accent-color: #[0-9a-f]{6}; --accent-bg-color: #[0-9a-f]{6}; --accent-fg-color: #[0-9a-f]{6}; \}\n/gm, '')
-    .replace(/^[ \t]*:root \{ --window-radius: \d+px; \}\n/gm, '')
-    .replace(/^[ \t]*window, window\.background, window\.csd, window\.solid-csd \{ border-radius: \d+px; \}\n^[ \t]*window > decoration, window > decoration-overlay \{ border-radius: \d+px; \}\n/gm, '');
+    .replace(/^[ \t]*:root \{ --accent-color: #[0-9a-f]{6}; --accent-bg-color: #[0-9a-f]{6}; --accent-fg-color: #[0-9a-f]{6}; \}\n/gm, '');
 const configuration = new Configuration({ HOME: `${system}/home`, XDG_DATA_DIRS: `${system}/usr-share`, XDG_CURRENT_DESKTOP: 'GNOME' });
 const files = new FileSystem();
 const sorting = new catalogs.Sorting();
@@ -261,7 +249,6 @@ for (const round of parity.targets_gnome_gtk) {
     const generatedStyles = Object.values(rawWritten).join('\n');
     check(`${round.scheme}: GTK3 applies the selected accent`, accents.gtk3Rules(appearance.colors.accent).every(rule => generatedStyles.includes(rule)));
     check(`${round.scheme}: GTK4 applies the selected accent`, accents.gtk4Rules(appearance.colors.accent).filter(rule => rule.startsWith(':root')).every(rule => generatedStyles.includes(rule)));
-    check(`${round.scheme}: GTK applies the selected corner radius`, [...windowCorners.gtk3(appearance.windowBorders.radius), ...windowCorners.gtk4(appearance.windowBorders.radius)].every(rule => generatedStyles.includes(rule)));
     for (const name of new Set([...Object.keys(written), ...Object.keys(round.files)]))
         check(`${round.scheme}: ${name}`, written[name] === historicalGtk(round.files[name] ?? ''), `\n--- theme my gnome\n${written[name]}\n--- chameleon\n${historicalGtk(round.files[name] ?? '')}`);
     same(`${round.scheme}: settings`, Object.fromEntries(Object.entries(memory.values).sort()), round.settings);

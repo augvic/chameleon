@@ -63,9 +63,9 @@ export interface WallpaperSettings {
     fit: WallpaperFit;
 }
 
-/** GTK and Qt window-corner rounding, plus the focused and unfocused Tiling My GNOME border colors. */
+/** The corner radius sent to Tiling My GNOME, plus its focused and unfocused border colors. */
 export interface WindowBorderSettings {
-    /** Window-corner radius in pixels; Tiling My GNOME can detect the rendered shape automatically. */
+    /** Window-corner radius in pixels, applied by Tiling My GNOME with corner detection turned off. */
     radius: number;
     focused: string[];
     unfocused: string[];

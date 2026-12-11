@@ -15,7 +15,7 @@ export function windowBordersPage(context: PageContext, root: Composition): Adw.
     const page = draftPage(context, _('Window Borders'), 'theme-my-gnome-borders-symbolic');
     const corners = new Adw.PreferencesGroup({
         title: _('Window Corners'),
-        description: _('Set the app window rounding in pixels (0 = square). Tiling My GNOME detects the corners automatically.'),
+        description: _('Set the app window rounding in pixels (0 = square). The value is sent to Tiling My GNOME, which applies it.'),
     });
     const radius = new Adw.SpinRow({
         title: _('Window rounding'),
@@ -39,7 +39,7 @@ export function windowBordersPage(context: PageContext, root: Composition): Adw.
     context.draft.connect('replaced', refreshRadius);
 
     if (!root.tilingSettings.isAvailable()) {
-        page.add(new Adw.PreferencesGroup({ title: _('Window Borders'), description: _('Install Tiling My GNOME to draw colored borders around windows.') }));
+        page.add(new Adw.PreferencesGroup({ title: _('Window Borders'), description: _('Install Tiling My GNOME to apply window rounding and draw colored borders.') }));
         return page;
     }
     const sections = ([['focused', _('Focused window'), _('The window you are typing in.')], ['unfocused', _('Other windows'), _('Every window that is not focused.')]] as const)

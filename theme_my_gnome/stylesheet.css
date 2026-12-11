@@ -33,24 +33,16 @@
     border-radius: 5px;
 }
 
-/* The native app dock, shown along the left edge of the primary monitor. */
+/* The native app dock floats near the selected edge of the primary monitor. */
 .theme-my-gnome-native-dock {
     spacing: 4px;
-    padding: 8px 4px;
-    border-radius: 0 12px 12px 0;
-    background-color: rgba(32, 32, 32, 0.88);
-}
-
-.theme-my-gnome-native-dock.position-right {
-    border-radius: 12px 0 0 12px;
-}
-
-.theme-my-gnome-native-dock.position-bottom {
-    border-radius: 12px 12px 0 0;
+    padding: 8px;
+    border-radius: 14px;
+    background-color: rgba(32, 32, 32, 0.94);
 }
 
 #theme-my-gnome-dock-edge {
-    background-color: rgba(0, 0, 0, 0.02);
+    background-color: rgba(255, 255, 255, 0.08);
 }
 
 .theme-my-gnome-dock-button {
@@ -65,6 +57,11 @@
 
 .theme-my-gnome-dock-button.running {
     border-left: 3px solid rgba(255, 255, 255, 0.85);
+}
+
+.theme-my-gnome-native-dock.position-bottom .theme-my-gnome-dock-button.running {
+    border-left: 0;
+    border-bottom: 3px solid rgba(255, 255, 255, 0.85);
 }
 
 /* The question before reopening apps. */

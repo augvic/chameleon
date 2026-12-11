@@ -3,8 +3,7 @@ import type { Configuration } from '../../configuration/index.js';
 import type { FileSystem, IniEditor, IniUpdate, ManagedBlock } from '../../environment/index.js';
 import type { FontFormatter } from '../../formatting/index.js';
 import type { Appearance, ToolkitChoices } from '../../models/index.js';
-import type { AccentStylesheet, CustomSchemeBuilder, WindowCornerStylesheet } from '../../palette/index.js';
-import { WindowCornerStylesheet as DefaultWindowCornerStylesheet } from '../../palette/window_corner_stylesheet/index.js';
+import type { AccentStylesheet, CustomSchemeBuilder } from '../../palette/index.js';
 import type { Backend } from '../backend/index.js';
 
 /** GTK 4 and libadwaita: settings.ini, and the scheme and accent as the CSS variables libadwaita reads. */
@@ -23,7 +22,6 @@ export class Gtk4 implements Backend {
         private readonly accentStylesheet: AccentStylesheet,
         private readonly customSchemeBuilder: CustomSchemeBuilder,
         private readonly fileSystem: FileSystem,
-        private readonly windowCorners: WindowCornerStylesheet = new DefaultWindowCornerStylesheet(),
     ) {
         this.directory = configuration.join(configuration.configHome, 'gtk-4.0');
     }
@@ -99,7 +97,6 @@ export class Gtk4 implements Backend {
             `@media (prefers-color-scheme: ${style}) {`,
             ...[...variables, ...dialogs].map(rule => `  ${rule}`),
             '}',
-            ...this.windowCorners.gtk4(appearance.windowBorders.radius),
         ];
     }
 }

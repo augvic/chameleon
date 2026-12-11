@@ -93,7 +93,6 @@ QtScheme SchemeFile::read(const QString &path)
     const QVariant buttons = settings.value(QStringLiteral("Decoration/buttons"));
     if (buttons.isValid())
         scheme.buttonLayout = colorList(buttons).join(QLatin1Char(','));
-    scheme.windowRadius = qBound(0, settings.value(QStringLiteral("Decoration/window_radius"), 12).toInt(), 60);
     scheme.valid = true;
     return scheme;
 }

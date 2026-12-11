@@ -769,16 +769,16 @@ msgid "Window Corners"
 msgstr "Cantos das janelas"
 
 #: theme_my_gnome/preferences_window/pages/window_borders_page/index.ts:18
-msgid "Set the app window rounding in pixels (0 = square). Tiling My GNOME detects the corners automatically."
-msgstr "Defina o arredondamento das janelas em pixels (0 = quadrada). O Tiling My GNOME detecta os cantos automaticamente."
+msgid "Set the app window rounding in pixels (0 = square). The value is sent to Tiling My GNOME, which applies it."
+msgstr "Defina o arredondamento das janelas em pixels (0 = quadrada). O valor é enviado ao Tiling My GNOME, que o aplica."
 
 #: theme_my_gnome/preferences_window/pages/window_borders_page/index.ts:21
 msgid "Window rounding"
 msgstr "Arredondamento da janela"
 
 #: theme_my_gnome/preferences_window/pages/window_borders_page/index.ts:42
-msgid "Install Tiling My GNOME to draw colored borders around windows."
-msgstr "Instale o Tiling My GNOME para desenhar bordas coloridas em volta das janelas."
+msgid "Install Tiling My GNOME to apply window rounding and draw colored borders."
+msgstr "Instale o Tiling My GNOME para aplicar o arredondamento das janelas e desenhar bordas coloridas."
 
 #: theme_my_gnome/preferences_window/pages/window_borders_page/index.ts:45
 msgid "Focused window"
