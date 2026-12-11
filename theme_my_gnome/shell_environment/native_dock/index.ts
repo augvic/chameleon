@@ -298,11 +298,14 @@ export class NativeDock {
         return this.enabled && (Main.overview.visible || this.revealed || (!this.autoHide && !this.isDockAreaOccupied()));
     }
 
+    /**
+     * Where the dock comes from and goes to as it fades: its own place. The blur behind it reads the screen at the
+     * blur's own coarse resolution, and a dock sliding over a still, thin, bright line (a window's border) would
+     * flash in the line's color while it moves; part off screen, it would also blur in whatever was behind it the
+     * last time it was shown there.
+     */
     hiddenPosition(): { x: number; y: number } {
-        const distance = (this.positionName === 'bottom' ? this.dockRect.height : this.dockRect.width) + 12;
-        return this.positionName === 'bottom'
-            ? { x: 0, y: distance }
-            : { x: this.positionName === 'right' ? distance : -distance, y: 0 };
+        return { x: 0, y: 0 };
     }
 
     position(): void {
