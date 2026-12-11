@@ -30,10 +30,13 @@ interface PanelGroups {
  * Shapes GNOME Shell's top bar from the extension's settings, live: floating clear of the screen's edges with rounded
  * corners, its height, and floating islands, a background only behind each group of the bar in the bar's own color
  * (read from the theme, so it follows the scheme and its opacity). Islands are left out on the lock and login screens,
- * whose bar is see-through. Everything is inline style on the bar and its groups, taken off when disabled.
+ * whose bar is see-through. Everything is inline style on the bar and its groups, taken off when disabled. Other
+ * extensions style them inline too (Tray My GNOME the gap between icons): only this one's own part is ever replaced.
  */
 export class TopBar {
     private readonly signals: [GObject.Object, number][] = [];
+    /** What this class added to each actor's inline style, to take off again and nothing else. */
+    private readonly own = new Map<St.Widget, string>();
 
     constructor(private readonly settings: Gio.Settings) {}
 
@@ -63,12 +66,26 @@ export class TopBar {
     }
 
     private reset(): void {
-        Main.panel.set_style(null);
+        this.setOwnStyle(Main.panel, '');
         Main.panel.remove_style_class_name(ISLANDS_CLASS);
         for (const group of this.groups()) {
-            group.set_style(null);
+            this.setOwnStyle(group, '');
             group.remove_style_class_name(ISLAND_CLASS);
         }
+    }
+
+    /** Replaces this class's part of the actor's inline style, after what others put there, so it wins for its own. */
+    private setOwnStyle(actor: St.Widget, style: string): void {
+        const previous = this.own.get(actor) ?? '';
+        let others = actor.get_style() ?? '';
+        if (previous !== '' && others.includes(previous))
+            others = others.replace(previous, '');
+        const next = `${others.trim()} ${style}`.trim();
+        actor.set_style(next === '' ? null : next);
+        if (style === '')
+            this.own.delete(actor);
+        else
+            this.own.set(actor, style);
     }
 
     private update(): void {
@@ -92,11 +109,11 @@ export class TopBar {
             bar.push('background-color: transparent', 'box-shadow: none');
             for (const group of this.groups()) {
                 group.add_style_class_name(ISLAND_CLASS);
-                group.set_style(`background-color: ${background}; border-radius: ${radius}px; padding: 0 ${ISLAND_PADDING}px;`);
+                this.setOwnStyle(group, `background-color: ${background}; border-radius: ${radius}px; padding: 0 ${ISLAND_PADDING}px;`);
             }
             Main.panel.add_style_class_name(ISLANDS_CLASS);
         }
         if (bar.length > 0)
-            Main.panel.set_style(`${bar.join('; ')};`);
+            this.setOwnStyle(Main.panel, `${bar.join('; ')};`);
     }
 }
