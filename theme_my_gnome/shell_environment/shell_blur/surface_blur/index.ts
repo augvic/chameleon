@@ -6,6 +6,7 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 import { clearBlur, setBlur } from '../blur_layers/index.js';
 import { RoundedCorners } from '../rounded_corners/index.js';
+import { SurfaceDim } from '../surface_dim/index.js';
 
 const CORNERS = 'theme-my-gnome-blur-corners';
 
@@ -40,6 +41,7 @@ export class SurfaceBlur {
     private readonly redirected = new Map<Clutter.Actor, Clutter.OffscreenRedirect>();
     /** Containers watched for what is added to them, with their signal. */
     private readonly watched = new Map<Clutter.Actor, number>();
+    private readonly dim = new SurfaceDim();
     private radii: readonly number[] = [];
 
     enable(radii: readonly number[]): void {
@@ -55,6 +57,7 @@ export class SurfaceBlur {
         for (const [actor, id] of this.watched)
             actor.disconnect(id);
         this.watched.clear();
+        this.dim.disable();
         for (const actor of this.blurred) {
             clearBlur(actor);
             actor.remove_effect_by_name(CORNERS);
@@ -129,5 +132,7 @@ export class SurfaceBlur {
             if ((current.get_offscreen_redirect() as number) !== 0)
                 this.onScreen(current);
         }
+        // After the blurs: what darkens the surface (a quick settings submenu opening) darkens it on screen.
+        this.dim.follow(actor, uiGroup);
     }
 }
