@@ -2,6 +2,7 @@ import Adw from 'gi://Adw';
 import Gtk from 'gi://Gtk';
 
 import type { PageContext } from '../../page_kit/index.js';
+import { DEFAULT_DOCK_RADIUS, MAX_DOCK_RADIUS } from '../../../models/index.js';
 import { choiceRow, draftPage, showChoice } from '../../page_kit/index.js';
 import { _ } from '../../../translation/index.js';
 
@@ -45,10 +46,20 @@ export function applicationsPage(context: PageContext): Adw.PreferencesPage {
     iconSize.connect('notify::value', () => context.draft.edit(appearance => {
         appearance.applications.dockIconSize = Math.round(iconSize.value);
     }));
+    const cornerRadius = new Adw.SpinRow({
+        title: _('Dock corner radius'),
+        subtitle: _('Set 0 for square corners.'),
+        adjustment: new Gtk.Adjustment({ lower: 0, upper: MAX_DOCK_RADIUS, step_increment: 1, page_increment: 4, value: context.draft.appearance.applications.dockRadius ?? DEFAULT_DOCK_RADIUS }),
+        digits: 0,
+    });
+    cornerRadius.connect('notify::value', () => context.draft.edit(appearance => {
+        appearance.applications.dockRadius = Math.round(cornerRadius.value);
+    }));
     const setSensitivity = () => {
         position.sensitive = dock.active;
         autoHide.sensitive = dock.active;
         iconSize.sensitive = dock.active;
+        cornerRadius.sensitive = dock.active;
     };
     dock.connect('notify::active', setSensitivity);
     group.add(alphabetical);
@@ -56,6 +67,7 @@ export function applicationsPage(context: PageContext): Adw.PreferencesPage {
     group.add(position);
     group.add(autoHide);
     group.add(iconSize);
+    group.add(cornerRadius);
     page.add(group);
     context.draft.connect('changed', () => {
         alphabetical.active = context.draft.appearance.applications.alphabeticalMenu;
@@ -63,6 +75,7 @@ export function applicationsPage(context: PageContext): Adw.PreferencesPage {
         showChoice(position, context.draft.appearance.applications.dockPosition);
         autoHide.active = context.draft.appearance.applications.dockAutoHide;
         iconSize.value = context.draft.appearance.applications.dockIconSize;
+        cornerRadius.value = context.draft.appearance.applications.dockRadius ?? DEFAULT_DOCK_RADIUS;
         setSensitivity();
     });
     setSensitivity();

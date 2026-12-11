@@ -1,5 +1,5 @@
 import { ProfileFormatError } from '../../errors/index.js';
-import { ANTIALIASING, Appearances, DEFAULT_WINDOW_RADIUS, HINTING, MAX_WINDOW_RADIUS, WALLPAPER_FITS } from '../../models/index.js';
+import { ANTIALIASING, Appearances, DEFAULT_DOCK_RADIUS, DEFAULT_WINDOW_RADIUS, HINTING, MAX_DOCK_RADIUS, MAX_WINDOW_RADIUS, WALLPAPER_FITS } from '../../models/index.js';
 import type { AppFont, Appearance, FontSettings, FontSpec, ThemeSettings, WallpaperSettings, WindowBorderSettings } from '../../models/index.js';
 import type { BorderGradient, ColorMath } from '../../palette/index.js';
 
@@ -60,6 +60,7 @@ export class AppearanceCodec {
                     dock_position: appearance.applications.dockPosition,
                     dock_auto_hide: appearance.applications.dockAutoHide,
                     dock_icon_size: appearance.applications.dockIconSize,
+                    ...(appearance.applications.dockRadius === DEFAULT_DOCK_RADIUS ? {} : { dock_radius: appearance.applications.dockRadius }),
                 },
             },
         };
@@ -105,6 +106,7 @@ export class AppearanceCodec {
             dockPosition: this.choice(data, 'dock_position', ['left', 'right', 'bottom'], fallback.dockPosition),
             dockAutoHide: this.boolean(data, 'dock_auto_hide', fallback.dockAutoHide),
             dockIconSize: this.dockIconSize(data, fallback.dockIconSize),
+            dockRadius: this.dockRadius(data, fallback.dockRadius),
         };
     }
 
@@ -112,6 +114,13 @@ export class AppearanceCodec {
         const value = this.number(data, 'dock_icon_size', fallback);
         if (!Number.isInteger(value) || value < 24 || value > 64)
             throw new ProfileFormatError("'dock_icon_size' must be an integer from 24 to 64.");
+        return value;
+    }
+
+    dockRadius(data: Mapping, fallback: number): number {
+        const value = this.number(data, 'dock_radius', fallback);
+        if (!Number.isInteger(value) || value < 0 || value > MAX_DOCK_RADIUS)
+            throw new ProfileFormatError(`'dock_radius' must be an integer from 0 to ${MAX_DOCK_RADIUS}.`);
         return value;
     }
 

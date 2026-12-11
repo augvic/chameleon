@@ -19,7 +19,7 @@ function summary(root: Composition, path: string, name: string, appearance: Appe
         scheme: toolkits.palette?.name ?? toolkits.kdeColorScheme, dark: toolkits.gtkDark,
         look: JSON.stringify([appearance.themes.colorScheme, appearance.icons.theme, appearance.colors.accent.toLowerCase(), toolkits.gtkSchemeTheme,
             appearance.applications.alphabeticalMenu, appearance.applications.dashToDock, appearance.applications.dockPosition,
-            appearance.applications.dockAutoHide, appearance.applications.dockIconSize]),
+            appearance.applications.dockAutoHide, appearance.applications.dockIconSize, appearance.applications.dockRadius]),
     };
 }
 

@@ -65,6 +65,10 @@ const appearances = new Appearances();
 const codec = new AppearanceCodec(math, gradient, appearances);
 const fresh = appearances.create();
 check('roundtrip', appearances.equal(codec.loads(codec.dumps(fresh)), fresh));
+const roundedDock = appearances.copy(fresh);
+roundedDock.applications.dockRadius = 23;
+check('dock corner radius is saved with a profile', codec.loads(codec.dumps(roundedDock)).applications.dockRadius === 23
+    && JSON.parse(codec.dumps(roundedDock)).appearance.applications.dock_radius === 23);
 check('copies are independent', (() => { const copy = appearances.copy(fresh); copy.fonts.interface.size = 20; return fresh.fonts.interface.size === 11; })());
 const legacy = codec.loads(parity.legacy_profile);
 check('legacy profile reads like Chameleon', eq(JSON.parse(codec.dumps(legacy)).appearance, parity.legacy_dump.appearance),
@@ -78,6 +82,7 @@ for (const [label, text] of [
     ['bad fit', '{"format": "theme-my-gnome-profile", "version": 1, "appearance": {"wallpaper": {"fit": "tiled"}}}'],
     ['huge font', '{"format": "theme-my-gnome-profile", "version": 1, "appearance": {"fonts": {"interface": {"family": "A", "size": 900}}}}'],
     ['bad border', '{"format": "theme-my-gnome-profile", "version": 1, "appearance": {"window_borders": {"focused": ["blue"]}}}'],
+    ['bad dock radius', '{"format": "theme-my-gnome-profile", "version": 1, "appearance": {"applications": {"dock_radius": 41}}}'],
 ])
     try { codec.loads(text); check(`refuse ${label}`, false); } catch (error) { check(`refuse ${label}`, error instanceof ProfileFormatError, String(error)); }
 
@@ -404,6 +409,8 @@ for (const [slug, expected] of Object.entries(parity.shell_styles)) {
 const glassChoices = synchronization.toolkits(Object.assign(appearances.create(), { themes: { colorScheme: 'custom:glass' } }));
 {
     const bars = shellTheme.barsStylesheet(new CustomScheme('Ocean', 'ocean', '#385768', '#232332', '#2a4050', '#f0f4f8'));
+    const nativeDock = shellTheme.nativeDockStylesheet(new CustomScheme('Ocean', 'ocean', '#385768', '#232332', '#2a4050', '#f0f4f8'), 0);
+    check('the native dock uses the opaque scheme surface and selected radius', /#theme-my-gnome-native-dock \{\n  background-color: #232332;\n  border-radius: 0px;\n  color: #f0f4f8; \}/.test(nativeDock), nativeDock);
     check('the top bar takes the scheme background and text', bars.includes('#panel {\n  background-color: #385768;') && bars.includes('#panel .panel-button {\n  color: #f0f4f8; }') && bars.includes('#panel .panel-button.clock-display {\n  color: #f0f4f8; }'), bars);
     check('the dock takes the scheme background, and its surface in the overview', bars.includes('#dashtodockContainer #dash .dash-background {\n  background-color: #385768; }') && bars.includes('#dashtodockContainer:overview #dash .dash-background {\n  background-color: #232332; }'), bars);
     const icons = shellTheme.dockIconsStylesheet(new CustomScheme('Ocean', 'ocean', '#385768', '#232332', '#2a4050', '#f0f4f8'));
@@ -793,7 +800,10 @@ const { Logger } = await import(`file://${root}/logger/index.js`);
     const captureOwnSettings = new MemoryTiling();
     const capture = new actions.CaptureAppearance(captureConfiguration, captureSettings, captureOwnSettings, captureTiling, ini, captureIcons,
         new catalogs.IconFamilies(captureIcons, captureDirectories, files, sorting), fonts, gradient, appearances, files);
-    same('captures the current look like Chameleon', JSON.parse(codec.dumps(capture.execute())).appearance, parity.captured);
+    same('captures the current look like Chameleon', JSON.parse(codec.dumps(capture.execute())).appearance, {
+        ...parity.captured,
+        applications: { ...parity.captured.applications, dock_radius: 0 },
+    });
     files.removeTree(home);
 }
 {

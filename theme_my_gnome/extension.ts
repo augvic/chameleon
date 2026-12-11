@@ -26,6 +26,7 @@ interface Runtime {
     readonly blur: ShellBlur;
     readonly dock: NativeDock;
     readonly indicator: PanelIndicator;
+    readonly shellBaseStyles: StShellStyles;
 }
 
 /**
@@ -41,6 +42,8 @@ export default class ThemeMyGnomeExtension extends Extension {
         const settings = this.getSettings();
         const configuration = new Configuration(Object.fromEntries(GLib.listenv().map(key => [key, GLib.getenv(key) ?? ''])));
         const files = new FileSystem();
+        const shellBaseStyles = new StShellStyles();
+        shellBaseStyles.load(`${this.path}/stylesheet.css`);
         const preferences = new Preferences(settings);
         const clock = new MainLoopClock();
         const windows = new ShellWindows();
@@ -67,7 +70,7 @@ export default class ThemeMyGnomeExtension extends Extension {
             .then(({ built }) => built && logger.info('rebuilt the Qt library for the installed Qt'))
             .catch(error => logger.error('The Qt library could not be built', error));
         this.trackPreferences(windows);
-        this.runtime = { logger, clock, windows, switcher, service, blur, dock, indicator };
+        this.runtime = { logger, clock, windows, switcher, service, blur, dock, indicator, shellBaseStyles };
         logger.info('enabled');
     }
 
@@ -120,6 +123,7 @@ export default class ThemeMyGnomeExtension extends Extension {
         this.restorePreferences = null;
         runtime.indicator.disable();
         runtime.dock.disable();
+        runtime.shellBaseStyles.clear();
         runtime.blur.disable();
         runtime.service.disable();
         runtime.switcher.disable();

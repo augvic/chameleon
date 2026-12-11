@@ -70,6 +70,7 @@ export class GnomeShellTheme implements Backend {
         // A scheme with blur has the top bar and dock tinted by the blur's own stylesheet.
         if (palette !== null && palette.blur <= 0)
             stylesheet += this.barsStylesheet(palette);
+        stylesheet += this.nativeDockStylesheet(scheme, appearance.applications.dockRadius);
         if (palette !== null)
             stylesheet += this.dockIconsStylesheet(palette);
         stylesheet += this.widgetsStylesheet(scheme, toolkits.gtkDark, accent);
@@ -153,6 +154,23 @@ export class GnomeShellTheme implements Backend {
             '',
             '/* The top bar and the dock in the color scheme. */',
             ...rules.map(([selector, declaration]) => `${selector} {\n  ${declaration} }`),
+            '',
+        ].join('\n\n');
+    }
+
+    /** The extension's desktop and overview dock use the active scheme's solid surface and saved corner radius. */
+    nativeDockStylesheet(scheme: CustomScheme, radius: number): string {
+        const surface = this.surface(scheme);
+        const text = scheme.text;
+        const textRgb = this.rgb(text);
+        const safeRadius = Math.max(0, Math.min(40, Math.trunc(radius)));
+        return [
+            '/* Theme My GNOME native dock: opaque scheme surface and configurable shape. */',
+            `#theme-my-gnome-native-dock {\n  background-color: ${surface};\n  border-radius: ${safeRadius}px;\n  color: ${text}; }`,
+            `#theme-my-gnome-native-dock .theme-my-gnome-dock-button:hover {\n  background-color: rgba(${textRgb}, 0.12); }`,
+            `#theme-my-gnome-native-dock .theme-my-gnome-dock-button:focus {\n  background-color: rgba(${textRgb}, 0.16); }`,
+            `#theme-my-gnome-native-dock .theme-my-gnome-dock-separator {\n  background-color: rgba(${textRgb}, 0.24); }`,
+            `#theme-my-gnome-native-dock .theme-my-gnome-dock-indicator {\n  background-color: ${text}; }`,
             '',
         ].join('\n\n');
     }

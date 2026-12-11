@@ -261,6 +261,14 @@ msgstr "Mostrar o dock quando o ponteiro alcançar a borda da tela."
 msgid "Icon size"
 msgstr "Tamanho do ícone"
 
+#: theme_my_gnome/preferences_window/pages/applications_page/index.ts:48
+msgid "Dock corner radius"
+msgstr "Arredondamento dos cantos do dock"
+
+#: theme_my_gnome/preferences_window/pages/applications_page/index.ts:49
+msgid "Set 0 for square corners."
+msgstr "Use 0 para cantos retos."
+
 #: theme_my_gnome/preferences_window/pages/backups_page/index.ts:13
 #: theme_my_gnome/preferences_window/pages/backups_page/index.ts:15
 msgid "Backups"

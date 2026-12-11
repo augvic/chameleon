@@ -78,10 +78,13 @@ export interface ApplicationsSettings {
     dockPosition: 'left' | 'right' | 'bottom';
     dockAutoHide: boolean;
     dockIconSize: number;
+    dockRadius: number;
 }
 
 export const DEFAULT_WINDOW_RADIUS = 12;
 export const MAX_WINDOW_RADIUS = 60;
+export const DEFAULT_DOCK_RADIUS = 14;
+export const MAX_DOCK_RADIUS = 40;
 
 /** A whole look: what a profile holds and what applying it sets. */
 export interface Appearance {
@@ -119,7 +122,10 @@ export class Appearances {
             portals: { default: '', interfaces: {} },
             wallpaper: { desktop: '', lockScreen: '', loginScreen: '', fit: 'zoom' },
             windowBorders: { radius: DEFAULT_WINDOW_RADIUS, focused: [], unfocused: [] },
-            applications: { alphabeticalMenu: false, dashToDock: false, dockPosition: 'left', dockAutoHide: false, dockIconSize: 48 },
+            applications: {
+                alphabeticalMenu: false, dashToDock: false, dockPosition: 'left', dockAutoHide: false,
+                dockIconSize: 48, dockRadius: DEFAULT_DOCK_RADIUS,
+            },
         };
     }
 

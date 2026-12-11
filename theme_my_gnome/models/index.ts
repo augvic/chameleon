@@ -1,4 +1,6 @@
-export { ANTIALIASING, Appearances, DEFAULT_WINDOW_RADIUS, HINTING, MAX_WINDOW_RADIUS, WALLPAPER_FITS } from './appearance/index.js';
+export {
+    ANTIALIASING, Appearances, DEFAULT_DOCK_RADIUS, DEFAULT_WINDOW_RADIUS, HINTING, MAX_DOCK_RADIUS, MAX_WINDOW_RADIUS, WALLPAPER_FITS,
+} from './appearance/index.js';
 export type {
     Antialiasing, AppFont, Appearance, ApplicationsSettings, ColorSettings, CursorSettings, FontSettings, FontSpec, Hinting, IconSettings,
     PortalSettings, ThemeSettings, WallpaperFit, WallpaperSettings, WindowBorderSettings,

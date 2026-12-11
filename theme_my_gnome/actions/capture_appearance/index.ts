@@ -74,6 +74,9 @@ export class CaptureAppearance {
         const iconSize = Number(this.ownSettings.get('native-dock-icon-size'));
         if (Number.isInteger(iconSize) && iconSize >= 24 && iconSize <= 64)
             appearance.applications.dockIconSize = iconSize;
+        const radius = Number(this.ownSettings.get('native-dock-radius'));
+        if (Number.isInteger(radius) && radius >= 0 && radius <= 40)
+            appearance.applications.dockRadius = radius;
     }
 
     captureWallpaper(appearance: Appearance): void {
