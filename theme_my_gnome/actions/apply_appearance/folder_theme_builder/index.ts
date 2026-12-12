@@ -9,12 +9,27 @@ import type { SvgRecolorer } from '../../../palette/index.js';
 export const FOLDER_THEME_PREFIX = 'ThemeMyGnome-Folders';
 const FOLDER_PREFIXES = ['folder', 'user-home', 'user-desktop', 'user-bookmarks', 'inode-directory', 'network-workgroup'];
 /** Part of the theme's name: a theme made the way an older version made it gets a new name, and apps switch to it. */
-const FORMAT = 6;
+const FORMAT = 7;
 /**
  * What a folder is as a file type. KDE apps draw folders with it wherever the theme has it, and a theme may have it
  * only as small pictures (Adwaita, at 16 pixels): Dolphin showed some folders in the base theme's color, blurred.
  */
 const DIRECTORY_ICON = 'inode-directory.svg';
+/**
+ * The themes KDE apps fall back on, and the folders they look a name up in there before taking a shorter one: KDE's
+ * places list names Downloads `folder-downloads`, which Adwaita lacks, so the file dialog showed Breeze's for it.
+ */
+const KDE_FALLBACKS = ['breeze', 'breeze-dark'];
+/** KDE's names for the folders freedesktop names otherwise; any other name falls back on a shorter one. */
+const KDE_FOLDER_NAMES: Record<string, string> = {
+    'folder-downloads': 'folder-download', 'folder-image': 'folder-pictures', 'folder-images': 'folder-pictures',
+    'folder-picture': 'folder-pictures', 'folder-video': 'folder-videos', 'folder-sound': 'folder-music',
+    'folder-public': 'folder-publicshare', 'folder-desktop': 'user-desktop', 'folder-home': 'user-home',
+    'folder-text': 'folder-documents', 'folder-network': 'folder-remote', 'folder-template': 'folder-templates',
+};
+/** Folders of a color of their own, chosen for that color: left to KDE's theme, not drawn in the folder color. */
+const COLORED_FOLDER = /^folder-(black|blue|brown|cyan|green|grey|magenta|orange|red|violet|yellow)(-symbolic)?$/;
+const SYMBOLIC = '-symbolic';
 /** Where icons of these kinds hold folders: places, and file types for the folder's own. */
 const FOLDER_CONTEXTS = ['Places', 'MimeTypes', 'Mimetypes'];
 /**
@@ -120,6 +135,7 @@ export class FolderThemeBuilder {
             own.forEach(file => claimed.add(file));
         }
         this.coverDirectoryIcon(theme, written);
+        this.coverKdeFolders(theme, chain, written);
         // A theme without SVG folders still gets its symbolic icons made recolorable.
         for (const themeName of chain) {
             const own = new Set<string>();
@@ -179,6 +195,63 @@ export class FolderThemeBuilder {
                 continue;
             this.fileSystem.writeText(`${theme}/${directory}/${DIRECTORY_ICON}`, svg);
             written.add(`${directory}/${DIRECTORY_ICON}`);
+        }
+    }
+
+    /**
+     * Every folder KDE's fallback theme has and the chosen theme lacks gets the chosen theme's recolored folder that
+     * answers for it (its freedesktop name, or a shorter name), beside it: KDE apps would otherwise find it in
+     * Breeze before they look for a shorter name here.
+     */
+    coverKdeFolders(theme: string, chain: readonly string[], written: Set<string>): void {
+        const byName = new Map<string, string[]>();
+        for (const relative of written) {
+            const name = relative.slice(relative.lastIndexOf('/') + 1, -'.svg'.length);
+            byName.set(name, [...byName.get(name) ?? [], relative]);
+        }
+        // A symbolic folder answers only for a symbolic one, and a full-color one for a full-color one.
+        const source = (name: string): string | undefined => {
+            const suffix = name.endsWith(SYMBOLIC) ? SYMBOLIC : '';
+            const plain = name.slice(0, name.length - suffix.length);
+            const named = KDE_FOLDER_NAMES[plain];
+            if (named !== undefined && byName.has(`${named}${suffix}`))
+                return `${named}${suffix}`;
+            for (let shorter = plain; shorter.includes('-');) {
+                shorter = shorter.slice(0, shorter.lastIndexOf('-'));
+                if (byName.has(`${shorter}${suffix}`))
+                    return `${shorter}${suffix}`;
+            }
+            return undefined;
+        };
+        const names = new Set<string>();
+        for (const fallback of KDE_FALLBACKS.filter(name => !chain.includes(name))) {
+            for (const location of this.iconThemes.locations(fallback)) {
+                const index = this.iconThemes.readIndex(location);
+                if (index === null)
+                    continue;
+                for (const directory of this.themeDirectories(index['Icon Theme'] ?? {})) {
+                    if (!FOLDER_CONTEXTS.includes(index[directory]?.['Context'] ?? ''))
+                        continue;
+                    for (const file of this.fileSystem.list(`${location}/${directory}`)) {
+                        const name = file.slice(0, -'.svg'.length);
+                        if (file.endsWith('.svg') && this.isFolderIcon(file) && !COLORED_FOLDER.test(name))
+                            names.add(name);
+                    }
+                }
+            }
+        }
+        for (const name of [...names].sort()) {
+            const from = byName.has(name) ? undefined : source(name);
+            if (from === undefined)
+                continue;
+            for (const relative of byName.get(from)!) {
+                const directory = relative.slice(0, relative.lastIndexOf('/'));
+                const svg = this.fileSystem.readText(`${theme}/${relative}`);
+                if (svg === null)
+                    continue;
+                this.fileSystem.writeText(`${theme}/${directory}/${name}.svg`, svg);
+                written.add(`${directory}/${name}.svg`);
+            }
         }
     }
 

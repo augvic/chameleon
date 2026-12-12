@@ -581,6 +581,19 @@ files.removeTree(shellScratch);
     check('a folder comes from the nearest theme that has it, and the rest from the themes it inherits',
         files.isFile(`${chained}/16x16/places/folder.svg`) && !files.exists(`${chained}/places/16/folder.svg`) && files.isFile(`${chained}/places/16/folder-music.svg`));
 
+    // KDE's places list names Downloads folder-downloads: Adwaita lacks it, and KDE apps found Breeze's.
+    files.writeText(`${icons}/breeze/index.theme`, '[Icon Theme]\nName=Breeze\nInherits=hicolor\nDirectories=places/64\n\n[places/64]\nSize=64\nContext=Places\nType=Scalable\n');
+    for (const name of ['folder-downloads', 'folder-code', 'folder-red', 'folder-download', 'folder-downloads-symbolic'])
+        files.writeText(`${icons}/breeze/places/64/${name}.svg`, folder);
+    files.writeText(`${icons}/Gnomish/index.theme`, '[Icon Theme]\nName=Gnomish\nInherits=hicolor\nDirectories=scalable/places\n\n[scalable/places]\nSize=64\nContext=Places\nType=Scalable\n');
+    files.writeText(`${icons}/Gnomish/scalable/places/folder.svg`, folder);
+    files.writeText(`${icons}/Gnomish/scalable/places/folder-download.svg`, '<svg><path style="fill:#5294e2"/><path id="arrow"/></svg>');
+    const gnomish = `${icons}/${new FolderThemeBuilder(iconConfiguration, iconCatalog, recolorer, { run: () => new CommandResult(0, '', '') }, files).build('Gnomish', '#e66100')}`;
+    check('KDE\'s folder names the theme lacks take its recolored folders, not Breeze\'s, and colored folders stay Breeze\'s',
+        files.readText(`${gnomish}/scalable/places/folder-downloads.svg`)?.includes('arrow') === true
+        && files.readText(`${gnomish}/scalable/places/folder-code.svg`) === files.readText(`${gnomish}/scalable/places/folder.svg`)
+        && !files.exists(`${gnomish}/scalable/places/folder-red.svg`) && !files.exists(`${gnomish}/scalable/places/folder-downloads-symbolic.svg`));
+
     // Each color applied made a theme: those nothing uses go, those just made or named by a backup stay.
     const cleaner = new FolderThemeBuilder(iconConfiguration, iconCatalog, recolorer, { run: () => new CommandResult(0, '', '') }, files);
     const stale = 'ThemeMyGnome-Folders-0123456789abcdef';
