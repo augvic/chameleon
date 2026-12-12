@@ -211,6 +211,23 @@ export class TopBar {
         actor.set_style(next === '' ? null : next);
     }
 
+    /**
+     * The bar's own color, as the theme draws it on the desktop. Read from a hidden stand-in with the bar's name and
+     * classes, beside it: the bar itself is see-through while the overview is shown (its :overview state), which it is
+     * as the session starts, and the islands took that and showed no background until something read it again.
+     */
+    private barColor(): { red: number; green: number; blue: number; alpha: number } {
+        const standIn = new St.Widget({ name: Main.panel.name ?? 'panel', visible: false });
+        for (const name of (Main.panel.get_style_class_name() ?? '').split(/\s+/))
+            if (name !== '' && name !== ISLANDS_CLASS)
+                standIn.add_style_class_name(name);
+        Main.layoutManager.panelBox.add_child(standIn);
+        standIn.ensure_style();
+        const color = standIn.get_theme_node().get_background_color();
+        standIn.destroy();
+        return color;
+    }
+
     private update(): void {
         this.reset();
         const floating = this.settings.get_boolean(FLOATING);
@@ -229,9 +246,7 @@ export class TopBar {
             Main.panel.translation_y = gap;
         }
         if (islands) {
-            // The bar's own color, as the theme draws it, before it is taken off the bar.
-            Main.panel.ensure_style();
-            const color = Main.panel.get_theme_node().get_background_color();
+            const color = this.barColor();
             const background = `rgba(${color.red}, ${color.green}, ${color.blue}, ${(color.alpha / 255).toFixed(3)})`;
             bar.push('background-color: transparent', 'box-shadow: none');
             for (const group of this.groups()) {
