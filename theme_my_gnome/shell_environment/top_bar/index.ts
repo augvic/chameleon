@@ -39,11 +39,11 @@ interface PanelGroups {
  * GNOME itself sets the bar's inline style while the overview comes and goes, and clears it whole once it is gone:
  * this one's part is put back whenever it goes missing.
  *
- * A floating bar (or its islands) goes back to the screen's top edge while a window on the bar's screen is maximized
- * or fullscreen, and floats again once none is, as on the desktop the overview leaves, keeping its height. The room
- * it takes from the windows is its own height either way, so a window being maximized is sized once, not again as the
- * bar settles: floating, it is drawn lower by the gap, over the top of the windows' area (Tile My GNOME's gaps leave
- * room for it). It moves there smoothly, sliding as its sides and corners narrow or grow.
+ * A floating bar (or its islands, which become one bar again there) goes back to the screen's top edge while a window
+ * on the bar's screen is maximized or fullscreen, and floats again once none is, as on the desktop the overview leaves,
+ * keeping its height. The room it takes from the windows is its own height either way, so a window being maximized is
+ * sized once, not again as the bar settles: floating, it is drawn lower by the gap, over the top of the windows' area
+ * (Tile My GNOME's gaps leave room for it). It moves there smoothly, sliding as its sides and corners narrow or grow.
  */
 export class TopBar {
     private readonly signals: [GObject.Object, number][] = [];
@@ -245,13 +245,17 @@ export class TopBar {
             bar.push(`margin: 0 ${gap.toFixed(2)}px`, `border-radius: ${(radius * this.floatAmount).toFixed(2)}px`);
             Main.panel.translation_y = gap;
         }
-        if (islands) {
+        // On the top edge the bar is whole again: the islands melt into it as it settles, and part from it as it floats.
+        const islandAmount = islands ? this.floatAmount : 0;
+        if (islandAmount > 0) {
             const color = this.barColor();
-            const background = `rgba(${color.red}, ${color.green}, ${color.blue}, ${(color.alpha / 255).toFixed(3)})`;
-            bar.push('background-color: transparent', 'box-shadow: none');
+            const rgba = (alpha: number) => `rgba(${color.red}, ${color.green}, ${color.blue}, ${(color.alpha / 255 * alpha).toFixed(3)})`;
+            bar.push(`background-color: ${rgba(1 - islandAmount)}`);
+            if (islandAmount === 1)
+                bar.push('box-shadow: none');
             for (const group of this.groups()) {
                 group.add_style_class_name(ISLAND_CLASS);
-                this.setOwnStyle(group, `background-color: ${background}; border-radius: ${radius}px; padding: 0 ${ISLAND_PADDING}px;`);
+                this.setOwnStyle(group, `background-color: ${rgba(islandAmount)}; border-radius: ${radius}px; padding: 0 ${(ISLAND_PADDING * islandAmount).toFixed(2)}px;`);
             }
             Main.panel.add_style_class_name(ISLANDS_CLASS);
         }
