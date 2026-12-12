@@ -97,6 +97,8 @@ export class NativeDock {
     private hideSource = 0;
     private pointerSource = 0;
     private overviewUpdateSource = 0;
+    /** The update of the dock's visibility queued for the next frame. */
+    private visibilityLater = 0;
     private visibilityTarget: boolean | null = null;
     private overviewDashWasVisible: boolean | null = null;
     private dockRect: DockRect = { x: 0, y: 0, width: 0, height: 0 };
@@ -136,6 +138,7 @@ export class NativeDock {
         this.dock.connect('destroy', () => {
             this.destroyed = true;
             this.cancelRefresh();
+            this.cancelQueuedVisibility();
         });
         for (const app of this.appSystem.get_running())
             this.activeApps.set(app.get_id(), app);
@@ -189,7 +192,7 @@ export class NativeDock {
             this.scheduleRefresh();
             this.updateVisibility();
         });
-        this.connect(global.display, 'restacked', () => this.updateVisibility());
+        this.connect(global.display, 'restacked', () => this.queueVisibility());
         this.connect(global.workspace_manager, 'active-workspace-changed', () => this.updateVisibility());
         this.connect(Main.layoutManager, 'monitors-changed', () => this.position());
         this.connect(Main.overview as unknown as GObject.Object, 'item-drag-begin', () => this.beginDrag());
@@ -233,6 +236,7 @@ export class NativeDock {
     disable(): void {
         this.connections.forEach(([object, id]) => object.disconnect(id));
         this.connections.length = 0;
+        this.cancelQueuedVisibility();
         this.clearIconGeometry();
         this.trackedWindows.clear();
         this.cancelHide();
@@ -1052,8 +1056,9 @@ export class NativeDock {
         this.trackedWindows.add(window);
         // Before the minimize animation, which runs once the window has been hidden: it goes to the dock.
         this.connect(window, 'notify::minimized', () => this.setIconGeometry(window));
+        // A window dragged or animated moves on every frame, sometimes several times: one look a frame is enough.
         for (const signal of ['position-changed', 'size-changed', 'workspace-changed', 'notify::minimized', 'notify::fullscreen'])
-            this.connect(window, signal, () => this.updateVisibility());
+            this.connect(window, signal, () => this.queueVisibility());
         this.connectOnce(window, 'unmanaged', () => {
             this.trackedWindows.delete(window);
             this.iconGeometryWindows.delete(window);
@@ -1194,6 +1199,24 @@ export class NativeDock {
             this.updateVisibility();
             return GLib.SOURCE_REMOVE;
         });
+    }
+
+    /** Updates the dock's visibility once, before the next frame is drawn, however many windows moved meanwhile. */
+    private queueVisibility(): void {
+        if (this.visibilityLater !== 0 || this.destroyed)
+            return;
+        this.visibilityLater = global.compositor.get_laters().add(Meta.LaterType.BEFORE_REDRAW, () => {
+            this.visibilityLater = 0;
+            this.updateVisibility();
+            return GLib.SOURCE_REMOVE;
+        });
+    }
+
+    private cancelQueuedVisibility(): void {
+        if (this.visibilityLater === 0)
+            return;
+        global.compositor.get_laters().remove(this.visibilityLater);
+        this.visibilityLater = 0;
     }
 
     private cancelOverviewUpdate(): void {

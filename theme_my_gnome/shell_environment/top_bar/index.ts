@@ -1,5 +1,6 @@
 import Clutter from 'gi://Clutter';
 import type Gio from 'gi://Gio';
+import GLib from 'gi://GLib';
 import type GObject from 'gi://GObject';
 import Meta from 'gi://Meta';
 import St from 'gi://St';
@@ -63,6 +64,8 @@ export class TopBar {
     /** How far the bar floats now, from 0 (on the top edge) to 1, part way while it moves. */
     private floatAmount = 1;
     private settle: Clutter.Timeline | null = null;
+    /** The look at the windows queued for the next frame. */
+    private syncLater = 0;
     /** The bar's color, read once while the bar settles: reading it builds and styles a stand-in. */
     private color: { red: number; green: number; blue: number; alpha: number } | null = null;
 
@@ -90,7 +93,7 @@ export class TopBar {
             this.watchWindow(window);
             this.syncAttached();
         });
-        this.connect(global.display, 'restacked', () => this.syncAttached());
+        this.connect(global.display, 'restacked', () => this.queueSync());
         this.connect(global.workspace_manager, 'active-workspace-changed', () => this.syncAttached());
         this.connect(Main.layoutManager as unknown as GObject.Object, 'monitors-changed', () => this.syncAttached());
         for (const window of global.display.get_tab_list(Meta.TabList.NORMAL_ALL, null))
@@ -107,6 +110,9 @@ export class TopBar {
         for (const [window, ids] of this.windows)
             ids.forEach(id => window.disconnect(id));
         this.windows.clear();
+        if (this.syncLater !== 0)
+            global.compositor.get_laters().remove(this.syncLater);
+        this.syncLater = 0;
         this.stopSettling();
         this.reset();
     }
@@ -116,7 +122,7 @@ export class TopBar {
             return;
         const target = window as unknown as { connect(signal: string, callback: () => void): number };
         const ids = ['notify::maximized-vertically', 'notify::fullscreen', 'notify::minimized', 'workspace-changed', 'position-changed']
-            .map(signal => target.connect(signal, () => this.syncAttached()));
+            .map(signal => target.connect(signal, () => this.queueSync()));
         ids.push(window.connect('unmanaged', () => {
             this.windows.get(window)?.forEach(id => window.disconnect(id));
             this.windows.delete(window);
@@ -134,6 +140,17 @@ export class TopBar {
         return global.display.get_tab_list(Meta.TabList.NORMAL_ALL, null).some(window =>
             !window.minimized && window.get_monitor() === monitor && window.located_on_workspace(workspace)
             && window.showing_on_its_workspace() && (window.maximized_vertically || window.is_fullscreen()));
+    }
+
+    /** Looks again once, before the next frame: a window dragged or animated moves on every frame. */
+    private queueSync(): void {
+        if (this.syncLater !== 0)
+            return;
+        this.syncLater = global.compositor.get_laters().add(Meta.LaterType.BEFORE_REDRAW, () => {
+            this.syncLater = 0;
+            this.syncAttached();
+            return GLib.SOURCE_REMOVE;
+        });
     }
 
     private syncAttached(): void {

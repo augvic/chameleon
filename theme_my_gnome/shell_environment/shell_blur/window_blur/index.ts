@@ -1,4 +1,5 @@
 import Clutter from 'gi://Clutter';
+import GLib from 'gi://GLib';
 import GObject from 'gi://GObject';
 import Meta from 'gi://Meta';
 import Shell from 'gi://Shell';
@@ -20,14 +21,16 @@ class Backdrop {
     readonly widget = new St.Widget({ reactive: false });
     private readonly windowSignals: number[] = [];
     private readonly actorSignals: number[] = [];
+    /** The sync queued for the next frame: a moving window reports its place several times a frame. */
+    private syncLater = 0;
 
     constructor(readonly window: Meta.Window, readonly actor: Meta.WindowActor, radii: readonly number[]) {
         setBlur(this.widget, radii, Shell.BlurMode.BACKGROUND);
         this.actor.bind_property('opacity', this.widget, 'opacity', GObject.BindingFlags.SYNC_CREATE);
         for (const signal of ['position-changed', 'size-changed', 'notify::minimized'] as const)
-            this.windowSignals.push(window.connect(signal, () => this.sync()));
+            this.windowSignals.push(window.connect(signal, () => this.queueSync()));
         for (const signal of ['notify::visible', 'notify::x', 'notify::y'] as const)
-            this.actorSignals.push(actor.connect(signal, () => this.sync()));
+            this.actorSignals.push(actor.connect(signal, () => this.queueSync()));
         this.restack();
         this.sync();
     }
@@ -38,7 +41,8 @@ class Backdrop {
 
     restack(): void {
         const parent = this.actor.get_parent();
-        if (parent === null)
+        // Already just below its window: a restack elsewhere leaves it be, with nothing redrawn for it.
+        if (parent === null || this.actor.get_previous_sibling() === this.widget)
             return;
         if (this.widget.get_parent() !== parent) {
             this.widget.get_parent()?.remove_child(this.widget);
@@ -46,6 +50,17 @@ class Backdrop {
         } else {
             parent.set_child_below_sibling(this.widget, this.actor);
         }
+    }
+
+    /** Follows the window once, before the next frame is drawn. */
+    queueSync(): void {
+        if (this.syncLater !== 0)
+            return;
+        this.syncLater = global.compositor.get_laters().add(Meta.LaterType.BEFORE_REDRAW, () => {
+            this.syncLater = 0;
+            this.sync();
+            return GLib.SOURCE_REMOVE;
+        });
     }
 
     sync(): void {
@@ -57,6 +72,9 @@ class Backdrop {
     }
 
     destroy(): void {
+        if (this.syncLater !== 0)
+            global.compositor.get_laters().remove(this.syncLater);
+        this.syncLater = 0;
         for (const id of this.windowSignals)
             this.window.disconnect(id);
         for (const id of this.actorSignals)
