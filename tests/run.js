@@ -300,6 +300,23 @@ const qtTargets = [
         && files.readText(`${bareScratch}/.local/share/color-schemes/${bareName}.colors`).includes('BackgroundNormal=56,87,104'));
     files.removeTree(bareScratch);
 }
+{
+    // Konsole writes an empty scheme (its "Default", Breeze outside Plasma), which outranks kdeglobals' scheme.
+    const appScratch = GLib.dir_make_tmp('theme-my-gnome-XXXXXX');
+    const appConfiguration = new Configuration({ HOME: appScratch, XDG_DATA_DIRS: `${system}/usr-share` });
+    const config = `${appScratch}/.config`;
+    files.writeText(`${config}/konsolerc`, '[Desktop Entry]\nDefaultProfile=me.profile\n\n[UiSettings]\nColorScheme=\n');
+    files.writeText(`${config}/dolphinrc`, '[UiSettings]\nColorScheme=ThemeMyGnome-0123abcd\n');
+    files.writeText(`${config}/katerc`, '[UiSettings]\nColorScheme=Breeze Light\n');
+    const kdeApps = new backends.KdeApplications(appConfiguration, ini, fonts, new backends.KdeSchemeWriter(appConfiguration, kde, ini, math, files), new MemoryBus(), files);
+    check('apps naming an empty scheme or an earlier look are backed up', eq(kdeApps.appSchemeOverrides(), [`${config}/dolphinrc`, `${config}/konsolerc`]));
+    const appearance = appearances.create();
+    kdeApps.apply(appearance, synchronization.toolkits(appearance));
+    check('KDE apps follow kdeglobals\' scheme unless the user chose one in them', ini.read(`${config}/konsolerc`)['UiSettings']?.['ColorScheme'] === undefined
+        && ini.read(`${config}/konsolerc`)['Desktop Entry']?.['DefaultProfile'] === 'me.profile'
+        && ini.read(`${config}/dolphinrc`)['UiSettings']?.['ColorScheme'] === undefined && ini.read(`${config}/katerc`)['UiSettings']['ColorScheme'] === 'Breeze Light');
+    files.removeTree(appScratch);
+}
 for (const round of parity.targets_qt_kde) {
     const appearance = appearances.create();
     appearance.themes.colorScheme = round.scheme;

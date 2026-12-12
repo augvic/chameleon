@@ -13,6 +13,8 @@ const KDE_PORTAL_SERVICE = 'plasma-xdg-desktop-portal-kde.service';
 const AUTOMATIC_LOOK_AND_FEEL = 'AutomaticLookAndFeel';
 // KGlobalSettings::ChangeType values.
 const PALETTE_CHANGED = 0;
+/** The color schemes this extension writes, a new name for each look. */
+const OWN_SCHEME_PREFIX = 'ThemeMyGnome-';
 const ICON_CHANGED = 4;
 
 /** KDE apps (Dolphin, Kate, Okular…) read kdeglobals on GNOME too, not only inside Plasma. */
@@ -22,6 +24,7 @@ export class KdeApplications implements Backend {
     readonly description = '~/.config/kdeglobals plus a generated color scheme: colors, accent, icon theme, widget style and fonts used by Dolphin, Kate and every Qt app on the KDE platform theme.';
     private readonly path: string;
     private readonly iconCache: string;
+    private readonly configHome: string;
 
     constructor(
         configuration: Configuration,
@@ -33,6 +36,7 @@ export class KdeApplications implements Backend {
     ) {
         this.path = configuration.join(configuration.configHome, 'kdeglobals');
         this.iconCache = configuration.join(configuration.cacheHome, 'icon-cache.kcache');
+        this.configHome = configuration.configHome;
     }
 
     isAvailable(): boolean {
@@ -40,7 +44,23 @@ export class KdeApplications implements Backend {
     }
 
     managedFiles(): string[] {
-        return [this.path, ...this.schemeWriter.activeFiles(this.path)];
+        return [this.path, ...this.schemeWriter.activeFiles(this.path), ...this.appSchemeOverrides()];
+    }
+
+    /**
+     * KDE apps' own settings that name a color scheme keep it over the one kdeglobals names: an empty one (the app's
+     * "Default", which outside Plasma is Breeze; Konsole writes it) or one this extension wrote for an earlier look.
+     * Without them the app takes kdeglobals' scheme, and follows each new look; a scheme the user chose in an app stays.
+     */
+    appSchemeOverrides(): string[] {
+        return [...this.fileSystem.list(this.configHome)].filter(name => name.endsWith('rc')).sort()
+            .map(name => `${this.configHome}/${name}`)
+            .filter(path => {
+                if (!this.fileSystem.isFile(path))
+                    return false;
+                const scheme = this.iniEditor.read(path)['UiSettings']?.['ColorScheme'];
+                return scheme !== undefined && (scheme.trim() === '' || scheme.startsWith(OWN_SCHEME_PREFIX));
+            });
     }
 
     snapshotSettings(): Record<string, string> {
@@ -73,6 +93,8 @@ export class KdeApplications implements Backend {
         // settings name a scheme: kdeglobals names this one for all of them.
         this.merge(sections, 'UiSettings', { ColorScheme: scheme['General']?.['ColorScheme'] ?? null });
         this.iniEditor.updateSections(this.path, sections);
+        for (const path of this.appSchemeOverrides())
+            this.iniEditor.update(path, 'UiSettings', { ColorScheme: null });
         if (automaticLookAndFeel)
             this.notifyLookAndFeel();
         this.removeIconCache();
