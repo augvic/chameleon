@@ -16,6 +16,11 @@ const DEFAULT_HEIGHT = 32;
 const GAP = 8;
 /** How long the bar takes to settle on the top edge or float off it: as long as the overview takes to come and go. */
 const SETTLE_TIME = 250;
+/**
+ * How many steps the bar's sides, corners and islands take as it settles, its slide being smooth: each step restyles
+ * every button on the bar, which on every frame made the slide stutter.
+ */
+const SETTLE_STEPS = 6;
 /** Room an island keeps at its sides, around its first and last items. */
 const ISLAND_PADDING = 4;
 /** On the bar while it draws islands: SurfaceBlur blurs the islands then, and not the whole bar. */
@@ -58,6 +63,8 @@ export class TopBar {
     /** How far the bar floats now, from 0 (on the top edge) to 1, part way while it moves. */
     private floatAmount = 1;
     private settle: Clutter.Timeline | null = null;
+    /** The bar's color, read once while the bar settles: reading it builds and styles a stand-in. */
+    private color: { red: number; green: number; blue: number; alpha: number } | null = null;
 
     constructor(private readonly settings: Gio.Settings) {}
 
@@ -150,14 +157,14 @@ export class TopBar {
         settle.set_progress_mode(Clutter.AnimationMode.EASE_OUT_QUAD);
         settle.connect('new-frame', () => {
             this.floatAmount = from + (target - from) * settle.get_progress();
-            this.update();
+            this.update(true);
         });
         settle.connect('stopped', () => {
             if (this.settle !== settle)
                 return;
             this.settle = null;
             this.floatAmount = target;
-            this.update();
+            this.update(true);
         });
         this.settle = settle;
         settle.start();
@@ -200,6 +207,9 @@ export class TopBar {
     private setOwnStyle(actor: St.Widget, style: string): void {
         const previous = this.own.get(actor) ?? '';
         let others = actor.get_style() ?? '';
+        // A new style restyles the actor and all it holds (the bar's every button): only a real change is made.
+        if (style === previous && (style === '' || others.includes(style)))
+            return;
         if (previous !== '' && others.includes(previous))
             others = others.replace(previous, '');
         const next = `${others.trim()} ${style}`.trim();
@@ -228,8 +238,16 @@ export class TopBar {
         return color;
     }
 
-    private update(): void {
-        this.reset();
+    /**
+     * Styles the bar as the settings and the float amount say. A frame of the bar settling changes only what moves,
+     * in whole pixels and steps of opacity, so that most frames change nothing and the bar's buttons are not all
+     * restyled again on each.
+     */
+    private update(frame = false): void {
+        if (!frame) {
+            this.reset();
+            this.color = null;
+        }
         const floating = this.settings.get_boolean(FLOATING);
         const radius = Math.max(0, this.settings.get_int(RADIUS));
         const height = this.settings.get_int(HEIGHT);
@@ -241,23 +259,31 @@ export class TopBar {
         // Islands float by themselves: held in from the edges as a floating bar is, unless a window fills the screen.
         if (floating || islands) {
             // Drawn lower, not laid out lower: the room the windows leave above them stays the bar's own height.
-            const gap = GAP * this.floatAmount;
-            bar.push(`margin: 0 ${gap.toFixed(2)}px`, `border-radius: ${(radius * this.floatAmount).toFixed(2)}px`);
-            Main.panel.translation_y = gap;
+            // The slide is a transform, smooth and free; the sides and corners are styled, in a few steps.
+            const stepped = Math.round(this.floatAmount * SETTLE_STEPS) / SETTLE_STEPS;
+            bar.push(`margin: 0 ${Math.round(GAP * stepped)}px`, `border-radius: ${Math.round(radius * stepped)}px`);
+            Main.panel.translation_y = GAP * this.floatAmount;
         }
         // On the top edge the bar is whole again: the islands melt into it as it settles, and part from it as it floats.
-        const islandAmount = islands ? this.floatAmount : 0;
+        const islandAmount = islands ? Math.round(this.floatAmount * SETTLE_STEPS) / SETTLE_STEPS : 0;
         if (islandAmount > 0) {
-            const color = this.barColor();
+            const color = this.color ??= this.barColor();
             const rgba = (alpha: number) => `rgba(${color.red}, ${color.green}, ${color.blue}, ${(color.alpha / 255 * alpha).toFixed(3)})`;
             bar.push(`background-color: ${rgba(1 - islandAmount)}`);
             if (islandAmount === 1)
                 bar.push('box-shadow: none');
             for (const group of this.groups()) {
                 group.add_style_class_name(ISLAND_CLASS);
-                this.setOwnStyle(group, `background-color: ${rgba(islandAmount)}; border-radius: ${radius}px; padding: 0 ${(ISLAND_PADDING * islandAmount).toFixed(2)}px;`);
+                this.setOwnStyle(group, `background-color: ${rgba(islandAmount)}; border-radius: ${radius}px; padding: 0 ${Math.round(ISLAND_PADDING * islandAmount)}px;`);
             }
             Main.panel.add_style_class_name(ISLANDS_CLASS);
+        } else if (frame) {
+            // Settled on the top edge: the islands are one bar again.
+            for (const group of this.groups()) {
+                this.setOwnStyle(group, '');
+                group.remove_style_class_name(ISLAND_CLASS);
+            }
+            Main.panel.remove_style_class_name(ISLANDS_CLASS);
         }
         if (bar.length > 0)
             this.setOwnStyle(Main.panel, `${bar.join('; ')};`);
