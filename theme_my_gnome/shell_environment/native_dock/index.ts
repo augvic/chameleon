@@ -174,6 +174,12 @@ export class NativeDock {
                 this.scheduleHide();
         });
         this.connect(this.revealBar, 'enter-event', () => this.reveal());
+        // The Shell shows chrome that tracks fullscreen again whenever nothing is fullscreen (the overview coming and
+        // going included): a hidden dock, see-through but still under the pointer, showed its labels and took clicks.
+        this.connect(this.dock, 'notify::visible', () => {
+            if (this.visibilityTarget === false && this.dock.visible && this.dock.get_transition('opacity') === null)
+                this.dock.visible = false;
+        });
         this.connect(Main.overview.dash as unknown as GObject.Object, 'notify::visible', () => {
             if (this.enabled && Main.overview.visible && Main.overview.dash.visible)
                 Main.overview.dash.visible = false;
@@ -349,8 +355,9 @@ export class NativeDock {
             opacity: 0,
             duration,
             mode: Clutter.AnimationMode.EASE_OUT_CUBIC,
-            onStopped: finished => {
-                if (finished && !this.shouldShowDock())
+            // Also when the fade was cut short: unless the dock was asked back meanwhile, it stays hidden.
+            onStopped: () => {
+                if (this.visibilityTarget === false)
                     this.dock.visible = false;
             },
         });
