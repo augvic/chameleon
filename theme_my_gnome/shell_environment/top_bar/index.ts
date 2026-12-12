@@ -1,5 +1,7 @@
+import Clutter from 'gi://Clutter';
 import type Gio from 'gi://Gio';
 import type GObject from 'gi://GObject';
+import Meta from 'gi://Meta';
 import St from 'gi://St';
 
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
@@ -12,6 +14,8 @@ const ISLANDS = 'top-bar-islands';
 const DEFAULT_HEIGHT = 32;
 /** How far a floating bar is held in from the screen's top and sides. */
 const GAP = 8;
+/** How long the bar takes to settle on the top edge or float off it: as long as the overview takes to come and go. */
+const SETTLE_TIME = 250;
 /** Room an island keeps at its sides, around its first and last items. */
 const ISLAND_PADDING = 4;
 /** On the bar while it draws islands: SurfaceBlur blurs the islands then, and not the whole bar. */
@@ -32,11 +36,27 @@ interface PanelGroups {
  * (read from the theme, so it follows the scheme and its opacity). Islands are left out on the lock and login screens,
  * whose bar is see-through. Everything is inline style on the bar and its groups, taken off when disabled. Other
  * extensions style them inline too (Tray My GNOME the gap between icons): only this one's own part is ever replaced.
+ * GNOME itself sets the bar's inline style while the overview comes and goes, and clears it whole once it is gone:
+ * this one's part is put back whenever it goes missing.
+ *
+ * A floating bar (or its islands) goes back to the screen's top edge while a window on the bar's screen is maximized
+ * or fullscreen, and floats again once none is, as on the desktop the overview leaves. It moves there smoothly: the
+ * room it takes from the windows changes at once (maximized windows fit it), and the bar slides into it, its sides and
+ * corners narrowing or growing on the way.
  */
 export class TopBar {
     private readonly signals: [GObject.Object, number][] = [];
     /** What this class added to each actor's inline style, to take off again and nothing else. */
     private readonly own = new Map<St.Widget, string>();
+    /** Each window watched for being maximized, fullscreen or moved, with its signals. */
+    private readonly windows = new Map<Meta.Window, number[]>();
+    /** A window on the bar's screen is maximized or fullscreen: the bar sits on the top edge. */
+    private attached = false;
+    /** Between the overview's `showing` and `hiding`: the bar floats over it whatever the windows are. */
+    private overviewOpen = false;
+    /** How far the bar floats now, from 0 (on the top edge) to 1, part way while it moves. */
+    private floatAmount = 1;
+    private settle: Clutter.Timeline | null = null;
 
     constructor(private readonly settings: Gio.Settings) {}
 
@@ -46,6 +66,29 @@ export class TopBar {
         this.connect(Main.sessionMode as unknown as GObject.Object, 'updated', () => this.update());
         // A new stylesheet (another scheme or opacity) changes the bar's color, which the islands take.
         this.connect(St.ThemeContext.get_for_stage(global.stage), 'changed', () => this.update());
+        for (const actor of [Main.panel, ...this.groups()])
+            this.connect(actor, 'notify::style', () => this.restoreOwnStyle(actor));
+        const overview = Main.overview as unknown as GObject.Object;
+        this.overviewOpen = Main.overview.visible;
+        this.connect(overview, 'showing', () => {
+            this.overviewOpen = true;
+            this.syncAttached();
+        });
+        this.connect(overview, 'hiding', () => {
+            this.overviewOpen = false;
+            this.syncAttached();
+        });
+        this.connect(global.display, 'window-created', (_display: Meta.Display, window: Meta.Window) => {
+            this.watchWindow(window);
+            this.syncAttached();
+        });
+        this.connect(global.display, 'restacked', () => this.syncAttached());
+        this.connect(global.workspace_manager, 'active-workspace-changed', () => this.syncAttached());
+        this.connect(Main.layoutManager as unknown as GObject.Object, 'monitors-changed', () => this.syncAttached());
+        for (const window of global.display.get_tab_list(Meta.TabList.NORMAL_ALL, null))
+            this.watchWindow(window);
+        this.attached = this.hasMaximizedWindow();
+        this.floatAmount = this.attached ? 0 : 1;
         this.update();
     }
 
@@ -53,11 +96,88 @@ export class TopBar {
         for (const [object, id] of this.signals)
             object.disconnect(id);
         this.signals.length = 0;
+        for (const [window, ids] of this.windows)
+            ids.forEach(id => window.disconnect(id));
+        this.windows.clear();
+        this.stopSettling();
         this.reset();
     }
 
-    private connect(object: GObject.Object, signal: string, callback: () => void): void {
-        this.signals.push([object, (object as unknown as { connect(signal: string, callback: () => void): number }).connect(signal, callback)]);
+    private watchWindow(window: Meta.Window): void {
+        if (this.windows.has(window))
+            return;
+        const target = window as unknown as { connect(signal: string, callback: () => void): number };
+        const ids = ['notify::maximized-vertically', 'notify::fullscreen', 'notify::minimized', 'workspace-changed', 'position-changed']
+            .map(signal => target.connect(signal, () => this.syncAttached()));
+        ids.push(window.connect('unmanaged', () => {
+            this.windows.get(window)?.forEach(id => window.disconnect(id));
+            this.windows.delete(window);
+            this.syncAttached();
+        }));
+        this.windows.set(window, ids);
+    }
+
+    /** A window shown on the bar's screen and workspace is maximized (to the top edge) or fullscreen. */
+    private hasMaximizedWindow(): boolean {
+        if (this.overviewOpen)
+            return false;
+        const monitor = Main.layoutManager.primaryIndex;
+        const workspace = global.workspace_manager.get_active_workspace();
+        return global.display.get_tab_list(Meta.TabList.NORMAL_ALL, null).some(window =>
+            !window.minimized && window.get_monitor() === monitor && window.located_on_workspace(workspace)
+            && window.showing_on_its_workspace() && (window.maximized_vertically || window.is_fullscreen()));
+    }
+
+    private syncAttached(): void {
+        const attached = this.hasMaximizedWindow();
+        if (attached === this.attached)
+            return;
+        this.attached = attached;
+        this.settleTo(attached ? 0 : 1);
+    }
+
+    /** Moves the bar from where it is now (part way, if it was moving) to floating or onto the top edge. */
+    private settleTo(target: number): void {
+        this.stopSettling();
+        const from = this.floatAmount;
+        if (from === target || !Main.panel.mapped) {
+            this.floatAmount = target;
+            this.update();
+            return;
+        }
+        const settle = new Clutter.Timeline({ actor: Main.panel, duration: SETTLE_TIME });
+        settle.set_progress_mode(Clutter.AnimationMode.EASE_OUT_QUAD);
+        settle.connect('new-frame', () => {
+            this.floatAmount = from + (target - from) * settle.get_progress();
+            this.update();
+        });
+        settle.connect('stopped', () => {
+            if (this.settle !== settle)
+                return;
+            this.settle = null;
+            this.floatAmount = target;
+            this.update();
+        });
+        this.settle = settle;
+        settle.start();
+    }
+
+    private stopSettling(): void {
+        const settle = this.settle;
+        this.settle = null;
+        settle?.stop();
+    }
+
+    /** Puts this class's part of the actor's inline style back when something replaced the style whole. */
+    private restoreOwnStyle(actor: St.Widget): void {
+        const own = this.own.get(actor);
+        const current = actor.get_style() ?? '';
+        if (own !== undefined && !current.includes(own))
+            actor.set_style(`${current.trim()} ${own}`.trim());
+    }
+
+    private connect(object: GObject.Object, signal: string, callback: (...args: any[]) => void): void {
+        this.signals.push([object, (object as unknown as { connect(signal: string, callback: (...args: any[]) => void): number }).connect(signal, callback)]);
     }
 
     private groups(): St.BoxLayout[] {
@@ -66,6 +186,7 @@ export class TopBar {
     }
 
     private reset(): void {
+        Main.panel.translation_y = 0;
         this.setOwnStyle(Main.panel, '');
         Main.panel.remove_style_class_name(ISLANDS_CLASS);
         for (const group of this.groups()) {
@@ -81,11 +202,12 @@ export class TopBar {
         if (previous !== '' && others.includes(previous))
             others = others.replace(previous, '');
         const next = `${others.trim()} ${style}`.trim();
-        actor.set_style(next === '' ? null : next);
+        // Before the style changes: the change is watched, and puts back what is recorded as this class's.
         if (style === '')
             this.own.delete(actor);
         else
             this.own.set(actor, style);
+        actor.set_style(next === '' ? null : next);
     }
 
     private update(): void {
@@ -98,9 +220,16 @@ export class TopBar {
         const bar: string[] = [];
         if (height !== DEFAULT_HEIGHT)
             bar.push(`height: ${height}px`);
-        // Islands float by themselves: held in from the edges as a floating bar is.
-        if (floating || islands)
-            bar.push(`margin: ${GAP}px ${GAP}px 0 ${GAP}px`, `border-radius: ${radius}px`);
+        // Islands float by themselves: held in from the edges as a floating bar is, unless a window fills the screen.
+        if (floating || islands) {
+            // The room above the bar is where it is going; the bar is drawn where it is on the way.
+            const top = this.attached ? 0 : GAP;
+            const amount = this.floatAmount;
+            const side = (GAP * amount).toFixed(2);
+            if (amount > 0 || top > 0)
+                bar.push(`margin: ${top}px ${side}px 0 ${side}px`, `border-radius: ${(radius * amount).toFixed(2)}px`);
+            Main.panel.translation_y = GAP * amount - top;
+        }
         if (islands) {
             // The bar's own color, as the theme draws it, before it is taken off the bar.
             Main.panel.ensure_style();
