@@ -9,7 +9,11 @@ import { EXTENSION_PREFERENCES_APP, isExtensionPreferencesApp } from '../../mode
  * draw their own colors, so they are left open.
  */
 const RESTART_LIBRARIES = ['libadwaita-1', 'libgtk-4.so', 'libQt6Widgets', 'libQt5Widgets'];
-const SKIPPED_CATEGORIES = new Set(['TerminalEmulator']);
+/** Terminals end what runs in them: one comes back only when it runs nothing but its shells, waiting for a command. */
+const TERMINAL_CATEGORY = 'TerminalEmulator';
+const SHELLS = new Set(['bash', 'zsh', 'fish', 'sh', 'dash', 'ksh', 'mksh', 'tcsh', 'csh', 'nu', 'elvish', 'ion', 'oksh', 'yash']);
+/** What a terminal runs its shells through (Ptyxis's agent): nothing of the user's, as long as it runs only shells. */
+const TERMINAL_HELPERS = new Set(['ptyxis-agent', 'kgx', 'gnome-terminal-', 'kioworker']);
 /** Words in a command line that start an app with no window, to wait in the background (GNOME Software, EasyEffects). */
 const BACKGROUND_OPTIONS = new Set(['--gapplication-service', '--service-mode', '--hide-window', '--background', '--hidden', '--minimized', '--tray', '--daemon']);
 /** Programs that run other programs: a process of one says nothing of which app it is. */
@@ -57,7 +61,8 @@ export interface AppLauncher {
  *
  * Apps are killed rather than asked to close: asking takes seconds for some apps (saving a session, ending helpers)
  * and brings them back after the screen is shown again, so the user is told up front that unsaved work is lost.
- * Terminals are never ended, as that would end what runs in them.
+ * Terminals end what runs in them: one is ended only while it runs nothing but its shells, waiting for a command
+ * (bash saves its history as it ends), and never when a command, a remote session or a program runs in one.
  */
 export class ReopenApps {
     constructor(
@@ -100,6 +105,8 @@ export class ReopenApps {
             if (entry === null || !this.canRestart(entry) || !appWindows.some(window => this.needsRestart(window.pid)))
                 continue;
             const pids = [...new Set(appWindows.map(window => window.pid).filter(pid => pid > 0))].sort((a, b) => a - b);
+            if (this.isTerminal(entry) && (pids.length === 0 || !pids.every(pid => this.isIdleTerminal(pid))))
+                continue;
             relaunches.push({ app, name: entry.name, desktopFile: entry.path, command: entry.command, windows: appWindows, pids, background: false });
         }
         return [...relaunches, ...this.background(shown, new Set(windows.map(window => window.pid)), includePreferences)];
@@ -122,7 +129,8 @@ export class ReopenApps {
                 continue;
             const main = restarting[0]!;
             const entry = main.service ? this.backgroundEntry(app) ?? this.desktopEntries.findByProgram(main.command[0] ?? '') : this.backgroundEntry(app);
-            if (entry === null || shown.has(entry.identifier) || !this.canRestart(entry))
+            // A terminal without a window may still run commands in the background: it is left alone.
+            if (entry === null || shown.has(entry.identifier) || !this.canRestart(entry) || this.isTerminal(entry))
                 continue;
             // A service of its own is started again by systemd, as at login.
             const command = !main.dbusActivated && !main.service && this.startedInBackground(entry, main) ? main.command : [];
@@ -151,8 +159,23 @@ export class ReopenApps {
         return null;
     }
 
+    /** Apps run inside a terminal (Terminal=true) end with it; a terminal itself only when idle (isIdleTerminal). */
     canRestart(entry: DesktopEntry): boolean {
-        return !entry.terminal && !entry.categories.some(category => SKIPPED_CATEGORIES.has(category));
+        return !entry.terminal;
+    }
+
+    isTerminal(entry: DesktopEntry): boolean {
+        return entry.categories.includes(TERMINAL_CATEGORY);
+    }
+
+    /** The terminal runs only shells waiting for a command, and what it runs them through: ending it ends nothing. */
+    isIdleTerminal(pid: number): boolean {
+        const descendants = this.appProcesses.descendants(pid);
+        return descendants.every(process => {
+            if (SHELLS.has(process.name))
+                return !descendants.some(child => child.parent === process.pid);
+            return TERMINAL_HELPERS.has(process.name);
+        });
     }
 
     startedInBackground(entry: DesktopEntry, process: AppProcess): boolean {

@@ -82,6 +82,30 @@ export class AppProcesses {
         return executables.size === 0 ? [] : this.pids().filter(pid => executables.has(this.executable(pid)));
     }
 
+    /** Every process started under this one, its children's children included, by the name the kernel gives it. */
+    descendants(pid: number): { pid: number; name: string; parent: number }[] {
+        const all = this.pids().map(candidate => {
+            const status = this.fileSystem.readText(`${this.processes}/${candidate}/stat`) ?? '';
+            const close = status.lastIndexOf(')');
+            const name = status.slice(status.indexOf('(') + 1, close);
+            const parent = Number(status.slice(close + 1).trim().split(/\s+/)[1] ?? 0);
+            return { pid: candidate, name, parent };
+        });
+        const found: { pid: number; name: string; parent: number }[] = [];
+        const parents = new Set([pid]);
+        for (let grew = true; grew;) {
+            grew = false;
+            for (const process of all) {
+                if (parents.has(process.parent) && !parents.has(process.pid)) {
+                    parents.add(process.pid);
+                    found.push(process);
+                    grew = true;
+                }
+            }
+        }
+        return found;
+    }
+
     libraries(pid: number): string {
         return this.fileSystem.readText(`${this.processes}/${pid}/maps`) ?? '';
     }

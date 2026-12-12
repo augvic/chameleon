@@ -1131,12 +1131,25 @@ const { AppProcesses } = await import(`file://${root}/environment/index.js`);
     processFolder(3, 'libadwaita-1');
     processFolder(4, 'libgtk-3');
     processFolder(6, 'libadwaita-1');
+    // A process under another: what a terminal runs.
+    const childProcess = (pid, name, parent) => files.writeText(`${proc}/${pid}/stat`, `${pid} (${name}) S ${parent} 2 3\n`);
+    childProcess(30, 'bash', 3);
+    childProcess(31, 'cargo', 30);
     {
         const { reopen } = setup({ listed: [window('org.gnome.Nautilus.desktop', 1), window('org.kde.dolphin', 2), window('org.gnome.Console.desktop', 3),
             window('bitwarden.desktop', 4), window('unknown.App', 6)] });
-        same('only apps that need a restart and can come back are offered',
+        same('only apps that need a restart and can come back are offered, and no terminal running a command',
             reopen.candidates().filter(relaunch => !relaunch.background).map(relaunch => [relaunch.app, relaunch.name, relaunch.pids]),
             [['org.gnome.Nautilus.desktop', 'Files', [1]], ['org.kde.dolphin', 'Dolphin', [2]]]);
+    }
+    files.removeTree(`${proc}/31`);
+    processFolder(7, 'libadwaita-1');
+    childProcess(32, 'ptyxis-agent', 7);
+    childProcess(33, 'zsh', 32);
+    {
+        const { reopen } = setup({ listed: [window('org.gnome.Console.desktop', 3), window('org.gnome.Ptyxis.desktop', 7)] });
+        same('terminals whose shells only wait for a command are reopened',
+            reopen.candidates().filter(relaunch => !relaunch.background).map(relaunch => relaunch.app), ['org.gnome.Console.desktop', 'org.gnome.Ptyxis.desktop']);
     }
     files.removeTree(proc);
 
