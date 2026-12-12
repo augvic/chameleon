@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Theme My GNOME\n"
 "Report-Msgid-Bugs-To: https://github.com/augvic/theme-my-gnome/issues\n"
-"POT-Creation-Date: 2026-12-12 00:58-0300\n"
+"POT-Creation-Date: 2026-12-12 01:54-0300\n"
 "PO-Revision-Date: 2026-12-12 12:00-0300\n"
 "Last-Translator: Theme My GNOME contributors\n"
 "Language-Team: Russian\n"
@@ -255,46 +255,54 @@ msgid "Sort the app grid alphabetically and keep your previous arrangement to re
 msgstr "Упорядочить сетку приложений по алфавиту и сохранить прежнее расположение, чтобы потом его восстановить."
 
 #: theme_my_gnome/preferences_window/pages/applications_page/index.ts:22
+msgid "Start the session in the overview"
+msgstr "Начинать сеанс в обзоре"
+
+#: theme_my_gnome/preferences_window/pages/applications_page/index.ts:23
+msgid "Open the overview as you log in, as GNOME does. Off, the desktop shows first."
+msgstr "Открывать обзор при входе, как это делает GNOME. Если выключено, сначала показывается рабочий стол."
+
+#: theme_my_gnome/preferences_window/pages/applications_page/index.ts:30
 msgid "Dash to Dock"
 msgstr "Dash to Dock"
 
-#: theme_my_gnome/preferences_window/pages/applications_page/index.ts:23
+#: theme_my_gnome/preferences_window/pages/applications_page/index.ts:31
 msgid "Keep a dock with favorite and running apps visible on the desktop."
 msgstr "Держать на рабочем столе док с избранными и запущенными приложениями."
 
-#: theme_my_gnome/preferences_window/pages/applications_page/index.ts:29
+#: theme_my_gnome/preferences_window/pages/applications_page/index.ts:37
 msgid "Dock position"
 msgstr "Положение дока"
 
-#: theme_my_gnome/preferences_window/pages/applications_page/index.ts:29
+#: theme_my_gnome/preferences_window/pages/applications_page/index.ts:37
 msgid "Left"
 msgstr "Слева"
 
-#: theme_my_gnome/preferences_window/pages/applications_page/index.ts:29
+#: theme_my_gnome/preferences_window/pages/applications_page/index.ts:37
 msgid "Right"
 msgstr "Справа"
 
-#: theme_my_gnome/preferences_window/pages/applications_page/index.ts:29
+#: theme_my_gnome/preferences_window/pages/applications_page/index.ts:37
 msgid "Bottom"
 msgstr "Снизу"
 
-#: theme_my_gnome/preferences_window/pages/applications_page/index.ts:34
+#: theme_my_gnome/preferences_window/pages/applications_page/index.ts:42
 msgid "Auto-hide"
 msgstr "Автоскрытие"
 
-#: theme_my_gnome/preferences_window/pages/applications_page/index.ts:35
+#: theme_my_gnome/preferences_window/pages/applications_page/index.ts:43
 msgid "Reveal the dock when the pointer reaches the screen edge."
 msgstr "Показывать док, когда указатель доходит до края экрана."
 
-#: theme_my_gnome/preferences_window/pages/applications_page/index.ts:42
+#: theme_my_gnome/preferences_window/pages/applications_page/index.ts:50
 msgid "Icon size"
 msgstr "Размер значков"
 
-#: theme_my_gnome/preferences_window/pages/applications_page/index.ts:50
+#: theme_my_gnome/preferences_window/pages/applications_page/index.ts:58
 msgid "Dock corner radius"
 msgstr "Скругление углов дока"
 
-#: theme_my_gnome/preferences_window/pages/applications_page/index.ts:51
+#: theme_my_gnome/preferences_window/pages/applications_page/index.ts:59
 msgid "Set 0 for square corners."
 msgstr "0 — прямые углы."
 

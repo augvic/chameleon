@@ -18,6 +18,14 @@ export function applicationsPage(context: PageContext): Adw.PreferencesPage {
     alphabetical.connect('notify::active', () => context.draft.edit(appearance => {
         appearance.applications.alphabeticalMenu = alphabetical.active;
     }));
+    const startInOverview = new Adw.SwitchRow({
+        title: _('Start the session in the overview'),
+        subtitle: _('Open the overview as you log in, as GNOME does. Off, the desktop shows first.'),
+        active: context.draft.appearance.applications.startInOverview,
+    });
+    startInOverview.connect('notify::active', () => context.draft.edit(appearance => {
+        appearance.applications.startInOverview = startInOverview.active;
+    }));
     const dock = new Adw.SwitchRow({
         title: _('Dash to Dock'),
         subtitle: _('Keep a dock with favorite and running apps visible on the desktop.'),
@@ -63,6 +71,7 @@ export function applicationsPage(context: PageContext): Adw.PreferencesPage {
     };
     dock.connect('notify::active', setSensitivity);
     group.add(alphabetical);
+    group.add(startInOverview);
     group.add(dock);
     group.add(position);
     group.add(autoHide);
@@ -71,6 +80,7 @@ export function applicationsPage(context: PageContext): Adw.PreferencesPage {
     page.add(group);
     context.draft.connect('changed', () => {
         alphabetical.active = context.draft.appearance.applications.alphabeticalMenu;
+        startInOverview.active = context.draft.appearance.applications.startInOverview;
         dock.active = context.draft.appearance.applications.dashToDock;
         showChoice(position, context.draft.appearance.applications.dockPosition);
         autoHide.active = context.draft.appearance.applications.dockAutoHide;

@@ -88,6 +88,10 @@
       <default>14</default>
       <summary>Corner radius of the native dock</summary>
     </key>
+    <key name="start-in-overview" type="b">
+      <default>false</default>
+      <summary>Whether GNOME's overview opens as the session starts, as GNOME does</summary>
+    </key>
     <key name="top-bar-floating" type="b">
       <default>false</default>
       <summary>Whether the top bar floats clear of the screen's edges</summary>

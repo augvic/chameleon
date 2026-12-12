@@ -11,12 +11,13 @@ const DOCK_POSITION = 'native-dock-position';
 const DOCK_AUTO_HIDE = 'native-dock-auto-hide';
 const DOCK_ICON_SIZE = 'native-dock-icon-size';
 const DOCK_RADIUS = 'native-dock-radius';
+const START_IN_OVERVIEW = 'start-in-overview';
 
 /** App-grid ordering and the native dock, through the Shell's settings and this extension's live controller. */
 export class Applications implements Backend {
     readonly key = 'applications';
     readonly label = 'Applications';
-    readonly description = 'GNOME Shell app-grid order and Theme My GNOME’s native dock.';
+    readonly description = 'GNOME Shell app-grid order, Theme My GNOME’s native dock and whether the session starts in the overview.';
 
     constructor(private readonly settings: SettingsStore, private readonly ownSettings: ExtensionSettingsStore) {}
 
@@ -33,7 +34,7 @@ export class Applications implements Backend {
         const layout = this.settings.get(SHELL, SHELL_LAYOUT);
         if (layout !== null)
             result[`${SHELL}/${SHELL_LAYOUT}`] = layout;
-        for (const key of [ORIGINAL_LAYOUT, NATIVE_DOCK, DOCK_POSITION, DOCK_AUTO_HIDE, DOCK_ICON_SIZE, DOCK_RADIUS]) {
+        for (const key of [ORIGINAL_LAYOUT, NATIVE_DOCK, DOCK_POSITION, DOCK_AUTO_HIDE, DOCK_ICON_SIZE, DOCK_RADIUS, START_IN_OVERVIEW]) {
             const value = this.ownSettings.get(key);
             if (value !== null)
                 result[`${EXTENSION}/${key}`] = value;
@@ -59,6 +60,7 @@ export class Applications implements Backend {
         this.ownSettings.setRaw(DOCK_AUTO_HIDE, String(appearance.applications.dockAutoHide));
         this.ownSettings.setRaw(DOCK_ICON_SIZE, String(appearance.applications.dockIconSize));
         this.ownSettings.setRaw(DOCK_RADIUS, String(appearance.applications.dockRadius));
+        this.ownSettings.setRaw(START_IN_OVERVIEW, String(appearance.applications.startInOverview));
     }
 
     applyAlphabeticalMenu(enabled: boolean): void {

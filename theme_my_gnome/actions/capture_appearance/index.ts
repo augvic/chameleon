@@ -88,6 +88,7 @@ export class CaptureAppearance {
         if (position === 'left' || position === 'right' || position === 'bottom')
             appearance.applications.dockPosition = position;
         appearance.applications.dockAutoHide = this.ownSettings.get('native-dock-auto-hide') === 'true';
+        appearance.applications.startInOverview = this.ownSettings.get('start-in-overview') === 'true';
         const iconSize = Number(this.ownSettings.get('native-dock-icon-size'));
         if (Number.isInteger(iconSize) && iconSize >= 24 && iconSize <= 64)
             appearance.applications.dockIconSize = iconSize;

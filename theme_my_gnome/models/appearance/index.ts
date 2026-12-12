@@ -79,6 +79,8 @@ export interface ApplicationsSettings {
     dockAutoHide: boolean;
     dockIconSize: number;
     dockRadius: number;
+    /** GNOME's overview opens as the session starts, as GNOME does; off, the desktop shows first. */
+    startInOverview: boolean;
 }
 
 /** GNOME Shell's top bar: floating clear of the screen's edges, its corners, its height, and floating islands. */
@@ -143,7 +145,7 @@ export class Appearances {
             windowBorders: { radius: DEFAULT_WINDOW_RADIUS, focused: [], unfocused: [] },
             applications: {
                 alphabeticalMenu: false, dashToDock: false, dockPosition: 'left', dockAutoHide: false,
-                dockIconSize: 48, dockRadius: DEFAULT_DOCK_RADIUS,
+                dockIconSize: 48, dockRadius: DEFAULT_DOCK_RADIUS, startInOverview: false,
             },
             topBar: { floating: false, radius: DEFAULT_TOP_BAR_RADIUS, height: DEFAULT_TOP_BAR_HEIGHT, islands: false },
         };

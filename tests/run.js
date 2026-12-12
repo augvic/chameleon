@@ -79,6 +79,14 @@ check('a top bar taller than allowed is refused', (() => {
 const barSettings = { values: {}, isAvailable: () => true, get(key) { return this.values[key] ?? null; }, setRaw(key, value) { this.values[key] = value; return true; } };
 new backends.TopBar(barSettings).apply(shapedBar);
 check('applying shapes the top bar through the extension\'s settings', eq([barSettings.get('top-bar-floating'), barSettings.get('top-bar-radius'), barSettings.get('top-bar-height'), barSettings.get('top-bar-islands')], ['true', '18', '40', 'true']));
+const overviewFirst = appearances.copy(fresh);
+overviewFirst.applications.startInOverview = true;
+check('starting in the overview is off unless asked, saved with a profile only when on', !fresh.applications.startInOverview
+    && codec.loads(codec.dumps(overviewFirst)).applications.startInOverview && JSON.parse(codec.dumps(overviewFirst)).appearance.applications.start_in_overview === true
+    && !('start_in_overview' in JSON.parse(codec.dumps(fresh)).appearance.applications));
+const appSettings = { values: {}, isAvailable: () => true, get(key) { return this.values[key] ?? null; }, getString() { return null; }, setRaw(key, value) { this.values[key] = value; return true; }, setString(key, value) { this.values[key] = `'${value}'`; return true; } };
+new backends.Applications({ hasKey: () => false, get: () => null, setRaw: () => true }, appSettings).apply(overviewFirst);
+check('applying tells the extension whether the session starts in the overview', appSettings.get('start-in-overview') === 'true');
 check('copies are independent', (() => { const copy = appearances.copy(fresh); copy.fonts.interface.size = 20; return fresh.fonts.interface.size === 11; })());
 const legacy = codec.loads(parity.legacy_profile);
 check('legacy profile reads like Chameleon', eq(JSON.parse(codec.dumps(legacy)).appearance, parity.legacy_dump.appearance),

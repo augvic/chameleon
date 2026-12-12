@@ -193,7 +193,7 @@ function signature(look: Appearance): string {
     return JSON.stringify([
         look.themes.colorScheme, look.icons.theme, look.cursors.theme, look.cursors.size, look.colors.accent.toLowerCase(), look.wallpaper.desktop, look.wallpaper.fit, look.portals.default,
         look.applications.alphabeticalMenu, look.applications.dashToDock, look.applications.dockPosition,
-        look.applications.dockAutoHide, look.applications.dockIconSize, look.applications.dockRadius,
+        look.applications.dockAutoHide, look.applications.dockIconSize, look.applications.dockRadius, look.applications.startInOverview,
         look.topBar.floating, look.topBar.radius, look.topBar.height, look.topBar.islands,
     ]);
 }

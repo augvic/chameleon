@@ -13,7 +13,7 @@ import type { OpenWindow } from './models/index.js';
 import { EXTENSION_PREFERENCES_APP } from './models/open_window/index.js';
 import { Preferences } from './preferences/index.js';
 import { ShellBlurStyle } from './palette/index.js';
-import { NativeDock, OverviewBackdrop, ShellBlur, ShellLauncher, ShellWindows, StShellStyles, TopBar } from './shell_environment/index.js';
+import { NativeDock, OverviewBackdrop, ShellBlur, ShellLauncher, ShellWindows, StartupOverview, StShellStyles, TopBar } from './shell_environment/index.js';
 import { LANGUAGE_KEY, useLanguage } from './translation/index.js';
 import { DBusService, PanelIndicator, ProfileSwitcher, ReopenPrompt, ScreenFade } from './ui/index.js';
 
@@ -27,6 +27,7 @@ interface Runtime {
     readonly blur: ShellBlur;
     readonly dock: NativeDock;
     readonly topBar: TopBar;
+    readonly startupOverview: StartupOverview;
     readonly backdrop: OverviewBackdrop;
     readonly indicator: PanelIndicator;
     readonly shellBaseStyles: StShellStyles;
@@ -47,6 +48,9 @@ export default class ThemeMyGnomeExtension extends Extension {
         const settings = this.getSettings();
         // Texts in the language picked in the settings, or the system's.
         useLanguage(`${this.path}/locale`, settings.get_string(LANGUAGE_KEY));
+        // Before GNOME's start-up animation, which opens the overview unless told otherwise.
+        const startupOverview = new StartupOverview(settings);
+        startupOverview.enable();
         const configuration = new Configuration(Object.fromEntries(GLib.listenv().map(key => [key, GLib.getenv(key) ?? ''])));
         const files = new FileSystem();
         const shellBaseStyles = new StShellStyles();
@@ -87,7 +91,7 @@ export default class ThemeMyGnomeExtension extends Extension {
             indicator.enable();
         });
         this.trackPreferences(windows);
-        this.runtime = { logger, clock, windows, switcher, service, blur, dock, topBar, backdrop, indicator, shellBaseStyles, settings, languageId };
+        this.runtime = { logger, clock, windows, switcher, service, blur, dock, topBar, backdrop, indicator, shellBaseStyles, settings, languageId, startupOverview };
         logger.info('enabled');
     }
 
@@ -139,6 +143,7 @@ export default class ThemeMyGnomeExtension extends Extension {
         this.restorePreferences?.();
         this.restorePreferences = null;
         runtime.settings.disconnect(runtime.languageId);
+        runtime.startupOverview.disable();
         runtime.indicator.disable();
         runtime.dock.disable();
         runtime.shellBaseStyles.clear();

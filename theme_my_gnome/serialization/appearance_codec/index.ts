@@ -61,6 +61,7 @@ export class AppearanceCodec {
                     dock_auto_hide: appearance.applications.dockAutoHide,
                     dock_icon_size: appearance.applications.dockIconSize,
                     ...(appearance.applications.dockRadius === DEFAULT_DOCK_RADIUS ? {} : { dock_radius: appearance.applications.dockRadius }),
+                    ...(appearance.applications.startInOverview ? { start_in_overview: true } : {}),
                 },
                 ...(this.isDefaultTopBar(appearance.topBar) ? {} : {
                     top_bar: {
@@ -137,6 +138,7 @@ export class AppearanceCodec {
             dockAutoHide: this.boolean(data, 'dock_auto_hide', fallback.dockAutoHide),
             dockIconSize: this.dockIconSize(data, fallback.dockIconSize),
             dockRadius: this.dockRadius(data, fallback.dockRadius),
+            startInOverview: this.boolean(data, 'start_in_overview', fallback.startInOverview),
         };
     }
 
