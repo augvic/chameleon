@@ -1444,6 +1444,28 @@ const { AppProcesses } = await import(`file://${root}/environment/index.js`);
     files.removeTree(home);
 }
 
+// ── Interface language ───────────────────────────────────────────────────
+{
+    const translation = await import(`file://${root}/translation/index.js`);
+    same('the languages of the other My GNOME extensions', [...translation.LANGUAGES], ['', 'en', 'pt_BR', 'pt', 'es', 'fr', 'it', 'ru']);
+    const spoken = code => {
+        translation.useLanguage(`${root}/locale`, code);
+        return [translation._('Apply'), translation.ngettext('%s profile', '%s profiles', 1), translation.ngettext('%s profile', '%s profiles', 5)];
+    };
+    same('a language picked is read from its own catalog, plurals included',
+        ['en', 'pt_BR', 'pt', 'es', 'fr', 'it', 'ru'].map(spoken), [
+            ['Apply', '%s profile', '%s profiles'], ['Aplicar', '%s perfil', '%s perfis'], ['Aplicar', '%s perfil', '%s perfis'],
+            ['Aplicar', '%s perfil', '%s perfiles'], ['Appliquer', '%s profil', '%s profils'], ['Applica', '%s profilo', '%s profili'],
+            ['Применить', '%s профиль', '%s профилей'],
+        ]);
+    translation.useLanguage(`${root}/locale`, 'ru');
+    check('Russian takes its few and many forms', translation.ngettext('%s profile', '%s profiles', 3) === '%s профиля' && translation.ngettext('%s profile', '%s profiles', 21) === '%s профиль');
+    const schema = files.readText(`${root}/schemas/org.gnome.shell.extensions.theme-my-gnome.gschema.xml`) ?? '';
+    check('the settings offer every language there is a catalog for', translation.LANGUAGES.filter(code => code !== '' && code !== 'en').every(code => files.isFile(`${root}/locale/${code}/LC_MESSAGES/theme-my-gnome.mo`))
+        && translation.LANGUAGES.every(code => schema.includes(`<choice value="${code}"/>`)));
+    translation.useLanguage(`${root}/locale`, '');
+}
+
 // ── Add-ons ──────────────────────────────────────────────────────────────
 {
     const { PackageInstaller, ExtensionInstaller } = await import(`file://${root}/environment/index.js`);

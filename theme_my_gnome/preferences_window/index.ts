@@ -14,7 +14,7 @@ import * as pages from './pages/index.js';
 import { ShellClient } from './shell_client/index.js';
 import { Thumbnails } from './thumbnails/index.js';
 import { followUserStyle } from './user_style/index.js';
-import { _ } from '../translation/index.js';
+import { _, useLanguage } from '../translation/index.js';
 
 const TAB_ICON_SIZE = 24;
 
@@ -41,6 +41,7 @@ export function fillWindow(window: Adw.PreferencesWindow, root: Composition, log
         draft,
         window,
         toast: message => toasts.add_toast(new Adw.Toast({ title: message, timeout: 4 })),
+        onRebuild: () => {},
         attempt: action => {
             try {
                 return action();
@@ -88,52 +89,73 @@ export function fillWindow(window: Adw.PreferencesWindow, root: Composition, log
         },
     };
 
-    const backups = pages.backupsPage(context, root);
-    refreshBackups = backups.refresh;
-    const all = [
-        pages.colorSchemesPage(context, root), pages.accentPage(context), pages.applicationsPage(context), pages.topBarPage(context), pages.wallpaperPage(context, root, new Thumbnails(GLib.get_user_cache_dir(), pages.THUMBNAIL_WIDTH * 2, pages.THUMBNAIL_HEIGHT * 2)), pages.windowBordersPage(context, root),
-        pages.iconsPage(context, root), pages.cursorsPage(context, root), pages.fontsPage(context), pages.dialogsPage(context, root),
-        pages.profilesPage(context, root), backups.page, pages.settingsPage(context, root),
-    ];
-    const stack = new Adw.ViewStack({ vexpand: true });
-    const tabs = new Gtk.Box({ spacing: 2 });
-    let first: Gtk.ToggleButton | null = null;
-    for (const page of all) {
-        stack.add(page);
-        const button = new Gtk.ToggleButton({ child: new Gtk.Image({ icon_name: page.icon_name, pixel_size: TAB_ICON_SIZE }), tooltip_text: page.title, css_classes: ['flat'] });
-        button.update_property([Gtk.AccessibleProperty.LABEL], [page.title]);
-        if (first !== null)
-            button.set_group(first);
-        first ??= button;
-        button.connect('toggled', () => {
-            if (!button.active)
-                return;
-            stack.visible_child = page;
-            scrollToTop(page);
-        });
-        tabs.append(button);
-    }
-    first!.active = true;
-
-    // Apply sits at the bottom right, held well in from the window's rounded corner: whatever fills the corner
-    // (window borders that square it off) is not drawn over it. Always in the accent color: applying again with
-    // nothing changed fixes what did not take.
-    const apply = new Gtk.Button({ label: _('Apply'), css_classes: ['suggested-action'] });
-    apply.connect('clicked', () => context.apply());
-    const showPending = () => {
-        apply.tooltip_text = draft.pending ? _('Apply the changes') : _('Apply the look again, to fix what did not take');
-    };
-    showPending();
-    draft.connect('changed', showPending);
-    const header = new Adw.HeaderBar({ title_widget: tabs });
-    const view = new Adw.ToolbarView();
-    view.add_top_bar(header);
-    view.add_bottom_bar(actionBar(apply));
-    toasts.child = stack;
-    view.content = toasts;
     // GNOME's preferences app checks the window has a page, and shows its error page (retitling the window) if not.
     window.add(new Adw.PreferencesPage());
-    window.set_content(view);
+    const cleanups: (() => void)[] = [];
+    context.onRebuild = cleanup => cleanups.push(cleanup);
+    /** The pages, their tabs and Apply, in the interface language; the draft and its edits stay as they are. */
+    const build = (shown: number) => {
+        for (const cleanup of cleanups.splice(0))
+            cleanup();
+        draft.disconnectAll();
+        const backups = pages.backupsPage(context, root);
+        refreshBackups = backups.refresh;
+        const all = [
+            pages.colorSchemesPage(context, root), pages.accentPage(context), pages.applicationsPage(context), pages.topBarPage(context), pages.wallpaperPage(context, root, new Thumbnails(GLib.get_user_cache_dir(), pages.THUMBNAIL_WIDTH * 2, pages.THUMBNAIL_HEIGHT * 2)), pages.windowBordersPage(context, root),
+            pages.iconsPage(context, root), pages.cursorsPage(context, root), pages.fontsPage(context), pages.dialogsPage(context, root),
+            pages.profilesPage(context, root), backups.page, pages.settingsPage(context, root),
+        ];
+        const stack = new Adw.ViewStack({ vexpand: true });
+        const tabs = new Gtk.Box({ spacing: 2 });
+        let first: Gtk.ToggleButton | null = null;
+        const buttons: Gtk.ToggleButton[] = [];
+        for (const page of all) {
+            stack.add(page);
+            const button = new Gtk.ToggleButton({ child: new Gtk.Image({ icon_name: page.icon_name, pixel_size: TAB_ICON_SIZE }), tooltip_text: page.title, css_classes: ['flat'] });
+            button.update_property([Gtk.AccessibleProperty.LABEL], [page.title]);
+            if (first !== null)
+                button.set_group(first);
+            first ??= button;
+            button.connect('toggled', () => {
+                if (!button.active)
+                    return;
+                stack.visible_child = page;
+                scrollToTop(page);
+            });
+            tabs.append(button);
+            buttons.push(button);
+        }
+        (buttons[shown] ?? first!).active = true;
+
+        // Apply sits at the bottom right, held well in from the window's rounded corner: whatever fills the corner
+        // (window borders that square it off) is not drawn over it. Always in the accent color: applying again with
+        // nothing changed fixes what did not take.
+        const apply = new Gtk.Button({ label: _('Apply'), css_classes: ['suggested-action'] });
+        apply.connect('clicked', () => context.apply());
+        const showPending = () => {
+            apply.tooltip_text = draft.pending ? _('Apply the changes') : _('Apply the look again, to fix what did not take');
+        };
+        showPending();
+        draft.connect('changed', showPending);
+        const header = new Adw.HeaderBar({ title_widget: tabs });
+        const view = new Adw.ToolbarView();
+        view.add_top_bar(header);
+        view.add_bottom_bar(actionBar(apply));
+        toasts.child = stack;
+        view.content = toasts;
+        window.set_content(view);
+        return all.length - 1;
+    };
+    const settingsTab = build(0);
+    // A new language shows at once: every page is built again in it, the settings page shown, the edits kept.
+    const languageChanged = preferences.connectLanguage(() => {
+        useLanguage(`${directory}/locale`, preferences.language());
+        build(settingsTab);
+    });
+    window.connect('close-request', () => {
+        preferences.disconnect(languageChanged);
+        return false;
+    });
     window.set_default_size(1040, 780);
     // Once the window is up, so the question is not lost behind it.
     const shown = window.connect('map', () => {

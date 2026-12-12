@@ -14,6 +14,20 @@
       <default><![CDATA[['<Super><Alt>p']]]></default>
       <summary>Shortcut that opens the quick switcher</summary>
     </key>
+    <key name="language" type="s">
+      <choices>
+        <choice value=""/>
+        <choice value="en"/>
+        <choice value="pt_BR"/>
+        <choice value="pt"/>
+        <choice value="es"/>
+        <choice value="fr"/>
+        <choice value="it"/>
+        <choice value="ru"/>
+      </choices>
+      <default>''</default>
+      <summary>Interface language ('' follows the system language)</summary>
+    </key>
     <key name="reopen-apps" type="s">
       <choices>
         <choice value="ask"/>

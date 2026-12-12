@@ -7,6 +7,11 @@ import { choiceRow, draftPage } from '../../page_kit/index.js';
 import type { PageContext } from '../../page_kit/index.js';
 import { _, format, N_ } from '../../../translation/index.js';
 
+/** Each interface language named in itself, so everyone finds theirs; the system's first. */
+const LANGUAGE_CHOICES = [
+    ['', N_('System default')], ['en', 'English'], ['pt_BR', 'Português (Brasil)'], ['pt', 'Português (Portugal)'],
+    ['es', 'Español'], ['fr', 'Français'], ['it', 'Italiano'], ['ru', 'Русский'],
+] as const;
 const REOPEN_CHOICES = [['ask', N_('Ask each time')], ['always', N_('Always')], ['never', N_('Never')]] as const;
 
 /**
@@ -43,6 +48,11 @@ function addOnRow(context: PageContext, root: Composition, addOn: AddOn, install
 export function settingsPage(context: PageContext, root: Composition): Adw.PreferencesPage {
     const page = draftPage(context, _('Settings'), 'theme-my-gnome-settings-symbolic');
     const { actions, preferences } = root;
+
+    const language = new Adw.PreferencesGroup({ title: _('Language') });
+    language.add(choiceRow(_('Interface language'), LANGUAGE_CHOICES.map(([value, label]) => [value, value === '' ? _(label) : label] as const), preferences.language(),
+        code => preferences.setLanguage(code), _('Applies right away, here and in the top bar menu')));
+    page.add(language);
 
     const switching = new Adw.PreferencesGroup({ title: _('Quick Switch'), description: _('Press the shortcut to switch profiles, like Alt+Tab; press it again to move on.') });
     const quick = preferences.quickSwitch();

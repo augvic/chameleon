@@ -15,6 +15,8 @@ export interface PageContext {
     /** Runs an action, turning its failure into a toast instead of an exception. */
     attempt<Result>(action: () => Result): Result | undefined;
     readonly window: Gtk.Window;
+    /** Something to undo when the pages are built again (in another language): a signal of the page's, say. */
+    onRebuild(cleanup: () => void): void;
 }
 
 /** A page of the window; applying the draft is the window's own button, always in reach. */

@@ -44,6 +44,12 @@ export class Draft {
         this.emit('changed');
     }
 
+    /** Forgets every listener: the pages they belong to are being built again. */
+    disconnectAll(): void {
+        this.listeners.changed.length = 0;
+        this.listeners.replaced.length = 0;
+    }
+
     connect(signal: 'changed' | 'replaced', listener: Listener): void {
         this.listeners[signal].push(listener);
     }

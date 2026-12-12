@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Theme My GNOME\n"
 "Report-Msgid-Bugs-To: https://github.com/augvic/theme-my-gnome/issues\n"
-"POT-Creation-Date: 2026-12-11 23:06-0300\n"
+"POT-Creation-Date: 2026-12-12 00:58-0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -156,18 +156,18 @@ msgid "Not now"
 msgstr ""
 
 #: theme_my_gnome/preferences_window/add_on_prompt/index.ts:33
-#: theme_my_gnome/preferences_window/pages/settings_page/index.ts:19
+#: theme_my_gnome/preferences_window/pages/settings_page/index.ts:24
 msgid "Install"
 msgstr ""
 
 #: theme_my_gnome/preferences_window/add_on_prompt/index.ts:42
-#: theme_my_gnome/preferences_window/pages/settings_page/index.ts:23
+#: theme_my_gnome/preferences_window/pages/settings_page/index.ts:28
 #, javascript-format
 msgid "Installing %s…"
 msgstr ""
 
 #: theme_my_gnome/preferences_window/add_on_prompt/index.ts:46
-#: theme_my_gnome/preferences_window/pages/settings_page/index.ts:33
+#: theme_my_gnome/preferences_window/pages/settings_page/index.ts:38
 msgid "Add-ons installed. Extensions start at the next login."
 msgstr ""
 
@@ -176,7 +176,7 @@ msgid "Some add-ons were not installed"
 msgstr ""
 
 #: theme_my_gnome/preferences_window/add_on_prompt/index.ts:50
-#: theme_my_gnome/preferences_window/index.ts:79
+#: theme_my_gnome/preferences_window/index.ts:80
 msgid "Close"
 msgstr ""
 
@@ -193,31 +193,31 @@ msgid "Hue"
 msgstr ""
 
 #: theme_my_gnome/preferences_window/index.ts:34
-#: theme_my_gnome/preferences_window/index.ts:198
+#: theme_my_gnome/preferences_window/index.ts:220
 msgid "Custom profile"
 msgstr ""
 
-#: theme_my_gnome/preferences_window/index.ts:65
+#: theme_my_gnome/preferences_window/index.ts:66
 msgid "Nothing was applied"
 msgstr ""
 
-#: theme_my_gnome/preferences_window/index.ts:72
+#: theme_my_gnome/preferences_window/index.ts:73
 msgid "Applied. Apps not reopened show it once they start again."
 msgstr ""
 
-#: theme_my_gnome/preferences_window/index.ts:76
+#: theme_my_gnome/preferences_window/index.ts:77
 msgid "Applied, with problems"
 msgstr ""
 
-#: theme_my_gnome/preferences_window/index.ts:121
+#: theme_my_gnome/preferences_window/index.ts:133
 msgid "Apply"
 msgstr ""
 
-#: theme_my_gnome/preferences_window/index.ts:124
+#: theme_my_gnome/preferences_window/index.ts:136
 msgid "Apply the changes"
 msgstr ""
 
-#: theme_my_gnome/preferences_window/index.ts:124
+#: theme_my_gnome/preferences_window/index.ts:136
 msgid "Apply the look again, to fix what did not take"
 msgstr ""
 
@@ -662,78 +662,94 @@ msgstr ""
 msgid "No profiles saved yet"
 msgstr ""
 
-#: theme_my_gnome/preferences_window/pages/settings_page/index.ts:10
+#: theme_my_gnome/preferences_window/pages/settings_page/index.ts:12
+msgid "System default"
+msgstr ""
+
+#: theme_my_gnome/preferences_window/pages/settings_page/index.ts:15
 msgid "Ask each time"
 msgstr ""
 
-#: theme_my_gnome/preferences_window/pages/settings_page/index.ts:10
+#: theme_my_gnome/preferences_window/pages/settings_page/index.ts:15
 msgid "Always"
 msgstr ""
 
-#: theme_my_gnome/preferences_window/pages/settings_page/index.ts:10
+#: theme_my_gnome/preferences_window/pages/settings_page/index.ts:15
 msgid "Never"
 msgstr ""
 
-#: theme_my_gnome/preferences_window/pages/settings_page/index.ts:18
+#: theme_my_gnome/preferences_window/pages/settings_page/index.ts:23
 msgid "Installed"
 msgstr ""
 
-#: theme_my_gnome/preferences_window/pages/settings_page/index.ts:44
+#: theme_my_gnome/preferences_window/pages/settings_page/index.ts:49
 #: theme_my_gnome/ui/panel_indicator/index.ts:46
 msgid "Settings"
 msgstr ""
 
-#: theme_my_gnome/preferences_window/pages/settings_page/index.ts:47
-msgid "Quick Switch"
+#: theme_my_gnome/preferences_window/pages/settings_page/index.ts:52
+msgid "Language"
 msgstr ""
 
-#: theme_my_gnome/preferences_window/pages/settings_page/index.ts:47
-msgid "Press the shortcut to switch profiles, like Alt+Tab; press it again to move on."
-msgstr ""
-
-#: theme_my_gnome/preferences_window/pages/settings_page/index.ts:49
-msgid "Switch with a shortcut"
-msgstr ""
-
-#: theme_my_gnome/preferences_window/pages/settings_page/index.ts:50
-msgid "Shortcut"
+#: theme_my_gnome/preferences_window/pages/settings_page/index.ts:53
+msgid "Interface language"
 msgstr ""
 
 #: theme_my_gnome/preferences_window/pages/settings_page/index.ts:54
-msgid "That is not a shortcut GNOME understands, such as <Super><Alt>p."
+msgid "Applies right away, here and in the top bar menu"
+msgstr ""
+
+#: theme_my_gnome/preferences_window/pages/settings_page/index.ts:57
+msgid "Quick Switch"
+msgstr ""
+
+#: theme_my_gnome/preferences_window/pages/settings_page/index.ts:57
+msgid "Press the shortcut to switch profiles, like Alt+Tab; press it again to move on."
+msgstr ""
+
+#: theme_my_gnome/preferences_window/pages/settings_page/index.ts:59
+msgid "Switch with a shortcut"
+msgstr ""
+
+#: theme_my_gnome/preferences_window/pages/settings_page/index.ts:60
+msgid "Shortcut"
 msgstr ""
 
 #: theme_my_gnome/preferences_window/pages/settings_page/index.ts:64
+msgid "That is not a shortcut GNOME understands, such as <Super><Alt>p."
+msgstr ""
+
+#: theme_my_gnome/preferences_window/pages/settings_page/index.ts:74
 #: theme_my_gnome/ui/reopen_prompt/index.ts:50
 #: theme_my_gnome/ui/reopen_prompt/index.ts:72
 msgid "Reopen apps"
 msgstr ""
 
-#: theme_my_gnome/preferences_window/pages/settings_page/index.ts:65
+#: theme_my_gnome/preferences_window/pages/settings_page/index.ts:75
 msgid "Apps that only show a new look once they start again"
 msgstr ""
 
-#: theme_my_gnome/preferences_window/pages/settings_page/index.ts:69
+#: theme_my_gnome/preferences_window/pages/settings_page/index.ts:79
 msgid "Login Screen"
 msgstr ""
 
-#: theme_my_gnome/preferences_window/pages/settings_page/index.ts:69
+#: theme_my_gnome/preferences_window/pages/settings_page/index.ts:79
 msgid "The login screen takes the look too, which needs the administrator password."
 msgstr ""
 
-#: theme_my_gnome/preferences_window/pages/settings_page/index.ts:70
+#: theme_my_gnome/preferences_window/pages/settings_page/index.ts:80
 msgid "Update without asking for the password"
 msgstr ""
 
-#: theme_my_gnome/preferences_window/pages/settings_page/index.ts:70
+#: theme_my_gnome/preferences_window/pages/settings_page/index.ts:80
 msgid "Asks for it once, to allow this"
 msgstr ""
 
-#: theme_my_gnome/preferences_window/pages/settings_page/index.ts:81
+#: theme_my_gnome/preferences_window/pages/settings_page/index.ts:91
 msgid "Add-ons"
 msgstr ""
 
-#: theme_my_gnome/preferences_window/pages/settings_page/index.ts:81
+#: theme_my_gnome/preferences_window/pages/settings_page/index.ts:91
 msgid "Extensions made to go with Theme My GNOME, and components it can do more with."
 msgstr ""
 

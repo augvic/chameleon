@@ -1,0 +1,952 @@
+# Portuguese translation of Theme My GNOME.
+# This file is distributed under the same license as the Theme My GNOME package.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Theme My GNOME\n"
+"Report-Msgid-Bugs-To: https://github.com/augvic/theme-my-gnome/issues\n"
+"POT-Creation-Date: 2026-12-12 00:58-0300\n"
+"PO-Revision-Date: 2026-12-12 12:00-0300\n"
+"Last-Translator: Theme My GNOME contributors\n"
+"Language-Team: Portuguese\n"
+"Language: pt\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: theme_my_gnome/actions/migrate_from_chameleon/index.ts:51
+#, javascript-format
+msgid "%s wallpaper"
+msgid_plural "%s wallpapers"
+msgstr[0] "%s imagem de fundo"
+msgstr[1] "%s imagens de fundo"
+
+#: theme_my_gnome/actions/migrate_from_chameleon/index.ts:53
+msgid "settings"
+msgstr "definições"
+
+#: theme_my_gnome/actions/migrate_from_chameleon/index.ts:56
+msgid "Chameleon's switcher shortcut"
+msgstr "o atalho do seletor do Chameleon"
+
+#: theme_my_gnome/actions/migrate_from_chameleon/index.ts:60
+msgid "Chameleon's switcher at login"
+msgstr "o seletor do Chameleon ao iniciar sessão"
+
+#: theme_my_gnome/actions/migrate_from_chameleon/index.ts:63
+msgid "Chameleon's Shell theme"
+msgstr "o tema da Shell do Chameleon"
+
+#: theme_my_gnome/actions/migrate_from_chameleon/index.ts:98
+#, javascript-format
+msgid "%s profile"
+msgid_plural "%s profiles"
+msgstr[0] "%s perfil"
+msgstr[1] "%s perfis"
+
+#: theme_my_gnome/actions/migrate_from_chameleon/index.ts:100
+#, javascript-format
+msgid "%s color scheme"
+msgid_plural "%s color schemes"
+msgstr[0] "%s esquema de cores"
+msgstr[1] "%s esquemas de cores"
+
+#: theme_my_gnome/actions/migrate_from_chameleon/index.ts:102
+#, javascript-format
+msgid "%s backup"
+msgid_plural "%s backups"
+msgstr[0] "%s cópia de segurança"
+msgstr[1] "%s cópias de segurança"
+
+#: theme_my_gnome/actions/migrate_kvantum_schemes/index.ts:54
+#, javascript-format
+msgid "%s Kvantum color scheme"
+msgid_plural "%s Kvantum color schemes"
+msgstr[0] "%s esquema de cores do Kvantum"
+msgstr[1] "%s esquemas de cores do Kvantum"
+
+#: theme_my_gnome/actions/migrate_kvantum_schemes/index.ts:56
+#, javascript-format
+msgid "%s profile pointed at it"
+msgid_plural "%s profiles pointed at them"
+msgstr[0] "%s perfil que apontava para ele"
+msgstr[1] "%s perfis que apontavam para eles"
+
+#: theme_my_gnome/catalog/add_ons/index.ts:13
+msgid "Tiled windows, and window border colors"
+msgstr "Janelas lado a lado, e cores das margens das janelas"
+
+#: theme_my_gnome/catalog/add_ons/index.ts:14
+msgid "A system tray for app icons, their size, gaps and colors"
+msgstr "Uma área de notificação para os ícones das aplicações, com tamanho, espaçamento e cores"
+
+#: theme_my_gnome/catalog/add_ons/index.ts:15
+msgid "A grid of workspaces, and the dash floating over the overview"
+msgstr "Uma grelha de áreas de trabalho, e a dash a flutuar sobre a vista geral"
+
+#: theme_my_gnome/catalog/add_ons/index.ts:40
+msgid "Fontconfig"
+msgstr "Fontconfig"
+
+#: theme_my_gnome/catalog/add_ons/index.ts:40
+msgid "Font cache and font selection on the login screen"
+msgstr "Cache de tipos de letra e escolha de tipos de letra no ecrã de início de sessão"
+
+#: theme_my_gnome/catalog/add_ons/index.ts:41
+msgid "GTK icon cache utility"
+msgstr "Utilitário de cache de ícones GTK"
+
+#: theme_my_gnome/catalog/add_ons/index.ts:41
+msgid "Refresh custom icon themes so GTK apps can find them"
+msgstr "Atualizar os temas de ícones personalizados para que as aplicações GTK os encontrem"
+
+#: theme_my_gnome/catalog/add_ons/index.ts:42
+msgid "CMake"
+msgstr "CMake"
+
+#: theme_my_gnome/catalog/add_ons/index.ts:42
+#: theme_my_gnome/catalog/add_ons/index.ts:43
+msgid "Build Theme My GNOME’s Qt support for installed Qt apps"
+msgstr "Compilar o suporte Qt do Theme My GNOME para as aplicações Qt instaladas"
+
+#: theme_my_gnome/catalog/add_ons/index.ts:43
+msgid "C++ compiler"
+msgstr "Compilador de C++"
+
+#: theme_my_gnome/catalog/add_ons/index.ts:44
+msgid "Qt 6 development files"
+msgstr "Ficheiros de desenvolvimento do Qt 6"
+
+#: theme_my_gnome/catalog/add_ons/index.ts:44
+msgid "Build Theme My GNOME’s Qt support for installed Qt 6 apps"
+msgstr "Compilar o suporte Qt do Theme My GNOME para as aplicações Qt 6 instaladas"
+
+#: theme_my_gnome/catalog/add_ons/index.ts:45
+msgid "Qt 5 development files"
+msgstr "Ficheiros de desenvolvimento do Qt 5"
+
+#: theme_my_gnome/catalog/add_ons/index.ts:45
+msgid "Build Theme My GNOME’s Qt support for installed Qt 5 apps"
+msgstr "Compilar o suporte Qt do Theme My GNOME para as aplicações Qt 5 instaladas"
+
+#: theme_my_gnome/catalog/add_ons/index.ts:46
+msgid "Color schemes on GTK 3 apps, changing their look while they are open"
+msgstr "Esquemas de cores nas aplicações GTK 3, que mudam de aspeto enquanto estão abertas"
+
+#: theme_my_gnome/preferences_window/add_on_prompt/index.ts:23
+#: theme_my_gnome/ui/reopen_prompt/index.ts:58
+msgid "Don't ask again"
+msgstr "Não voltar a perguntar"
+
+#: theme_my_gnome/preferences_window/add_on_prompt/index.ts:28
+msgid "Components and add-ons"
+msgstr "Componentes e extras"
+
+#: theme_my_gnome/preferences_window/add_on_prompt/index.ts:29
+msgid "These missing components enable more Theme My GNOME features. Choose what to install; your system may ask for the administrator password."
+msgstr "Estes componentes em falta ativam mais funções do Theme My GNOME. Escolha o que instalar; o sistema pode pedir a palavra-passe de administrador."
+
+#: theme_my_gnome/preferences_window/add_on_prompt/index.ts:32
+#: theme_my_gnome/ui/reopen_prompt/index.ts:71
+msgid "Not now"
+msgstr "Agora não"
+
+#: theme_my_gnome/preferences_window/add_on_prompt/index.ts:33
+#: theme_my_gnome/preferences_window/pages/settings_page/index.ts:24
+msgid "Install"
+msgstr "Instalar"
+
+#: theme_my_gnome/preferences_window/add_on_prompt/index.ts:42
+#: theme_my_gnome/preferences_window/pages/settings_page/index.ts:28
+#, javascript-format
+msgid "Installing %s…"
+msgstr "A instalar %s…"
+
+#: theme_my_gnome/preferences_window/add_on_prompt/index.ts:46
+#: theme_my_gnome/preferences_window/pages/settings_page/index.ts:38
+msgid "Add-ons installed. Extensions start at the next login."
+msgstr "Extras instalados. As extensões arrancam no próximo início de sessão."
+
+#: theme_my_gnome/preferences_window/add_on_prompt/index.ts:49
+msgid "Some add-ons were not installed"
+msgstr "Alguns extras não foram instalados"
+
+#: theme_my_gnome/preferences_window/add_on_prompt/index.ts:50
+#: theme_my_gnome/preferences_window/index.ts:80
+msgid "Close"
+msgstr "Fechar"
+
+#: theme_my_gnome/preferences_window/color_picker/index.ts:129
+msgid "Hexadecimal: #rrggbb (Enter to apply)"
+msgstr "Hexadecimal: #rrggbb (Enter para aplicar)"
+
+#: theme_my_gnome/preferences_window/color_picker/index.ts:197
+msgid "Hex"
+msgstr "Hex"
+
+#: theme_my_gnome/preferences_window/color_picker/index.ts:202
+msgid "Hue"
+msgstr "Matiz"
+
+#: theme_my_gnome/preferences_window/index.ts:34
+#: theme_my_gnome/preferences_window/index.ts:220
+msgid "Custom profile"
+msgstr "Perfil personalizado"
+
+#: theme_my_gnome/preferences_window/index.ts:66
+msgid "Nothing was applied"
+msgstr "Nada foi aplicado"
+
+#: theme_my_gnome/preferences_window/index.ts:73
+msgid "Applied. Apps not reopened show it once they start again."
+msgstr "Aplicado. As aplicações que não foram reabertas mostram-no quando voltarem a arrancar."
+
+#: theme_my_gnome/preferences_window/index.ts:77
+msgid "Applied, with problems"
+msgstr "Aplicado, com problemas"
+
+#: theme_my_gnome/preferences_window/index.ts:133
+msgid "Apply"
+msgstr "Aplicar"
+
+#: theme_my_gnome/preferences_window/index.ts:136
+msgid "Apply the changes"
+msgstr "Aplicar as alterações"
+
+#: theme_my_gnome/preferences_window/index.ts:136
+msgid "Apply the look again, to fix what did not take"
+msgstr "Aplicar o aspeto outra vez, para corrigir o que não ficou"
+
+#: theme_my_gnome/preferences_window/pages/accent_page/index.ts:11
+#: theme_my_gnome/preferences_window/pages/accent_page/index.ts:12
+msgid "Accent Color"
+msgstr "Cor de destaque"
+
+#: theme_my_gnome/preferences_window/pages/accent_page/index.ts:12
+msgid "Buttons, selections and folder icons use this color in GTK and Qt apps. GNOME Shell uses it directly."
+msgstr "Os botões, as seleções e os ícones das pastas usam esta cor nas aplicações GTK e Qt. A GNOME Shell usa-a diretamente."
+
+#: theme_my_gnome/preferences_window/pages/accent_page/index.ts:16
+msgid "Any color"
+msgstr "Qualquer cor"
+
+#: theme_my_gnome/preferences_window/pages/applications_page/index.ts:11
+#: theme_my_gnome/preferences_window/pages/applications_page/index.ts:12
+msgid "Applications"
+msgstr "Aplicações"
+
+#: theme_my_gnome/preferences_window/pages/applications_page/index.ts:12
+msgid "Choose how GNOME shows your apps."
+msgstr "Escolha como o GNOME mostra as suas aplicações."
+
+#: theme_my_gnome/preferences_window/pages/applications_page/index.ts:14
+msgid "Menu in alphabetical order"
+msgstr "Menu por ordem alfabética"
+
+#: theme_my_gnome/preferences_window/pages/applications_page/index.ts:15
+msgid "Sort the app grid alphabetically and keep your previous arrangement to restore later."
+msgstr "Ordenar a grelha de aplicações alfabeticamente e guardar a organização anterior para a repor mais tarde."
+
+#: theme_my_gnome/preferences_window/pages/applications_page/index.ts:22
+msgid "Dash to Dock"
+msgstr "Dash to Dock"
+
+#: theme_my_gnome/preferences_window/pages/applications_page/index.ts:23
+msgid "Keep a dock with favorite and running apps visible on the desktop."
+msgstr "Manter visível no ambiente de trabalho uma doca com as aplicações favoritas e em execução."
+
+#: theme_my_gnome/preferences_window/pages/applications_page/index.ts:29
+msgid "Dock position"
+msgstr "Posição da doca"
+
+#: theme_my_gnome/preferences_window/pages/applications_page/index.ts:29
+msgid "Left"
+msgstr "Esquerda"
+
+#: theme_my_gnome/preferences_window/pages/applications_page/index.ts:29
+msgid "Right"
+msgstr "Direita"
+
+#: theme_my_gnome/preferences_window/pages/applications_page/index.ts:29
+msgid "Bottom"
+msgstr "Em baixo"
+
+#: theme_my_gnome/preferences_window/pages/applications_page/index.ts:34
+msgid "Auto-hide"
+msgstr "Ocultar automaticamente"
+
+#: theme_my_gnome/preferences_window/pages/applications_page/index.ts:35
+msgid "Reveal the dock when the pointer reaches the screen edge."
+msgstr "Mostrar a doca quando o ponteiro chega à margem do ecrã."
+
+#: theme_my_gnome/preferences_window/pages/applications_page/index.ts:42
+msgid "Icon size"
+msgstr "Tamanho dos ícones"
+
+#: theme_my_gnome/preferences_window/pages/applications_page/index.ts:50
+msgid "Dock corner radius"
+msgstr "Arredondamento dos cantos da doca"
+
+#: theme_my_gnome/preferences_window/pages/applications_page/index.ts:51
+msgid "Set 0 for square corners."
+msgstr "Use 0 para cantos retos."
+
+#: theme_my_gnome/preferences_window/pages/backups_page/index.ts:13
+#: theme_my_gnome/preferences_window/pages/backups_page/index.ts:15
+msgid "Backups"
+msgstr "Cópias de segurança"
+
+#: theme_my_gnome/preferences_window/pages/backups_page/index.ts:15
+msgid "One is taken before each apply; the newest fifteen are kept, and the original always."
+msgstr "É feita uma antes de cada aplicação; guardam-se as quinze mais recentes, e a original sempre."
+
+#: theme_my_gnome/preferences_window/pages/backups_page/index.ts:16
+msgid "Back up now"
+msgstr "Fazer uma cópia agora"
+
+#: theme_my_gnome/preferences_window/pages/backups_page/index.ts:18
+msgid "Saved by hand"
+msgstr "Guardada manualmente"
+
+#: theme_my_gnome/preferences_window/pages/backups_page/index.ts:26
+msgid "Original configuration"
+msgstr "Configuração original"
+
+#: theme_my_gnome/preferences_window/pages/backups_page/index.ts:27
+#: theme_my_gnome/preferences_window/pages/backups_page/index.ts:31
+msgid "Restore"
+msgstr "Repor"
+
+#: theme_my_gnome/preferences_window/pages/backups_page/index.ts:29
+msgid "Restore this backup?"
+msgstr "Repor esta cópia de segurança?"
+
+#: theme_my_gnome/preferences_window/pages/backups_page/index.ts:29
+msgid "Every file and setting it kept is put back. Apps may need to start again to show it."
+msgstr "Todos os ficheiros e definições que guardou são repostos. As aplicações podem ter de voltar a arrancar para o mostrar."
+
+#: theme_my_gnome/preferences_window/pages/backups_page/index.ts:30
+#: theme_my_gnome/ui/reopen_prompt/index.ts:70
+msgid "Cancel"
+msgstr "Cancelar"
+
+#: theme_my_gnome/preferences_window/pages/backups_page/index.ts:38
+msgid "Backup restored"
+msgstr "Cópia de segurança reposta"
+
+#: theme_my_gnome/preferences_window/pages/backups_page/index.ts:45
+#: theme_my_gnome/preferences_window/pages/color_schemes_page/index.ts:63
+#: theme_my_gnome/preferences_window/pages/profiles_page/index.ts:75
+msgid "Delete"
+msgstr "Eliminar"
+
+#: theme_my_gnome/preferences_window/pages/backups_page/index.ts:56
+msgid "No backups yet"
+msgstr "Ainda não há cópias de segurança"
+
+#: theme_my_gnome/preferences_window/pages/color_schemes_page/index.ts:12
+msgid "GNOME"
+msgstr "GNOME"
+
+#: theme_my_gnome/preferences_window/pages/color_schemes_page/index.ts:12
+msgid "KDE color scheme"
+msgstr "Esquema de cores do KDE"
+
+#: theme_my_gnome/preferences_window/pages/color_schemes_page/index.ts:12
+msgid "Your own scheme"
+msgstr "O seu esquema"
+
+#: theme_my_gnome/preferences_window/pages/color_schemes_page/index.ts:16
+msgid "Color Schemes"
+msgstr "Esquemas de cores"
+
+#: theme_my_gnome/preferences_window/pages/color_schemes_page/index.ts:17
+msgid "Color Scheme"
+msgstr "Esquema de cores"
+
+#: theme_my_gnome/preferences_window/pages/color_schemes_page/index.ts:17
+msgid "GTK and Qt apps share it; its background decides light or dark."
+msgstr "As aplicações GTK e Qt partilham-no; o fundo decide entre claro e escuro."
+
+#: theme_my_gnome/preferences_window/pages/color_schemes_page/index.ts:18
+msgid "New color scheme"
+msgstr "Novo esquema de cores"
+
+#: theme_my_gnome/preferences_window/pages/color_schemes_page/index.ts:44
+#: theme_my_gnome/ui/profile_switcher/switcher_popup/index.ts:35
+msgid "Dark"
+msgstr "Escuro"
+
+#: theme_my_gnome/preferences_window/pages/color_schemes_page/index.ts:44
+#: theme_my_gnome/ui/profile_switcher/switcher_popup/index.ts:35
+msgid "Light"
+msgstr "Claro"
+
+#: theme_my_gnome/preferences_window/pages/color_schemes_page/index.ts:44
+msgid "Translucent"
+msgstr "Translúcido"
+
+#: theme_my_gnome/preferences_window/pages/color_schemes_page/index.ts:59
+msgid "Edit"
+msgstr "Editar"
+
+#: theme_my_gnome/preferences_window/pages/color_schemes_page/scheme_editor/index.ts:12
+msgid "Window background"
+msgstr "Fundo da janela"
+
+#: theme_my_gnome/preferences_window/pages/color_schemes_page/scheme_editor/index.ts:12
+msgid "Behind everything in a window"
+msgstr "Por trás de tudo numa janela"
+
+#: theme_my_gnome/preferences_window/pages/color_schemes_page/scheme_editor/index.ts:13
+msgid "Content"
+msgstr "Conteúdo"
+
+#: theme_my_gnome/preferences_window/pages/color_schemes_page/scheme_editor/index.ts:13
+msgid "Lists, text fields and views"
+msgstr "Listas, campos de texto e vistas"
+
+#: theme_my_gnome/preferences_window/pages/color_schemes_page/scheme_editor/index.ts:14
+msgid "Header bars"
+msgstr "Barras de cabeçalho"
+
+#: theme_my_gnome/preferences_window/pages/color_schemes_page/scheme_editor/index.ts:14
+msgid "Title bars and toolbars"
+msgstr "Barras de título e de ferramentas"
+
+#: theme_my_gnome/preferences_window/pages/color_schemes_page/scheme_editor/index.ts:15
+msgid "Text"
+msgstr "Texto"
+
+#: theme_my_gnome/preferences_window/pages/color_schemes_page/scheme_editor/index.ts:15
+msgid "Must stand out against the background"
+msgstr "Tem de se destacar do fundo"
+
+#: theme_my_gnome/preferences_window/pages/color_schemes_page/scheme_editor/index.ts:40
+#: theme_my_gnome/preferences_window/pages/profiles_page/index.ts:16
+msgid "Name"
+msgstr "Nome"
+
+#: theme_my_gnome/preferences_window/pages/color_schemes_page/scheme_editor/index.ts:61
+msgid "Starts with the colors of the scheme chosen here."
+msgstr "Começa com as cores do esquema escolhido aqui."
+
+#: theme_my_gnome/preferences_window/pages/color_schemes_page/scheme_editor/index.ts:64
+msgid "Based on"
+msgstr "Baseado em"
+
+#: theme_my_gnome/preferences_window/pages/color_schemes_page/scheme_editor/index.ts:75
+#: theme_my_gnome/preferences_window/pages/window_borders_page/index.ts:57
+msgid "Colors"
+msgstr "Cores"
+
+#: theme_my_gnome/preferences_window/pages/color_schemes_page/scheme_editor/index.ts:75
+msgid "The accent color is chosen apart, for every scheme."
+msgstr "A cor de destaque escolhe-se à parte, para todos os esquemas."
+
+#: theme_my_gnome/preferences_window/pages/color_schemes_page/scheme_editor/index.ts:87
+msgid "Translucency"
+msgstr "Translucidez"
+
+#: theme_my_gnome/preferences_window/pages/color_schemes_page/scheme_editor/index.ts:87
+msgid "Backgrounds let the desktop show through; text always stays solid."
+msgstr "Os fundos deixam ver o ambiente de trabalho; o texto fica sempre sólido."
+
+#: theme_my_gnome/preferences_window/pages/color_schemes_page/scheme_editor/index.ts:88
+msgid "Opacity"
+msgstr "Opacidade"
+
+#: theme_my_gnome/preferences_window/pages/color_schemes_page/scheme_editor/index.ts:88
+msgid "Blur"
+msgstr "Desfocagem"
+
+#: theme_my_gnome/preferences_window/pages/color_schemes_page/scheme_editor/index.ts:100
+msgid "Reset to the Original Colors"
+msgstr "Voltar às cores originais"
+
+#: theme_my_gnome/preferences_window/pages/color_schemes_page/scheme_editor/index.ts:106
+msgid "New Color Scheme"
+msgstr "Novo esquema de cores"
+
+#: theme_my_gnome/preferences_window/pages/color_schemes_page/scheme_editor/index.ts:106
+msgid "Edit Color Scheme"
+msgstr "Editar o esquema de cores"
+
+#: theme_my_gnome/preferences_window/pages/color_schemes_page/scheme_editor/index.ts:108
+#: theme_my_gnome/preferences_window/pages/profiles_page/index.ts:20
+msgid "Save"
+msgstr "Guardar"
+
+#: theme_my_gnome/preferences_window/pages/cursors_page/index.ts:31
+msgid "Cursors"
+msgstr "Cursores"
+
+#: theme_my_gnome/preferences_window/pages/cursors_page/index.ts:32
+msgid "Cursor"
+msgstr "Cursor"
+
+#: theme_my_gnome/preferences_window/pages/cursors_page/index.ts:32
+msgid "Every app, Qt and Flatpak included, uses the same cursor."
+msgstr "Todas as aplicações, Qt e Flatpak incluídas, usam o mesmo cursor."
+
+#: theme_my_gnome/preferences_window/pages/cursors_page/index.ts:33
+#: theme_my_gnome/preferences_window/pages/cursors_page/index.ts:40
+msgid "Size"
+msgstr "Tamanho"
+
+#: theme_my_gnome/preferences_window/pages/dialogs_page/index.ts:10
+msgid "Dialogs"
+msgstr "Diálogos"
+
+#: theme_my_gnome/preferences_window/pages/dialogs_page/index.ts:11
+msgid "File Dialogs"
+msgstr "Diálogos de ficheiros"
+
+#: theme_my_gnome/preferences_window/pages/dialogs_page/index.ts:11
+msgid "Apps that ask the desktop for their open and save dialogs, Flatpaks included, get them from here."
+msgstr "As aplicações que pedem ao ambiente de trabalho os diálogos de abrir e guardar, Flatpaks incluídos, recebem-nos daqui."
+
+#: theme_my_gnome/preferences_window/pages/fonts_page/index.ts:13
+msgid "Interface"
+msgstr "Interface"
+
+#: theme_my_gnome/preferences_window/pages/fonts_page/index.ts:13
+msgid "Documents"
+msgstr "Documentos"
+
+#: theme_my_gnome/preferences_window/pages/fonts_page/index.ts:13
+msgid "Monospace"
+msgstr "Monoespaçado"
+
+#: theme_my_gnome/preferences_window/pages/fonts_page/index.ts:13
+msgid "Window titles"
+msgstr "Títulos das janelas"
+
+#: theme_my_gnome/preferences_window/pages/fonts_page/index.ts:16
+#: theme_my_gnome/preferences_window/pages/fonts_page/index.ts:17
+msgid "None"
+msgstr "Nenhum"
+
+#: theme_my_gnome/preferences_window/pages/fonts_page/index.ts:16
+msgid "Standard (grayscale)"
+msgstr "Padrão (tons de cinzento)"
+
+#: theme_my_gnome/preferences_window/pages/fonts_page/index.ts:16
+msgid "Subpixel (for LCD screens)"
+msgstr "Subpíxel (para ecrãs LCD)"
+
+#: theme_my_gnome/preferences_window/pages/fonts_page/index.ts:17
+msgid "Slight"
+msgstr "Ligeiro"
+
+#: theme_my_gnome/preferences_window/pages/fonts_page/index.ts:17
+msgid "Medium"
+msgstr "Médio"
+
+#: theme_my_gnome/preferences_window/pages/fonts_page/index.ts:17
+msgid "Full"
+msgstr "Completo"
+
+#: theme_my_gnome/preferences_window/pages/fonts_page/index.ts:38
+#: theme_my_gnome/preferences_window/pages/fonts_page/index.ts:45
+msgid "Fonts"
+msgstr "Tipos de letra"
+
+#: theme_my_gnome/preferences_window/pages/fonts_page/index.ts:45
+msgid "GTK, Qt and GNOME Shell use them alike."
+msgstr "O GTK, o Qt e a GNOME Shell usam-nos da mesma forma."
+
+#: theme_my_gnome/preferences_window/pages/fonts_page/index.ts:53
+msgid "Text scaling"
+msgstr "Escala do texto"
+
+#: theme_my_gnome/preferences_window/pages/fonts_page/index.ts:58
+msgid "Rendering"
+msgstr "Renderização"
+
+#: theme_my_gnome/preferences_window/pages/fonts_page/index.ts:59
+msgid "Smoothing"
+msgstr "Suavização"
+
+#: theme_my_gnome/preferences_window/pages/fonts_page/index.ts:62
+msgid "Hinting"
+msgstr "Hinting"
+
+#: theme_my_gnome/preferences_window/pages/fonts_page/index.ts:65
+msgid "Terminals"
+msgstr "Terminais"
+
+#: theme_my_gnome/preferences_window/pages/fonts_page/index.ts:65
+msgid "Terminals that keep their own font settings. Off leaves a terminal as it is."
+msgstr "Terminais que guardam as suas próprias definições de tipo de letra. Desligado deixa o terminal como está."
+
+#: theme_my_gnome/preferences_window/pages/fonts_page/index.ts:69
+msgid "Font"
+msgstr "Tipo de letra"
+
+#: theme_my_gnome/preferences_window/pages/icons_page/index.ts:28
+msgid "Icons"
+msgstr "Ícones"
+
+#: theme_my_gnome/preferences_window/pages/icons_page/index.ts:29
+msgid "Icon Theme"
+msgstr "Tema de ícones"
+
+#: theme_my_gnome/preferences_window/pages/icons_page/index.ts:29
+msgid "The light or dark version follows the color scheme; folders take the accent color."
+msgstr "A versão clara ou escura acompanha o esquema de cores; as pastas usam a cor de destaque."
+
+#: theme_my_gnome/preferences_window/pages/profiles_page/index.ts:12
+msgid "Profiles"
+msgstr "Perfis"
+
+#: theme_my_gnome/preferences_window/pages/profiles_page/index.ts:15
+msgid "This Look"
+msgstr "Este aspeto"
+
+#: theme_my_gnome/preferences_window/pages/profiles_page/index.ts:15
+msgid "Save it to switch to it later with the shortcut."
+msgstr "Guarde-o para mudar para ele mais tarde com o atalho."
+
+#: theme_my_gnome/preferences_window/pages/profiles_page/index.ts:26
+#, javascript-format
+msgid "Saved “%s”"
+msgstr "“%s” guardado"
+
+#: theme_my_gnome/preferences_window/pages/profiles_page/index.ts:32
+msgid "Read the Current System"
+msgstr "Ler o sistema atual"
+
+#: theme_my_gnome/preferences_window/pages/profiles_page/index.ts:37
+msgid "Loaded what the system uses now"
+msgstr "Carregado o que o sistema usa agora"
+
+#: theme_my_gnome/preferences_window/pages/profiles_page/index.ts:43
+msgid "Saved Profiles"
+msgstr "Perfis guardados"
+
+#: theme_my_gnome/preferences_window/pages/profiles_page/index.ts:44
+msgid "Import a profile"
+msgstr "Importar um perfil"
+
+#: theme_my_gnome/preferences_window/pages/profiles_page/index.ts:45
+msgid "Import a Profile"
+msgstr "Importar um perfil"
+
+#: theme_my_gnome/preferences_window/pages/profiles_page/index.ts:58
+msgid "In use"
+msgstr "Em uso"
+
+#: theme_my_gnome/preferences_window/pages/profiles_page/index.ts:60
+msgid "Load to edit or apply"
+msgstr "Carregar para editar ou aplicar"
+
+#: theme_my_gnome/preferences_window/pages/profiles_page/index.ts:65
+msgid "Export"
+msgstr "Exportar"
+
+#: theme_my_gnome/preferences_window/pages/profiles_page/index.ts:65
+msgid "Export the Profile"
+msgstr "Exportar o perfil"
+
+#: theme_my_gnome/preferences_window/pages/profiles_page/index.ts:70
+#, javascript-format
+msgid "Exported “%s”"
+msgstr "“%s” exportado"
+
+#: theme_my_gnome/preferences_window/pages/profiles_page/index.ts:89
+msgid "No profiles saved yet"
+msgstr "Ainda não há perfis guardados"
+
+#: theme_my_gnome/preferences_window/pages/settings_page/index.ts:12
+msgid "System default"
+msgstr "Predefinição do sistema"
+
+#: theme_my_gnome/preferences_window/pages/settings_page/index.ts:15
+msgid "Ask each time"
+msgstr "Perguntar sempre"
+
+#: theme_my_gnome/preferences_window/pages/settings_page/index.ts:15
+msgid "Always"
+msgstr "Sempre"
+
+#: theme_my_gnome/preferences_window/pages/settings_page/index.ts:15
+msgid "Never"
+msgstr "Nunca"
+
+#: theme_my_gnome/preferences_window/pages/settings_page/index.ts:23
+msgid "Installed"
+msgstr "Instalado"
+
+#: theme_my_gnome/preferences_window/pages/settings_page/index.ts:49
+#: theme_my_gnome/ui/panel_indicator/index.ts:46
+msgid "Settings"
+msgstr "Definições"
+
+#: theme_my_gnome/preferences_window/pages/settings_page/index.ts:52
+msgid "Language"
+msgstr "Idioma"
+
+#: theme_my_gnome/preferences_window/pages/settings_page/index.ts:53
+msgid "Interface language"
+msgstr "Idioma da interface"
+
+#: theme_my_gnome/preferences_window/pages/settings_page/index.ts:54
+msgid "Applies right away, here and in the top bar menu"
+msgstr "Aplica-se de imediato, aqui e no menu da barra superior"
+
+#: theme_my_gnome/preferences_window/pages/settings_page/index.ts:57
+msgid "Quick Switch"
+msgstr "Troca rápida"
+
+#: theme_my_gnome/preferences_window/pages/settings_page/index.ts:57
+msgid "Press the shortcut to switch profiles, like Alt+Tab; press it again to move on."
+msgstr "Prima o atalho para mudar de perfil, como Alt+Tab; prima-o de novo para avançar."
+
+#: theme_my_gnome/preferences_window/pages/settings_page/index.ts:59
+msgid "Switch with a shortcut"
+msgstr "Mudar com um atalho"
+
+#: theme_my_gnome/preferences_window/pages/settings_page/index.ts:60
+msgid "Shortcut"
+msgstr "Atalho"
+
+#: theme_my_gnome/preferences_window/pages/settings_page/index.ts:64
+msgid "That is not a shortcut GNOME understands, such as <Super><Alt>p."
+msgstr "Esse não é um atalho que o GNOME entenda, como <Super><Alt>p."
+
+#: theme_my_gnome/preferences_window/pages/settings_page/index.ts:74
+#: theme_my_gnome/ui/reopen_prompt/index.ts:50
+#: theme_my_gnome/ui/reopen_prompt/index.ts:72
+msgid "Reopen apps"
+msgstr "Reabrir aplicações"
+
+#: theme_my_gnome/preferences_window/pages/settings_page/index.ts:75
+msgid "Apps that only show a new look once they start again"
+msgstr "Aplicações que só mostram um aspeto novo quando voltam a arrancar"
+
+#: theme_my_gnome/preferences_window/pages/settings_page/index.ts:79
+msgid "Login Screen"
+msgstr "Ecrã de início de sessão"
+
+#: theme_my_gnome/preferences_window/pages/settings_page/index.ts:79
+msgid "The login screen takes the look too, which needs the administrator password."
+msgstr "O ecrã de início de sessão também recebe o aspeto, o que pede a palavra-passe de administrador."
+
+#: theme_my_gnome/preferences_window/pages/settings_page/index.ts:80
+msgid "Update without asking for the password"
+msgstr "Atualizar sem pedir a palavra-passe"
+
+#: theme_my_gnome/preferences_window/pages/settings_page/index.ts:80
+msgid "Asks for it once, to allow this"
+msgstr "Pede-a uma vez, para o permitir"
+
+#: theme_my_gnome/preferences_window/pages/settings_page/index.ts:91
+msgid "Add-ons"
+msgstr "Extras"
+
+#: theme_my_gnome/preferences_window/pages/settings_page/index.ts:91
+msgid "Extensions made to go with Theme My GNOME, and components it can do more with."
+msgstr "Extensões feitas para acompanhar o Theme My GNOME, e componentes com que ele faz mais."
+
+#: theme_my_gnome/preferences_window/pages/top_bar_page/index.ts:11
+#: theme_my_gnome/preferences_window/pages/top_bar_page/index.ts:12
+msgid "Top Bar"
+msgstr "Barra superior"
+
+#: theme_my_gnome/preferences_window/pages/top_bar_page/index.ts:12
+msgid "Choose how GNOME’s top bar looks."
+msgstr "Escolha o aspeto da barra superior do GNOME."
+
+#: theme_my_gnome/preferences_window/pages/top_bar_page/index.ts:15
+msgid "Floating"
+msgstr "Flutuante"
+
+#: theme_my_gnome/preferences_window/pages/top_bar_page/index.ts:16
+msgid "Hold the bar in from the screen’s edges, with rounded corners."
+msgstr "Afastar a barra das margens do ecrã, com cantos arredondados."
+
+#: theme_my_gnome/preferences_window/pages/top_bar_page/index.ts:23
+msgid "Floating islands"
+msgstr "Ilhas flutuantes"
+
+#: theme_my_gnome/preferences_window/pages/top_bar_page/index.ts:24
+msgid "Draw the background only behind Activities, the clock and the status icons, held in from the screen’s edges."
+msgstr "Desenhar o fundo só atrás de Atividades, do relógio e dos ícones de estado, afastados das margens do ecrã."
+
+#: theme_my_gnome/preferences_window/pages/top_bar_page/index.ts:31
+msgid "Corner radius"
+msgstr "Arredondamento dos cantos"
+
+#: theme_my_gnome/preferences_window/pages/top_bar_page/index.ts:32
+msgid "For the floating bar or its islands. Set 0 for square corners."
+msgstr "Para a barra flutuante ou as suas ilhas. Use 0 para cantos retos."
+
+#: theme_my_gnome/preferences_window/pages/top_bar_page/index.ts:40
+msgid "Height"
+msgstr "Altura"
+
+#: theme_my_gnome/preferences_window/pages/top_bar_page/index.ts:41
+msgid "How tall the bar is, in pixels."
+msgstr "A altura da barra, em píxeis."
+
+#: theme_my_gnome/preferences_window/pages/wallpaper_page/index.ts:16
+msgid "Fill the screen"
+msgstr "Preencher o ecrã"
+
+#: theme_my_gnome/preferences_window/pages/wallpaper_page/index.ts:16
+msgid "Fit inside"
+msgstr "Ajustar ao ecrã"
+
+#: theme_my_gnome/preferences_window/pages/wallpaper_page/index.ts:16
+msgid "Stretch"
+msgstr "Esticar"
+
+#: theme_my_gnome/preferences_window/pages/wallpaper_page/index.ts:16
+msgid "Center"
+msgstr "Centrar"
+
+#: theme_my_gnome/preferences_window/pages/wallpaper_page/index.ts:16
+msgid "Tile"
+msgstr "Mosaico"
+
+#: theme_my_gnome/preferences_window/pages/wallpaper_page/index.ts:16
+msgid "Span all screens"
+msgstr "Estender por todos os ecrãs"
+
+#: theme_my_gnome/preferences_window/pages/wallpaper_page/index.ts:20
+msgid "Wallpaper"
+msgstr "Imagem de fundo"
+
+#: theme_my_gnome/preferences_window/pages/wallpaper_page/index.ts:21
+msgid "Desktop"
+msgstr "Ambiente de trabalho"
+
+#: theme_my_gnome/preferences_window/pages/wallpaper_page/index.ts:21
+msgid "Pictures you add are kept with Theme My GNOME, so moving the original changes nothing."
+msgstr "As imagens que adiciona ficam guardadas com o Theme My GNOME, por isso mover a original não muda nada."
+
+#: theme_my_gnome/preferences_window/pages/wallpaper_page/index.ts:22
+msgid "Add a picture"
+msgstr "Adicionar uma imagem"
+
+#: theme_my_gnome/preferences_window/pages/wallpaper_page/index.ts:63
+msgid "Pictures"
+msgstr "Imagens"
+
+#: theme_my_gnome/preferences_window/pages/wallpaper_page/index.ts:67
+msgid "Add a Picture"
+msgstr "Adicionar uma imagem"
+
+#: theme_my_gnome/preferences_window/pages/wallpaper_page/index.ts:83
+msgid "Picture fit"
+msgstr "Ajuste da imagem"
+
+#: theme_my_gnome/preferences_window/pages/wallpaper_page/index.ts:87
+msgid "Lock screen uses the same picture"
+msgstr "O ecrã de bloqueio usa a mesma imagem"
+
+#: theme_my_gnome/preferences_window/pages/wallpaper_page/index.ts:88
+msgid "Lock screen picture"
+msgstr "Imagem do ecrã de bloqueio"
+
+#: theme_my_gnome/preferences_window/pages/wallpaper_page/index.ts:89
+msgid "Choose…"
+msgstr "Escolher…"
+
+#: theme_my_gnome/preferences_window/pages/wallpaper_page/index.ts:100
+msgid "Lock Screen Picture"
+msgstr "Imagem do ecrã de bloqueio"
+
+#: theme_my_gnome/preferences_window/pages/window_borders_page/index.ts:15
+#: theme_my_gnome/preferences_window/pages/window_borders_page/index.ts:42
+msgid "Window Borders"
+msgstr "Margens das janelas"
+
+#: theme_my_gnome/preferences_window/pages/window_borders_page/index.ts:17
+msgid "Window Corners"
+msgstr "Cantos das janelas"
+
+#: theme_my_gnome/preferences_window/pages/window_borders_page/index.ts:18
+msgid "Set the app window rounding in pixels (0 = square). The value is sent to Tile My GNOME, which applies it."
+msgstr "Defina o arredondamento das janelas em píxeis (0 = retos). O valor é enviado ao Tile My GNOME, que o aplica."
+
+#: theme_my_gnome/preferences_window/pages/window_borders_page/index.ts:21
+msgid "Window rounding"
+msgstr "Arredondamento das janelas"
+
+#: theme_my_gnome/preferences_window/pages/window_borders_page/index.ts:42
+msgid "Install Tile My GNOME to apply window rounding and draw colored borders."
+msgstr "Instale o Tile My GNOME para aplicar o arredondamento das janelas e desenhar margens coloridas."
+
+#: theme_my_gnome/preferences_window/pages/window_borders_page/index.ts:45
+msgid "Focused window"
+msgstr "Janela em foco"
+
+#: theme_my_gnome/preferences_window/pages/window_borders_page/index.ts:45
+msgid "The window you are typing in."
+msgstr "A janela em que está a escrever."
+
+#: theme_my_gnome/preferences_window/pages/window_borders_page/index.ts:45
+msgid "Other windows"
+msgstr "Outras janelas"
+
+#: theme_my_gnome/preferences_window/pages/window_borders_page/index.ts:45
+msgid "Every window that is not focused."
+msgstr "Todas as janelas que não estão em foco."
+
+#: theme_my_gnome/preferences_window/pages/window_borders_page/index.ts:55
+msgid "Use the accent color"
+msgstr "Usar a cor de destaque"
+
+#: theme_my_gnome/preferences_window/pages/window_borders_page/index.ts:57
+msgid "Several colors make a gradient"
+msgstr "Várias cores formam um gradiente"
+
+#: theme_my_gnome/preferences_window/pages/window_borders_page/index.ts:72
+msgid "Border color"
+msgstr "Cor da margem"
+
+#: theme_my_gnome/preferences_window/pages/window_borders_page/index.ts:79
+msgid "Remove the last color"
+msgstr "Remover a última cor"
+
+#: theme_my_gnome/preferences_window/pages/window_borders_page/index.ts:84
+msgid "Add a color"
+msgstr "Adicionar uma cor"
+
+#: theme_my_gnome/preferences_window/shell_client/index.ts:23
+msgid "Theme My GNOME is not running in GNOME Shell. Log out and back in after installing it."
+msgstr "O Theme My GNOME não está a correr na GNOME Shell. Termine a sessão e volte a entrar depois de o instalar."
+
+#: theme_my_gnome/ui/panel_indicator/index.ts:29
+msgid "Switch Profile…"
+msgstr "Mudar de perfil…"
+
+#: theme_my_gnome/ui/profile_switcher/index.ts:87
+#, javascript-format
+msgid "Taken over from Chameleon: %s."
+msgstr "Trazido do Chameleon: %s."
+
+#: theme_my_gnome/ui/profile_switcher/index.ts:91
+#, javascript-format
+msgid "Kvantum is no longer needed. Its colors are now Theme My GNOME schemes: %s."
+msgstr "O Kvantum já não é necessário. As cores dele são agora esquemas do Theme My GNOME: %s."
+
+#: theme_my_gnome/ui/profile_switcher/index.ts:182
+msgid "Save at least two profiles to switch between them."
+msgstr "Guarde pelo menos dois perfis para alternar entre eles."
+
+#: theme_my_gnome/ui/profile_switcher/index.ts:239
+#, javascript-format
+msgid "Could not read the profile %s."
+msgstr "Não foi possível ler o perfil %s."
+
+#: theme_my_gnome/ui/reopen_prompt/index.ts:51
+msgid "These open apps show the new look only once they start again. Theme My GNOME can close them and open them again where they were:"
+msgstr "Estas aplicações abertas só mostram o novo aspeto quando voltam a arrancar. O Theme My GNOME pode fechá-las e voltar a abri-las onde estavam:"
+
+#: theme_my_gnome/ui/reopen_prompt/index.ts:55
+msgid "They are closed at once, so save any unsaved work in them first. Apps that do not restore what they showed open on their start page."
+msgstr "São fechadas de imediato, por isso guarde antes o trabalho por guardar. As aplicações que não repõem o que mostravam abrem na página inicial."

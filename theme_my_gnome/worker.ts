@@ -8,6 +8,7 @@ import { compose, extensionSettings } from './composition/index.js';
 import type { Composition } from './composition/index.js';
 import type { ProfileSummary, WorkerReplies, WorkerRequest } from './environment/index.js';
 import { Logger } from './logger/index.js';
+import { LANGUAGE_KEY, useLanguage } from './translation/index.js';
 import type { Appearance, BackendResult } from './models/index.js';
 
 const outcome = (result: BackendResult) => ({ target: result.target, label: result.label, succeeded: result.succeeded, message: result.message });
@@ -106,8 +107,10 @@ try {
     const directory = GLib.path_get_dirname(GLib.filename_from_uri(import.meta.url)[0]);
     // What the worker reports is shown to the user, so it speaks their language too.
     Gettext.bindtextdomain('theme-my-gnome', `${directory}/locale`);
+    const settings = extensionSettings(directory);
+    useLanguage(`${directory}/locale`, settings.get_string(LANGUAGE_KEY));
     const request = JSON.parse(System.programArgs[0] ?? '') as WorkerRequest;
-    const root = compose(directory, extensionSettings(directory), new Logger('theme-my-gnome-worker'));
+    const root = compose(directory, settings, new Logger('theme-my-gnome-worker'));
     print(JSON.stringify({ ok: true, value: answer(root, request) }));
 } catch (error) {
     printerr(error instanceof Error ? `${error.message}\n${error.stack ?? ''}` : String(error));

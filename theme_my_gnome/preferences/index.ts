@@ -15,6 +15,24 @@ export class Preferences {
         this.settings.set_string('current-profile', path);
     }
 
+    /** The interface language picked: '' for the system's. */
+    language(): string {
+        return this.settings.get_string('language');
+    }
+
+    setLanguage(code: string): void {
+        this.settings.set_string('language', code);
+    }
+
+    /** Calls back once the interface language changed. */
+    connectLanguage(changed: () => void): number {
+        return this.settings.connect('changed::language', () => changed());
+    }
+
+    disconnect(id: number): void {
+        this.settings.disconnect(id);
+    }
+
     /** Calls back whenever another profile becomes the one in use. */
     connectCurrentProfile(changed: () => void): number {
         return this.settings.connect('changed::current-profile', () => changed());

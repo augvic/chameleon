@@ -94,6 +94,7 @@ export function profilesPage(context: PageContext, root: Composition): Adw.Prefe
         name.text = context.draft.appearance.name;
         refresh();
     });
-    preferences.connectCurrentProfile(refresh);
+    const profileChanged = preferences.connectCurrentProfile(refresh);
+    context.onRebuild(() => preferences.disconnect(profileChanged));
     return page;
 }

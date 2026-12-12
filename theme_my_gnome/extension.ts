@@ -14,6 +14,7 @@ import { EXTENSION_PREFERENCES_APP } from './models/open_window/index.js';
 import { Preferences } from './preferences/index.js';
 import { ShellBlurStyle } from './palette/index.js';
 import { NativeDock, OverviewBackdrop, ShellBlur, ShellLauncher, ShellWindows, StShellStyles, TopBar } from './shell_environment/index.js';
+import { LANGUAGE_KEY, useLanguage } from './translation/index.js';
 import { DBusService, PanelIndicator, ProfileSwitcher, ReopenPrompt, ScreenFade } from './ui/index.js';
 
 /** Everything `enable()` builds, kept so `disable()` can take it apart in reverse. */
@@ -29,6 +30,8 @@ interface Runtime {
     readonly backdrop: OverviewBackdrop;
     readonly indicator: PanelIndicator;
     readonly shellBaseStyles: StShellStyles;
+    readonly settings: Gio.Settings;
+    readonly languageId: number;
 }
 
 /**
@@ -42,6 +45,8 @@ export default class ThemeMyGnomeExtension extends Extension {
     override enable(): void {
         const logger = new Logger('theme-my-gnome');
         const settings = this.getSettings();
+        // Texts in the language picked in the settings, or the system's.
+        useLanguage(`${this.path}/locale`, settings.get_string(LANGUAGE_KEY));
         const configuration = new Configuration(Object.fromEntries(GLib.listenv().map(key => [key, GLib.getenv(key) ?? ''])));
         const files = new FileSystem();
         const shellBaseStyles = new StShellStyles();
@@ -75,8 +80,14 @@ export default class ThemeMyGnomeExtension extends Extension {
         worker.run({ command: 'build-qt-theme' })
             .then(({ built }) => built && logger.info('rebuilt the Qt library for the installed Qt'))
             .catch(error => logger.error('The Qt library could not be built', error));
+        // A new language shows at once in the top bar's menu; the switcher and prompts are built each time they show.
+        const languageId = settings.connect(`changed::${LANGUAGE_KEY}`, () => {
+            useLanguage(`${this.path}/locale`, settings.get_string(LANGUAGE_KEY));
+            indicator.disable();
+            indicator.enable();
+        });
         this.trackPreferences(windows);
-        this.runtime = { logger, clock, windows, switcher, service, blur, dock, topBar, backdrop, indicator, shellBaseStyles };
+        this.runtime = { logger, clock, windows, switcher, service, blur, dock, topBar, backdrop, indicator, shellBaseStyles, settings, languageId };
         logger.info('enabled');
     }
 
@@ -127,6 +138,7 @@ export default class ThemeMyGnomeExtension extends Extension {
             return;
         this.restorePreferences?.();
         this.restorePreferences = null;
+        runtime.settings.disconnect(runtime.languageId);
         runtime.indicator.disable();
         runtime.dock.disable();
         runtime.shellBaseStyles.clear();

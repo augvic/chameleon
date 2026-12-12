@@ -46,7 +46,7 @@ schemes, backups and settings.
 | 🌫️ | **Blur** | Its own blur, in place of Blur my Shell: wherever a translucent scheme lets the desktop show through (app windows and their menus, dropdowns and tooltips, the top bar, menus, docks, dialogs, popups and app grid), smooth at any strength and redrawn whole as what is behind it moves. Dialogs libadwaita draws inside their window, where nothing can be blurred, stay solid. |
 | ⚡ | **Quick switch** | A shortcut (Super+Alt+P by default) shows your profiles like Alt+Tab. Switching fades the screen to black, applies, reopens the apps that need it where they were, and fades back onto the finished look. |
 | 💾 | **Profiles and backups** | Save, load, import and export complete looks; restore any backup. |
-| 🌍 | **Translations** | English and Brazilian Portuguese. |
+| 🌍 | **Translations** | English, Portuguese (Brazil and Portugal), Spanish, French, Italian and Russian, following the system or picked in the settings. |
 
 ## 🧠 How it stays coherent
 
