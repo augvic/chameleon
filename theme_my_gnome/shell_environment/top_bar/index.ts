@@ -40,9 +40,10 @@ interface PanelGroups {
  * this one's part is put back whenever it goes missing.
  *
  * A floating bar (or its islands) goes back to the screen's top edge while a window on the bar's screen is maximized
- * or fullscreen, and floats again once none is, as on the desktop the overview leaves. It moves there smoothly: the
- * room it takes from the windows changes at once (maximized windows fit it), and the bar slides into it, its sides and
- * corners narrowing or growing on the way.
+ * or fullscreen, and floats again once none is, as on the desktop the overview leaves, keeping its height. The room
+ * it takes from the windows is its own height either way, so a window being maximized is sized once, not again as the
+ * bar settles: floating, it is drawn lower by the gap, over the top of the windows' area (Tile My GNOME's gaps leave
+ * room for it). It moves there smoothly, sliding as its sides and corners narrow or grow.
  */
 export class TopBar {
     private readonly signals: [GObject.Object, number][] = [];
@@ -222,13 +223,10 @@ export class TopBar {
             bar.push(`height: ${height}px`);
         // Islands float by themselves: held in from the edges as a floating bar is, unless a window fills the screen.
         if (floating || islands) {
-            // The room above the bar is where it is going; the bar is drawn where it is on the way.
-            const top = this.attached ? 0 : GAP;
-            const amount = this.floatAmount;
-            const side = (GAP * amount).toFixed(2);
-            if (amount > 0 || top > 0)
-                bar.push(`margin: ${top}px ${side}px 0 ${side}px`, `border-radius: ${(radius * amount).toFixed(2)}px`);
-            Main.panel.translation_y = GAP * amount - top;
+            // Drawn lower, not laid out lower: the room the windows leave above them stays the bar's own height.
+            const gap = GAP * this.floatAmount;
+            bar.push(`margin: 0 ${gap.toFixed(2)}px`, `border-radius: ${(radius * this.floatAmount).toFixed(2)}px`);
+            Main.panel.translation_y = gap;
         }
         if (islands) {
             // The bar's own color, as the theme draws it, before it is taken off the bar.
