@@ -1,7 +1,12 @@
 #include "decoration.h"
 
+#include <QFile>
+#include <QFileInfo>
 #include <QGuiApplication>
+#include <QHash>
 #include <QIcon>
+#include <QImage>
+#include <QPixmapCache>
 #include <QPainter>
 #include <QPalette>
 #include <QWindow>
@@ -35,6 +40,124 @@ QString buttonIconName(Decoration::Button button, bool maximized)
         return {};
     }
     return {};
+}
+
+/** Below this saturation a color is a symbolic icon's gray, painted in the ink; above it, a colored detail, kept. */
+constexpr qreal GRAY = 0.25;
+constexpr int ICON_SIZE = 14;
+
+/** An icon theme's index: the themes it inherits and the size of each of its folders. */
+struct ThemeIndex {
+    QStringList inherits;
+    QList<QPair<QString, int>> directories;
+};
+
+ThemeIndex readIndex(const QString &path)
+{
+    QFile file(path);
+    ThemeIndex index;
+    if (!file.open(QIODevice::ReadOnly | QIODevice::Text))
+        return index;
+    QStringList directories;
+    QHash<QString, int> sizes;
+    QString section;
+    while (!file.atEnd()) {
+        const QString line = QString::fromUtf8(file.readLine()).trimmed();
+        if (line.startsWith(QLatin1Char('[')) && line.endsWith(QLatin1Char(']'))) {
+            section = line.mid(1, line.size() - 2);
+            continue;
+        }
+        const int equals = line.indexOf(QLatin1Char('='));
+        if (equals < 0)
+            continue;
+        const QString key = line.left(equals).trimmed();
+        const QString value = line.mid(equals + 1).trimmed();
+        if (section == QLatin1String("Icon Theme")) {
+            if (key == QLatin1String("Inherits"))
+                index.inherits = value.split(QLatin1Char(','), Qt::SkipEmptyParts);
+            else if (key == QLatin1String("Directories") || key == QLatin1String("ScaledDirectories"))
+                directories += value.split(QLatin1Char(','), Qt::SkipEmptyParts);
+        } else if (key == QLatin1String("Size")) {
+            sizes.insert(section, value.toInt());
+        }
+    }
+    for (const QString &directory : directories)
+        index.directories.append({directory.trimmed(), sizes.value(directory.trimmed(), 16)});
+    for (QString &parent : index.inherits)
+        parent = parent.trimmed();
+    return index;
+}
+
+/**
+ * The file of an icon in the named theme, as a lookup finds it: the nearest theme in the chain that has it, at the
+ * size nearest the buttons', SVG first. Looked up here, not through Qt's icon lookup: a process that outlives a theme
+ * change (KDE's file dialogs are drawn by xdg-desktop-portal-kde) keeps the icons it looked up first, and KDE apps
+ * look icons up through KDE's own loader, which may answer from another theme.
+ */
+QString themedIconPath(const QString &theme, const QString &name)
+{
+    static QHash<QString, QString> found;
+    const QString key = theme + QLatin1Char('\n') + name;
+    const auto cached = found.constFind(key);
+    if (cached != found.constEnd())
+        return cached.value();
+    QStringList queue = {theme};
+    QStringList seen;
+    QString path;
+    while (!queue.isEmpty() && path.isEmpty() && seen.size() < 8) {
+        const QString current = queue.takeFirst();
+        if (current.isEmpty() || seen.contains(current))
+            continue;
+        seen.append(current);
+        int best = INT_MAX;
+        QStringList parents;
+        for (const QString &root : QIcon::themeSearchPaths()) {
+            const QString base = root + QLatin1Char('/') + current;
+            if (!QFileInfo::exists(base + QLatin1String("/index.theme")))
+                continue;
+            const ThemeIndex index = readIndex(base + QLatin1String("/index.theme"));
+            if (parents.isEmpty())
+                parents = index.inherits;
+            for (const auto &[directory, size] : index.directories) {
+                for (const QLatin1String extension : {QLatin1String(".svg"), QLatin1String(".png")}) {
+                    const QString candidate = base + QLatin1Char('/') + directory + QLatin1Char('/') + name + extension;
+                    const int distance = qAbs(size - ICON_SIZE) * 2 + (extension == QLatin1String(".png") ? 1 : 0);
+                    if (distance < best && QFileInfo::exists(candidate)) {
+                        best = distance;
+                        path = candidate;
+                    }
+                }
+            }
+        }
+        queue += parents;
+        if (queue.isEmpty() && !seen.contains(QLatin1String("hicolor")))
+            queue.append(QStringLiteral("hicolor"));
+    }
+    found.insert(key, path);
+    return path;
+}
+
+/** The icon's file drawn at the buttons' size, its gray in the ink, as symbolic icons are drawn. */
+QPixmap themedPixmap(const QString &path, const QColor &ink, qreal scale)
+{
+    const QString key = QStringLiteral("theme-my-gnome-decoration:%1:%2:%3").arg(path).arg(ink.rgba()).arg(scale);
+    QPixmap cached;
+    if (QPixmapCache::find(key, &cached))
+        return cached;
+    QImage image = QIcon(path).pixmap(QSize(ICON_SIZE, ICON_SIZE), scale).toImage().convertToFormat(QImage::Format_ARGB32);
+    for (int y = 0; y < image.height(); ++y) {
+        auto *line = reinterpret_cast<QRgb *>(image.scanLine(y));
+        for (int x = 0; x < image.width(); ++x) {
+            const QRgb pixel = line[x];
+            if (qAlpha(pixel) == 0 || QColor::fromRgb(pixel).hslSaturationF() >= GRAY)
+                continue;
+            line[x] = qRgba(ink.red(), ink.green(), ink.blue(), qAlpha(pixel));
+        }
+    }
+    QPixmap pixmap = QPixmap::fromImage(image);
+    pixmap.setDevicePixelRatio(scale);
+    QPixmapCache::insert(key, pixmap);
+    return pixmap;
 }
 
 QColor layer(QColor color, qreal alpha)
@@ -243,7 +366,7 @@ bool Decoration::handleTouch(QWaylandInputDevice *inputDevice, const QPointF &lo
     return true;
 }
 
-void Decoration::drawButton(QPainter &painter, Button button) const
+void Decoration::drawButton(QPainter &painter, Button button, const QString &iconTheme) const
 {
     const QRectF rect = buttonRect(button);
     if (rect.isNull())
@@ -257,9 +380,13 @@ void Decoration::drawButton(QPainter &painter, Button button) const
 
     const QPointF center = rect.center();
     const bool maximized = window()->windowStates() & Qt::WindowMaximized;
-    const QIcon icon = QIcon::fromTheme(buttonIconName(button, maximized));
-    if (!icon.isNull()) {
-        const QPixmap pixmap = icon.pixmap(QSize(14, 14));
+    const QString iconName = buttonIconName(button, maximized);
+    const QString path = iconTheme.isEmpty() ? QString() : themedIconPath(iconTheme, iconName);
+    const qreal scale = painter.device() != nullptr ? painter.device()->devicePixelRatioF() : 1.0;
+    // The theme the extension applied; the app's own lookup where it named none.
+    const QIcon icon = path.isEmpty() ? QIcon::fromTheme(iconName) : QIcon();
+    if (!path.isEmpty() || !icon.isNull()) {
+        const QPixmap pixmap = path.isEmpty() ? icon.pixmap(QSize(ICON_SIZE, ICON_SIZE)) : themedPixmap(path, ink, scale);
         painter.save();
         painter.setOpacity(waylandWindow()->isActive() ? 1.0 : 0.6);
         painter.drawPixmap(QRectF(center.x() - 7, center.y() - 7, 14, 14), pixmap, QRectF(pixmap.rect()));
@@ -322,5 +449,5 @@ void Decoration::paint(QPaintDevice *device)
     painter.drawText(titleArea, Qt::AlignCenter, title);
 
     for (const Button button : {Button::Minimize, Button::Maximize, Button::Close})
-        drawButton(painter, button);
+        drawButton(painter, button, scheme.valid ? scheme.iconTheme : QString());
 }

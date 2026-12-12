@@ -36,7 +36,7 @@ private:
     void press(Button button);
     void setHovered(Button button);
     void repaint();
-    void drawButton(QPainter &painter, Button button) const;
+    void drawButton(QPainter &painter, Button button, const QString &iconTheme) const;
 
     QList<Button> m_left;
     QList<Button> m_right;
