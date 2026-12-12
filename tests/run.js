@@ -1467,11 +1467,11 @@ const { AppProcesses } = await import(`file://${root}/environment/index.js`);
     same('packages install through pkexec', runner.calls, [['pkexec', 'pacman', '-S', '--needed', '--noconfirm', 'adw-gtk-theme']]);
     check('Kvantum, qt6ct and Breeze are add-ons no more', ['kvantum', 'qt6ct', 'breeze'].every(key => !installerFor('ID=arch\n').canInstall(key)));
 
-    const missingTiling = { isAvailable: () => false };
+    const missingTiling = { isInstalled: () => false };
     const noQtApps = { installed: () => new Set(), missingDevelopment: () => [] };
     const addOns = new AddOns(installerFor('ID=arch\n'), { find: () => null }, missingTiling, noQtApps);
-    same('every missing add-on is offered', addOns.missing().map(addOn => addOn.key), ['adw-gtk3', 'tile-my-gnome@augvic']);
-    const nothingMissing = new AddOns(installerFor('ID=arch\n'), { find: () => ({}) }, { isAvailable: () => true }, noQtApps);
+    same('every missing add-on is offered', addOns.missing().map(addOn => addOn.key), ['adw-gtk3', 'tile-my-gnome@augvic', 'tray-my-gnome@augvic', 'grid-my-gnome@augvic']);
+    const nothingMissing = new AddOns(installerFor('ID=arch\n'), { find: () => ({}) }, { isInstalled: () => true }, noQtApps);
     same('nothing is offered when all is there', nothingMissing.missing(), []);
 
     same("Qt's development files, per family", ['ID=ubuntu\n', 'ID=fedora\n', 'ID=opensuse-tumbleweed\n'].map(text => installerFor(text).packages('qt6-dev')), [
@@ -1487,7 +1487,7 @@ const { AppProcesses } = await import(`file://${root}/environment/index.js`);
     await installerFor('ID=fedora\n', several).install(['cmake', 'qt5-dev']);
     same('an add-on of several packages installs them all at once', several.calls, [['pkexec', 'dnf', 'install', '-y', 'cmake', 'qt5-qtbase-devel', 'qt5-qtbase-private-devel']]);
     const qtWithoutHeaders = { installed: () => new Set([6, 5]), missingDevelopment: () => [6] };
-    same('Qt apps without development files get the tools and the missing files offered', new AddOns(installerFor('ID=fedora\n', Object.assign(new FakeRunner(), { exists: program => ['pkexec', 'dnf'].includes(program) })), { find: () => ({}) }, { isAvailable: () => true }, qtWithoutHeaders)
+    same('Qt apps without development files get the tools and the missing files offered', new AddOns(installerFor('ID=fedora\n', Object.assign(new FakeRunner(), { exists: program => ['pkexec', 'dnf'].includes(program) })), { find: () => ({}) }, { isInstalled: () => true }, qtWithoutHeaders)
         .missing().map(addOn => addOn.key).filter(key => !['fontconfig', 'gtk-update-icon-cache'].includes(key)), ['cmake', 'cxx-compiler', 'qt6-dev']);
 
     const refused = new FakeRunner(126);
@@ -1497,6 +1497,14 @@ const { AppProcesses } = await import(`file://${root}/environment/index.js`);
         [['adw-gtk3', false, 'The administrator password was not given.'], ['Tile My GNOME', false, 'Could not download it: no release found.']]);
     const fetched = new FakeRunner();
     await new ExtensionInstaller(fetched, files, `${rootDirectory}/downloads`).installRelease('tile-my-gnome@augvic', 'https://example.invalid/x.zip');
+    const { InstalledExtensions } = await import(`file://${root}/environment/index.js`);
+    files.writeText(`${rootDirectory}/share/gnome-shell/extensions/grid-my-gnome@augvic/metadata.json`, '{}');
+    const installedOnly = new AddOns(installerFor('ID=arch\n'), { find: () => ({}) }, new InstalledExtensions([`${rootDirectory}/home`, `${rootDirectory}/share`], files), noQtApps);
+    same('the extensions made to go with it, found where they are installed', installedOnly.extensionStates().map(({ addOn, installed }) => [addOn.key, installed]),
+        [['tile-my-gnome@augvic', false], ['tray-my-gnome@augvic', false], ['grid-my-gnome@augvic', true]]);
+    const tray = new FakeRunner();
+    await new actions.InstallAddOns(installerFor('ID=arch\n', tray), new ExtensionInstaller(tray, files, `${rootDirectory}/downloads`)).execute([installedOnly.extensionStates()[1].addOn]);
+    check('each extension comes from its own latest release', tray.calls[0].at(-1) === 'https://github.com/augvic/tray-my-gnome/releases/latest/download/tray-my-gnome@augvic.shell-extension.zip', tray.calls[0].at(-1));
     same('a release is downloaded, installed and enabled', fetched.calls.map(call => call.slice(0, 2)), [['curl', '--fail'], ['gnome-extensions', 'install'], ['gnome-extensions', 'enable']]);
     files.removeTree(rootDirectory);
 }

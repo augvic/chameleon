@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Theme My GNOME\n"
 "Report-Msgid-Bugs-To: https://github.com/augvic/theme-my-gnome/issues\n"
-"POT-Creation-Date: 2026-12-11 19:21-0300\n"
+"POT-Creation-Date: 2026-12-11 23:06-0300\n"
 "PO-Revision-Date: 2026-12-09 21:00-0300\n"
 "Last-Translator: Theme My GNOME contributors\n"
 "Language-Team: Portuguese (Brazil)\n"
@@ -75,58 +75,66 @@ msgid_plural "%s profiles pointed at them"
 msgstr[0] "%s perfil apontado para ele"
 msgstr[1] "%s perfis apontados para eles"
 
-#: theme_my_gnome/catalog/add_ons/index.ts:26
+#: theme_my_gnome/catalog/add_ons/index.ts:13
+msgid "Tiled windows, and window border colors"
+msgstr "Janelas lado a lado, e cores das bordas das janelas"
+
+#: theme_my_gnome/catalog/add_ons/index.ts:14
+msgid "A system tray for app icons, their size, gaps and colors"
+msgstr "Uma bandeja do sistema para os ícones dos apps, com tamanho, espaçamento e cores"
+
+#: theme_my_gnome/catalog/add_ons/index.ts:15
+msgid "A grid of workspaces, and the dash floating over the overview"
+msgstr "Uma grade de espaços de trabalho, e a dash flutuando sobre o panorama"
+
+#: theme_my_gnome/catalog/add_ons/index.ts:40
 msgid "Fontconfig"
 msgstr "Fontconfig"
 
-#: theme_my_gnome/catalog/add_ons/index.ts:26
+#: theme_my_gnome/catalog/add_ons/index.ts:40
 msgid "Font cache and font selection on the login screen"
 msgstr "Cache de fontes e seleção de fontes na tela de login"
 
-#: theme_my_gnome/catalog/add_ons/index.ts:27
+#: theme_my_gnome/catalog/add_ons/index.ts:41
 msgid "GTK icon cache utility"
 msgstr "Utilitário de cache de ícones GTK"
 
-#: theme_my_gnome/catalog/add_ons/index.ts:27
+#: theme_my_gnome/catalog/add_ons/index.ts:41
 msgid "Refresh custom icon themes so GTK apps can find them"
 msgstr "Atualizar o cache de temas de ícones personalizados para que apps GTK os encontrem"
 
-#: theme_my_gnome/catalog/add_ons/index.ts:28
+#: theme_my_gnome/catalog/add_ons/index.ts:42
 msgid "CMake"
 msgstr "CMake"
 
-#: theme_my_gnome/catalog/add_ons/index.ts:28
-#: theme_my_gnome/catalog/add_ons/index.ts:29
+#: theme_my_gnome/catalog/add_ons/index.ts:42
+#: theme_my_gnome/catalog/add_ons/index.ts:43
 msgid "Build Theme My GNOME’s Qt support for installed Qt apps"
 msgstr "Compilar o suporte Qt do Theme My GNOME para os apps Qt instalados"
 
-#: theme_my_gnome/catalog/add_ons/index.ts:29
+#: theme_my_gnome/catalog/add_ons/index.ts:43
 msgid "C++ compiler"
 msgstr "Compilador C++"
 
-#: theme_my_gnome/catalog/add_ons/index.ts:30
+#: theme_my_gnome/catalog/add_ons/index.ts:44
 msgid "Qt 6 development files"
 msgstr "Arquivos de desenvolvimento do Qt 6"
 
-#: theme_my_gnome/catalog/add_ons/index.ts:30
+#: theme_my_gnome/catalog/add_ons/index.ts:44
 msgid "Build Theme My GNOME’s Qt support for installed Qt 6 apps"
 msgstr "Compilar o suporte Qt do Theme My GNOME para os apps Qt 6 instalados"
 
-#: theme_my_gnome/catalog/add_ons/index.ts:31
+#: theme_my_gnome/catalog/add_ons/index.ts:45
 msgid "Qt 5 development files"
 msgstr "Arquivos de desenvolvimento do Qt 5"
 
-#: theme_my_gnome/catalog/add_ons/index.ts:31
+#: theme_my_gnome/catalog/add_ons/index.ts:45
 msgid "Build Theme My GNOME’s Qt support for installed Qt 5 apps"
 msgstr "Compilar o suporte Qt do Theme My GNOME para os apps Qt 5 instalados"
 
-#: theme_my_gnome/catalog/add_ons/index.ts:32
+#: theme_my_gnome/catalog/add_ons/index.ts:46
 msgid "Color schemes on GTK 3 apps, changing their look while they are open"
 msgstr "Esquemas de cores em apps GTK 3, mudando o visual com eles abertos"
-
-#: theme_my_gnome/catalog/add_ons/index.ts:33
-msgid "Window border colors"
-msgstr "Cores das bordas das janelas"
 
 #: theme_my_gnome/preferences_window/add_on_prompt/index.ts:23
 #: theme_my_gnome/ui/reopen_prompt/index.ts:58
@@ -147,15 +155,18 @@ msgid "Not now"
 msgstr "Agora não"
 
 #: theme_my_gnome/preferences_window/add_on_prompt/index.ts:33
+#: theme_my_gnome/preferences_window/pages/settings_page/index.ts:19
 msgid "Install"
 msgstr "Instalar"
 
 #: theme_my_gnome/preferences_window/add_on_prompt/index.ts:42
+#: theme_my_gnome/preferences_window/pages/settings_page/index.ts:23
 #, javascript-format
 msgid "Installing %s…"
 msgstr "Instalando %s…"
 
 #: theme_my_gnome/preferences_window/add_on_prompt/index.ts:46
+#: theme_my_gnome/preferences_window/pages/settings_page/index.ts:33
 msgid "Add-ons installed. Extensions start at the next login."
 msgstr "Complementos instalados. As extensões começam a funcionar na próxima sessão."
 
@@ -650,68 +661,80 @@ msgstr "“%s” exportado"
 msgid "No profiles saved yet"
 msgstr "Nenhum perfil salvo ainda"
 
-#: theme_my_gnome/preferences_window/pages/settings_page/index.ts:9
+#: theme_my_gnome/preferences_window/pages/settings_page/index.ts:10
 msgid "Ask each time"
 msgstr "Perguntar sempre"
 
-#: theme_my_gnome/preferences_window/pages/settings_page/index.ts:9
+#: theme_my_gnome/preferences_window/pages/settings_page/index.ts:10
 msgid "Always"
 msgstr "Sempre"
 
-#: theme_my_gnome/preferences_window/pages/settings_page/index.ts:9
+#: theme_my_gnome/preferences_window/pages/settings_page/index.ts:10
 msgid "Never"
 msgstr "Nunca"
 
-#: theme_my_gnome/preferences_window/pages/settings_page/index.ts:13
+#: theme_my_gnome/preferences_window/pages/settings_page/index.ts:18
+msgid "Installed"
+msgstr "Instalado"
+
+#: theme_my_gnome/preferences_window/pages/settings_page/index.ts:44
 #: theme_my_gnome/ui/panel_indicator/index.ts:46
 msgid "Settings"
 msgstr "Configurações"
 
-#: theme_my_gnome/preferences_window/pages/settings_page/index.ts:16
+#: theme_my_gnome/preferences_window/pages/settings_page/index.ts:47
 msgid "Quick Switch"
 msgstr "Troca rápida"
 
-#: theme_my_gnome/preferences_window/pages/settings_page/index.ts:16
+#: theme_my_gnome/preferences_window/pages/settings_page/index.ts:47
 msgid "Press the shortcut to switch profiles, like Alt+Tab; press it again to move on."
 msgstr "Pressione o atalho para trocar de perfil, como no Alt+Tab; pressione de novo para avançar."
 
-#: theme_my_gnome/preferences_window/pages/settings_page/index.ts:18
+#: theme_my_gnome/preferences_window/pages/settings_page/index.ts:49
 msgid "Switch with a shortcut"
 msgstr "Trocar com um atalho"
 
-#: theme_my_gnome/preferences_window/pages/settings_page/index.ts:19
+#: theme_my_gnome/preferences_window/pages/settings_page/index.ts:50
 msgid "Shortcut"
 msgstr "Atalho"
 
-#: theme_my_gnome/preferences_window/pages/settings_page/index.ts:23
+#: theme_my_gnome/preferences_window/pages/settings_page/index.ts:54
 msgid "That is not a shortcut GNOME understands, such as <Super><Alt>p."
 msgstr "Esse não é um atalho que o GNOME entenda, como <Super><Alt>p."
 
-#: theme_my_gnome/preferences_window/pages/settings_page/index.ts:33
+#: theme_my_gnome/preferences_window/pages/settings_page/index.ts:64
 #: theme_my_gnome/ui/reopen_prompt/index.ts:50
 #: theme_my_gnome/ui/reopen_prompt/index.ts:72
 msgid "Reopen apps"
 msgstr "Reabrir apps"
 
-#: theme_my_gnome/preferences_window/pages/settings_page/index.ts:34
+#: theme_my_gnome/preferences_window/pages/settings_page/index.ts:65
 msgid "Apps that only show a new look once they start again"
 msgstr "Apps que só mostram um novo visual quando abrem de novo"
 
-#: theme_my_gnome/preferences_window/pages/settings_page/index.ts:38
+#: theme_my_gnome/preferences_window/pages/settings_page/index.ts:69
 msgid "Login Screen"
 msgstr "Tela de login"
 
-#: theme_my_gnome/preferences_window/pages/settings_page/index.ts:38
+#: theme_my_gnome/preferences_window/pages/settings_page/index.ts:69
 msgid "The login screen takes the look too, which needs the administrator password."
 msgstr "A tela de login também recebe o visual, o que pede a senha de administrador."
 
-#: theme_my_gnome/preferences_window/pages/settings_page/index.ts:39
+#: theme_my_gnome/preferences_window/pages/settings_page/index.ts:70
 msgid "Update without asking for the password"
 msgstr "Atualizar sem pedir a senha"
 
-#: theme_my_gnome/preferences_window/pages/settings_page/index.ts:39
+#: theme_my_gnome/preferences_window/pages/settings_page/index.ts:70
 msgid "Asks for it once, to allow this"
 msgstr "Pede a senha uma vez, para permitir isso"
+
+#: theme_my_gnome/preferences_window/pages/settings_page/index.ts:81
+msgid "Add-ons"
+msgstr "Complementos"
+
+#: theme_my_gnome/preferences_window/pages/settings_page/index.ts:81
+msgid "Extensions made to go with Theme My GNOME, and components it can do more with."
+msgstr "Extensões feitas para acompanhar o Theme My GNOME, e componentes com que ele faz mais."
 
 #: theme_my_gnome/preferences_window/pages/top_bar_page/index.ts:11
 #: theme_my_gnome/preferences_window/pages/top_bar_page/index.ts:12
@@ -913,9 +936,6 @@ msgstr "Estes apps abertos só mostram o novo visual quando abrem de novo. O The
 #: theme_my_gnome/ui/reopen_prompt/index.ts:55
 msgid "They are closed at once, so save any unsaved work in them first. Apps that do not restore what they showed open on their start page."
 msgstr "Eles são fechados na hora, então salve antes o que estiver aberto neles. Apps que não restauram o que mostravam abrem na página inicial."
-
-#~ msgid "Add-ons"
-#~ msgstr "Complementos"
 
 #, javascript-format
 #~ msgid "GNOME's default (%s)"

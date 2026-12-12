@@ -12,4 +12,4 @@ export { Sorting } from './sorting/index.js';
 export { ThemeDirectories } from './theme_directories/index.js';
 export { Wallpapers } from './wallpapers/index.js';
 export { DesktopEntries } from './desktop_entries/index.js';
-export { AddOns, TILE_MY_GNOME, TILE_MY_GNOME_RELEASE } from './add_ons/index.js';
+export { AddOns, EXTENSION_ADD_ONS, releaseUrl, TILE_MY_GNOME } from './add_ons/index.js';

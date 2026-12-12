@@ -23,6 +23,7 @@ export { MainLoopClock } from './main_loop_clock/index.js';
 export { SystemProcessControl } from './process_control/index.js';
 export { AsyncRunner } from './async_runner/index.js';
 export { ExtensionInstaller } from './extension_installer/index.js';
+export { InstalledExtensions } from './installed_extensions/index.js';
 export { PackageInstaller } from './package_installer/index.js';
 export { QtThemeBuilder } from './qt_theme_builder/index.js';
 export { PortalWarmup } from './portal_warmup/index.js';

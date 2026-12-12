@@ -1,10 +1,24 @@
-import type { ExtensionSettingsStore, PackageInstaller, QtThemeBuilder } from '../../environment/index.js';
+import type { InstalledExtensions, PackageInstaller, QtThemeBuilder } from '../../environment/index.js';
 import type { AddOn } from '../../models/index.js';
 import { N_ } from '../../translation/index.js';
 import type { GtkThemes } from '../gtk_themes/index.js';
 
 export const TILE_MY_GNOME = 'tile-my-gnome@augvic';
-export const TILE_MY_GNOME_RELEASE = `https://github.com/augvic/tile-my-gnome/releases/latest/download/${TILE_MY_GNOME}.shell-extension.zip`;
+
+/**
+ * The extensions made to go with Theme My GNOME, each released on GitHub: Tile My GNOME takes the window border
+ * colors, Tray My GNOME keeps its gap between the top bar's islands and Grid My GNOME floats the dash it blurs.
+ */
+export const EXTENSION_ADD_ONS: readonly AddOn[] = [
+    { key: TILE_MY_GNOME, name: 'Tile My GNOME', description: N_('Tiled windows, and window border colors'), kind: 'release' },
+    { key: 'tray-my-gnome@augvic', name: 'Tray My GNOME', description: N_('A system tray for app icons, their size, gaps and colors'), kind: 'release' },
+    { key: 'grid-my-gnome@augvic', name: 'Grid My GNOME', description: N_('A grid of workspaces, and the dash floating over the overview'), kind: 'release' },
+];
+
+/** Where an extension add-on's latest release is: its repository is named after it. */
+export function releaseUrl(uuid: string): string {
+    return `https://github.com/augvic/${uuid.slice(0, uuid.indexOf('@'))}/releases/latest/download/${uuid}.shell-extension.zip`;
+}
 
 /**
  * The add-ons missing that Theme My GNOME could do more with and can install: only those that matter and that the
@@ -15,7 +29,7 @@ export class AddOns {
     constructor(
         private readonly packageInstaller: PackageInstaller,
         private readonly gtkThemes: GtkThemes,
-        private readonly tileSettings: ExtensionSettingsStore,
+        private readonly extensions: Pick<InstalledExtensions, 'isInstalled'>,
         private readonly qtThemeBuilder: Pick<QtThemeBuilder, 'installed' | 'missingDevelopment'>,
     ) {}
 
@@ -30,8 +44,13 @@ export class AddOns {
             [{ key: 'qt6-dev', name: N_('Qt 6 development files'), description: N_('Build Theme My GNOME’s Qt support for installed Qt 6 apps'), kind: 'package' }, qtDevelopment.includes(6)],
             [{ key: 'qt5-dev', name: N_('Qt 5 development files'), description: N_('Build Theme My GNOME’s Qt support for installed Qt 5 apps'), kind: 'package' }, qtDevelopment.includes(5)],
             [{ key: 'adw-gtk3', name: 'adw-gtk3', description: N_('Color schemes on GTK 3 apps, changing their look while they are open'), kind: 'package' }, this.gtkThemes.find('adw-gtk3') === null],
-            [{ key: TILE_MY_GNOME, name: 'Tile My GNOME', description: N_('Window border colors'), kind: 'release' }, !this.tileSettings.isAvailable()],
+            ...this.extensionStates().map(({ addOn, installed }): [AddOn, boolean] => [addOn, !installed]),
         ];
         return candidates.filter(([addOn, absent]) => absent && (addOn.kind !== 'package' || this.packageInstaller.canInstall(addOn.key))).map(([addOn]) => addOn);
+    }
+
+    /** Every extension made to go with Theme My GNOME, and whether it is installed. */
+    extensionStates(): { addOn: AddOn; installed: boolean }[] {
+        return EXTENSION_ADD_ONS.map(addOn => ({ addOn, installed: this.extensions.isInstalled(addOn.key) }));
     }
 }

@@ -2,11 +2,42 @@ import Adw from 'gi://Adw';
 import Gtk from 'gi://Gtk';
 
 import type { Composition } from '../../../composition/index.js';
+import type { AddOn } from '../../../models/index.js';
 import { choiceRow, draftPage } from '../../page_kit/index.js';
 import type { PageContext } from '../../page_kit/index.js';
-import { _, N_ } from '../../../translation/index.js';
+import { _, format, N_ } from '../../../translation/index.js';
 
 const REOPEN_CHOICES = [['ask', N_('Ask each time')], ['always', N_('Always')], ['never', N_('Never')]] as const;
+
+/**
+ * One add-on: what it does, and either that it is installed or a button that installs it. Installing asks for the
+ * administrator password for a package; an extension starts at the next login.
+ */
+function addOnRow(context: PageContext, root: Composition, addOn: AddOn, installed: boolean): Adw.ActionRow {
+    const row = new Adw.ActionRow({ title: _(addOn.name), subtitle: _(addOn.description) });
+    const done = new Gtk.Label({ label: _('Installed'), css_classes: ['dim-label'], valign: Gtk.Align.CENTER });
+    const install = new Gtk.Button({ label: _('Install'), valign: Gtk.Align.CENTER });
+    row.add_suffix(installed ? done : install);
+    install.connect('clicked', () => {
+        install.sensitive = false;
+        context.toast(format(_('Installing %s…'), _(addOn.name)));
+        root.actions.installAddOns.execute([addOn]).then(results => {
+            const failure = results.find(result => !result.succeeded);
+            if (failure) {
+                install.sensitive = true;
+                context.toast(`${_(failure.label)}: ${failure.message}`);
+                return;
+            }
+            row.remove(install);
+            row.add_suffix(done);
+            context.toast(_('Add-ons installed. Extensions start at the next login.'));
+        }).catch(error => {
+            install.sensitive = true;
+            context.toast(error instanceof Error ? error.message : String(error));
+        });
+    });
+    return row;
+}
 
 /** How Theme My GNOME itself behaves: the quick switcher's shortcut, what switching may do, and the login screen. */
 export function settingsPage(context: PageContext, root: Composition): Adw.PreferencesPage {
@@ -46,6 +77,13 @@ export function settingsPage(context: PageContext, root: Composition): Adw.Prefe
         login.add(unattended);
         page.add(login);
     }
+
+    const addOns = new Adw.PreferencesGroup({ title: _('Add-ons'), description: _('Extensions made to go with Theme My GNOME, and components it can do more with.') });
+    for (const { addOn, installed } of root.catalogs.addOns.extensionStates())
+        addOns.add(addOnRow(context, root, addOn, installed));
+    for (const addOn of root.catalogs.addOns.missing().filter(candidate => candidate.kind === 'package'))
+        addOns.add(addOnRow(context, root, addOn, false));
+    page.add(addOns);
 
     return page;
 }
