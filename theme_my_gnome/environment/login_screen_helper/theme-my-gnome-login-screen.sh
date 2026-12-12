@@ -18,7 +18,7 @@
 # files are adopted or removed, so neither its permission nor its changes to the login screen are left behind.
 set -eu
 umask 022
-HELPER_VERSION=3
+HELPER_VERSION=5
 PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 export PATH
 NL='
@@ -413,6 +413,33 @@ print("\n\n".join(rules))
 THEME_MY_GNOME_WIDGETS
 }
 
+# accent_css CSS: GNOME Shell's own login rules that draw in the accent color, with only those declarations: laid over
+# them, they take the exact accent below, as GDM's accent setting can only name one of GNOME's few accents.
+accent_css() {
+    python3 - "$1" <<'THEME_MY_GNOME_ACCENT'
+import re
+import sys
+
+with open(sys.argv[1], encoding="utf-8") as handle:
+    css = re.sub(r"/\*.*?\*/", "", handle.read(), flags=re.S)
+for selector, body in re.findall(r"([^{}]+)\{([^{}]*)\}", css):
+    if selector.strip().startswith("@"):
+        continue
+    # GNOME's theme serves every session: only the login screen's own selectors of a group are taken.
+    login = [" ".join(part.split()) for part in selector.split(",") if "login-dialog" in part]
+    accent = [declaration.strip() for declaration in body.split(";") if "-st-accent" in declaration]
+    if login and accent:
+        print(", ".join(login) + " { " + "; ".join(accent) + "; }")
+THEME_MY_GNOME_ACCENT
+}
+
+# exact_accent: the accent GNOME's setting could only come near, made exact, with its text color: in the login dialog
+# and in the menus, calendar and popups laid over GNOME's theme. Nothing tells GDM's popups from a session's in the one
+# theme both load, so a session takes this accent there too: the extension's own stylesheet lays each user's over it.
+exact_accent() {
+    sed -e "s/-st-accent-fg-color/$ACCENT_FOREGROUND/g" -e "s/-st-accent-color/$ACCENT/g"
+}
+
 apply_gdm_theme() {
     [ -n "$GDM_COLORS" ] && [ -f "$THEME_RESOURCE" ] || return 0
     if ! command -v glib-compile-resources >/dev/null || ! python3 -c 'from gi.repository import Gio' 2>/dev/null; then
@@ -485,7 +512,11 @@ THEME_MY_GNOME_EXTRACT
             rm -rf "$work"
             fail "cannot color the login screen's menus and dialogs"
         fi
-        { cat "$sheet.clean"; printf '\n%s\n' "$LOGIN_MARKER"; cat "$work/widgets.css"; printf '\n'; login_css; } >"$sheet"
+        if ! accent_css "$sheet.clean" >"$work/accent.css"; then
+            rm -rf "$work"
+            fail "cannot give the login screen its accent color"
+        fi
+        { cat "$sheet.clean"; printf '\n%s\n' "$LOGIN_MARKER"; { cat "$work/widgets.css"; printf '\n'; cat "$work/accent.css"; login_css; } | exact_accent; } >"$sheet"
         rm -f "$sheet.clean"
     done
     if ! glib-compile-resources --sourcedir="$work/theme" --target="$work/theme.gresource" "$work/theme/theme.gresource.xml"; then

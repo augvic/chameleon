@@ -1524,16 +1524,20 @@ if (canRebuild) {
         GLib.spawn_command_line_sync(`glib-compile-resources --sourcedir=${source} --target=${target} ${source}/theme.xml`);
         files.removeTree(source);
     };
-    const original = '#lockDialogGroup { background-color: #222226; }\n';
+    const original = '#lockDialogGroup { background-color: #222226; }\n.button.default, .default.login-dialog-button.next-button { color: -st-accent-fg-color; background-color: -st-accent-color; }\n';
     compile(original, `${resourcePath}.chameleon-original`);
     compile(`${original}\n/* >>> chameleon login >>> */\n.login-dialog { color: #ff0000; }\n`, resourcePath);
     const [, digest] = GLib.spawn_command_line_sync(`sha256sum ${resourcePath}`);
     files.writeText(`${themeRoot}/var/lib/chameleon/gdm-theme.sha256`, `${new TextDecoder().decode(digest).split(' ')[0]}\n`);
-    const done = runHelper(themeRoot, 'apply', '--manager', 'gdm', '--accent', '#3584e4', '--accent-foreground', '#ffffff', '--gnome-accent', 'blue',
+    const done = runHelper(themeRoot, 'apply', '--manager', 'gdm', '--accent', '#f2391f', '--accent-foreground', '#ffffff', '--gnome-accent', 'red',
         '--color-scheme', 'dark', '--gdm-colors', '#10202a,#162c38,#22394a,#2b4557,#e6f2f5,#a6b3b8');
     const css = new TextDecoder().decode(Gio.Resource.load(resourcePath).lookup_data('/org/gnome/shell/theme/gnome-shell-dark.css', 0).toArray());
     check('GDM theme rebuilt from what Chameleon left', done.exitCode === 0, done.stderr);
     check("Chameleon's original is adopted as GNOME's own", files.isFile(`${resourcePath}.theme-my-gnome-original`) && !files.exists(`${resourcePath}.chameleon-original`));
+    const added = css.slice(css.indexOf('/* >>> theme-my-gnome login >>> */'));
+    check('the login screen, its menus and calendar take the exact accent, beyond the few GNOME names',
+        added.includes('.default.login-dialog-button.next-button { color: #ffffff; background-color: #f2391f; }')
+        && !/-st-accent-(fg-)?color/.test(added), added.slice(0, 600));
     check('one set of login rules, in the scheme', !css.includes('chameleon login') && !css.includes('#ff0000') && css.split('/* >>> theme-my-gnome login >>> */').length === 2 && css.includes('#10202a'), css.slice(-400));
     files.removeTree(themeRoot);
 
@@ -1578,7 +1582,9 @@ if (canRebuild) {
         const theme = new backends.GnomeShellTheme(new Configuration({ HOME: parityRoot }), `${root}/backends/gnome_shell_theme/overview.css.in`, template, math, files, shellStyles);
         const extension = theme.widgetsStylesheet(new CustomScheme('Login', 'login', colors[0], colors[1], colors[1], colors[4]), scheme === 'dark')
             .replace(/^\s*\/\*[\s\S]*?\*\/\s*/, '').trim();
-        const expected = `${extension}\n\n.popup-menu-content {\n  background-color: ${colors[0].toLowerCase()}; }`;
+        // GDM's menus take the exact accent, which a session's stylesheet leaves to GNOME's accent setting.
+        const expected = `${extension}\n\n.popup-menu-content {\n  background-color: ${colors[0].toLowerCase()}; }`
+            .replaceAll('-st-accent-fg-color', '#ffffff').replaceAll('-st-accent-color', '#3584e4');
         check(`${label}: the template is built`, toolStatus === 0 && files.isFile(template), new TextDecoder().decode(toolErrors));
         check(`${label}: GDM rebuilt with its menus and dialogs`, ran.exitCode === 0 && results[0].length > 0, ran.stderr);
         const firstDifference = [...results[0]].findIndex((character, index) => character !== expected[index]);
